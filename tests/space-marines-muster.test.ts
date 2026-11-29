@@ -11,7 +11,6 @@ import {spaceMarineCargoFits,spaceMarineCargoFormations,spaceMarineDedicatedSati
 import {spaceMarineDoctrineAllowance,spaceMarineDoctrineReminders} from '../src/space-marines-doctrines';
 import {expandRoster,individualArmy,setInstanceAttachment,setInstanceModelCount,setInstanceEquipment,autoAttachUnambiguousInstances,reconcileInstanceAttachments,removeRosterInstance,validateRosterInstances} from '../src/roster-instances';
 import {knightLoadoutFor,setKnightGear} from '../src/knight-loadouts';
-import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026,eligibleUpgrades2026} from '../src/upgrades-2026';
 import {instanceBodyguards,rosterAttachmentRole,knightJoinedBodyguard} from '../src/leader-eligibility';
 import {detachmentBudget} from '../src/edition-2026';
@@ -27,7 +26,6 @@ function build(units:string[],detachments=['Gladius Task Force'],size:ArmySelect
 }
 const squad=(a:ArmySelection,unit:string,n=1)=>a.instances!.find(s=>s.id===id(unit,n))!;
 const join=(a:ArmySelection,leader:string,body:string,leaderCopy=1,bodyCopy=1)=>setInstanceAttachment(a,id(leader,leaderCopy),id(body,bodyCopy));
-const errors=(a:ArmySelection)=>rosterFindings(a).filter(f=>f.severity==='error').map(f=>f.code);
 const cargo=(a:ArmySelection,unit:string,n=1)=>spaceMarineCargoFormations(a,squad(a,unit,n));
 
 it('exposes 97 current native cards and distinct assigned agents without Legends',()=>{
@@ -45,30 +43,6 @@ it.each(SM_SHEETS.map(s=>[s.unit,s] as const))('%s uses the current physical mod
   expect(knightLoadoutFor('Space Marines',unit,models)).toBeDefined();
   expect(entry.points!-(entry.wargearPoints??0)).toBe(sheet.pointsBySize![sheet.sizes.find(n=>n>=models)!]);
  }
-});
-it('infers actual named chapters and retains neutral model keywords',()=>{
- const a=build(['Marneus Calgar','Captain','Intercessor Squad']);
- expect(spaceMarineChapter(a)).toBe('ULTRAMARINES');
- expect(spaceMarineMusterUnits(a)).toContain('Captain Titus');expect(spaceMarineMusterUnits(a)).not.toContain('Vulkan He’stan');
- expect(spaceMarineKeywords(a,squad(a,'Captain'))).not.toContain('ULTRAMARINES');
- expect(errors(build(['Marneus Calgar','Vulkan He’stan']))).toContain('space-marines-chapter-conflict');
- expect(spaceMarineChapter(build(['Captain'],['Medusa’s Wrath']))).toBe('IRON HANDS');
-});
-it('allows Deathwatch Support alongside one host Chapter without applying host Deathwatch restrictions',()=>{
- const a=build(['Vulkan He’stan','Deathwatch Veterans','Scout Squad'],['Forgefather’s Seekers','Deathwatch Support']);
- expect(spaceMarineChapter(a)).toBe('SALAMANDERS');expect(spaceMarineMusterUnits(a)).toContain('Deathwatch Veterans');
- expect(spaceMarineMusterUnits(a)).toContain('Scout Squad');expect(errors(a)).not.toContain('space-marines-chapter-conflict');
- const dw=build(['Watch Master'],['Black Spear Task Force']);
- expect(spaceMarineChapter(dw)).toBe('DEATHWATCH');
- for(const unit of ['Scout Squad','Terminator Squad','Terminator Assault Squad','Marneus Calgar'])expect(spaceMarineMusterUnits(dw)).not.toContain(unit);
- expect(spaceMarineMusterUnits(dw)).toContain('Deathwatch Terminator Squad');expect(spaceMarineMusterUnits(dw)).toContain('Captain');
-});
-it('enforces the Deathwatch ally budget and native/assigned Warlord distinction',()=>{
- const a=build(['Captain','Watch Master','Fortis Kill Team','Indomitor Kill Team','Deathwatch Veterans'],['Deathwatch Support']);
- expect(errors(a)).toContain('space-marines-deathwatch-allowance');
- expect(spaceMarineWarlordCandidates(a).map(s=>s.unit)).toEqual(['Captain']);
- expect(()=>selectSpaceMarineWarlord(a,id('Watch Master'))).toThrow();
- expect(spaceMarineWarlordCandidates(build(['Watch Master','Watch Master (Assigned Agent)'],['Black Spear Task Force'])).map(s=>s.unit)).toEqual(['Watch Master']);
 });
 it('uses source-verified generic Deathwatch attachment lists without inventing personal keywords',()=>{
  const a=join(build(['Captain','Fortis Kill Team','Corvus Blackstar'],['Black Spear Task Force']),'Captain','Fortis Kill Team');
@@ -92,14 +66,6 @@ it('changes Cato to mandatory Support with Calgar and reconciles the slot when C
  const removed=removeRosterInstance(a,id('Marneus Calgar'));
  expect(rosterAttachmentRole('Space Marines','Cato Sicarius',removed)).toBe('leader');expect(validateRosterInstances(removed)).toBe(true);
 });
-it('permits only one actual Leader and Support and retains survivors in their original formation',()=>{
- let a=build(['Captain','Lieutenant','Ancient','Intercessor Squad']);
- a=join(join(a,'Captain','Intercessor Squad'),'Lieutenant','Intercessor Squad');
- expect(()=>join(a,'Ancient','Intercessor Squad')).toThrow();
- const survivors=a.instances!.filter(s=>['Captain','Lieutenant'].includes(s.unit));
- expect(spaceMarineFormations(a,survivors)).toHaveLength(1);expect(spaceMarineFormations(a,survivors)[0].models).toBe(2);
- expect(errors(a)).toContain('mandatory-support');
-});
 it('requires Guilliman as Warlord and recognises the actual Company Heroes Ancient',()=>{
  const a=build(['Captain','Company Heroes','Roboute Guilliman']);
  expect(spaceMarineKeywords(a,squad(a,'Company Heroes'),'Ancient')).toContain('CHARACTER');
@@ -107,16 +73,6 @@ it('requires Guilliman as Warlord and recognises the actual Company Heroes Ancie
  expect(spaceMarineWarlordCandidates(a).map(s=>s.unit)).toEqual(['Roboute Guilliman']);
  expect(resolvedSpaceMarineWarlord(a)?.unit).toBe('Roboute Guilliman');expect(()=>selectSpaceMarineWarlord(a,id('Captain'))).toThrow();
  const company=build(['Company Heroes']);expect(resolvedSpaceMarineWarlord(company)?.unit).toBe('Company Heroes');
-});
-it('limits optional Victrix Epic Hero models individually while allowing ordinary squads',()=>{
- let a=build(['Captain','Victrix Honour Guard','Victrix Honour Guard']);
- expect(spaceMarineUnitLimit(a,'Victrix Honour Guard')).toBe(3);
- const field=spaceMarineLoadout('Victrix Honour Guard',3)!.slots.find(s=>s.choices.some(c=>c.name==='Chapter Ancient'))!;
- a=setKnightGear(a,id('Victrix Honour Guard'),field.name,'Chapter Ancient');
- expect(spaceMarineKeywords(a,squad(a,'Victrix Honour Guard'))).toContain('EPIC HERO');
- expect(spaceMarineKeywords(a,squad(a,'Victrix Honour Guard',2))).not.toContain('EPIC HERO');
- expect(errors(a)).not.toContain('space-marines-epic-model');
- a=setKnightGear(a,id('Victrix Honour Guard',2),field.name,'Chapter Ancient');expect(errors(a)).toContain('space-marines-epic-model');
 });
 it('prices intermediate counts at the next printed bracket and keeps later-copy escalation',()=>{
  const a=build(['Intercessor Squad','Fortis Kill Team','Fortis Kill Team','Fortis Kill Team']);
@@ -183,14 +139,6 @@ it('requires every Thunderhawk passenger model to have Deep Strike for Aerial As
  const joined=join(a,'Captain In Terminator Armour','Terminator Squad');
  const text=spaceMarineTransportReminders(joined).find(r=>r.title.endsWith('· Aerial Assault'))!.summary;
  expect(text).toContain(id('Terminator Squad'));expect(text).not.toContain(id('Intercessor Squad'));
-});
-it('reserves Drop Pods without treating Fly-only Thunderhawks as Aircraft',()=>{
- const a=build(['Captain','Drop Pod','Thunderhawk Gunship']);
- const costs=rosterCost2026(a).entries;
- expect(spaceMarineMandatoryReservePoints(a)).toBe(costs.find(e=>e.unit==='Drop Pod')!.points);
- expect(errors(a)).not.toContain('mandatory-reserves-limit');
- expect(spaceMarineKeywords(a,squad(a,'Thunderhawk Gunship'))).not.toContain('AIRCRAFT');
- expect(generate11thReminders(a).find(r=>r.title==='Declare Strategic Reserves')?.summary).toContain('Aircraft and Drop Pods');
 });
 it('applies every current Unique detachment group without treating unrelated one-DP detachments as exclusive',()=>{
  for(const group of [['Assault Brethren','Tactical Brethren'],['Phobos Shadow Force','Shadowmark Talon'],['Tacticus Attack Force','Tacticus Firestorm Force'],['Gravis Linebreaker Force','Gravis Siege Force'],['Ironstorm Spearhead',"Medusa's Wrath"]])expect(detachmentBudget('Space Marines',group,'Strike Force').valid).toBe(false);

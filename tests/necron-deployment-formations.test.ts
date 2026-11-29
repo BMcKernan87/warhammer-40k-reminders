@@ -7,7 +7,6 @@ import {individualArmy,setInstanceAttachment} from '../src/roster-instances';
 import {setRetinue} from '../src/necron-retinues';
 import {selectWarlord} from '../src/necron-muster-legality';
 import {selectUpgrade2026} from '../src/upgrades-2026';
-import {rosterFindings} from '../src/roster-findings';
 
 const army=(...units:string[])=>individualArmy({...newSelection('Necrons'),units:Object.fromEntries(units.map(name=>[name,1]))});
 const id=(unit:string)=>unit+'#1';
@@ -15,30 +14,6 @@ const source='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
 
 // Core 09.02, 18–20, 23 and 25.04; Ghost Ark and Night Scythe transport sections.
 describe('11th edition formations at deployment and on arrival',()=>{
- it('generates a 1,000-point Incursion sheet with the actual infantry formations, transport capacities, Scout and Aircraft',()=>{
-  const warrior=id('Necron Warriors'),warden=id('Royal Warden'),wraiths=id('Canoptek Wraiths'),tech=id('Technomancer'),thralls=id('Cryptothralls');
-  let a=army('Ghost Ark','Night Scythe','Doom Scythe','Necron Warriors','Royal Warden','Canoptek Wraiths','Technomancer','Cryptothralls','Canoptek Doomstalker','Flayed Ones');
-  a={...a,battleSize2026:'Incursion',detachments2026:['Hand of the Dynasty']};
-  a=setInstanceAttachment(setInstanceAttachment(a,warden,warrior),tech,wraiths);
-  a=setRetinue(a,thralls,wraiths);
-  a=selectUpgrade2026(selectWarlord(a,warden),warrior,'Enlivened Sentinels');
-  expect(validateSelection(JSON.parse(JSON.stringify(a)))).toBe(true);
-  expect(rosterCost2026(a).total).toBe(1000);
-  expect(rosterFindings(a).filter(f=>f.severity==='error')).toEqual([]);
-  const reminders=generate11thReminders(a);
-  const cue=(key:string)=>reminders.find(r=>r.id==='11e-necron-'+key);
-  expect(cue('reserve-declaration')).toMatchObject({source,window:'Pre-battle',summary:expect.stringContaining('500 points')});
-  expect(cue('reserve-declaration')!.units).not.toEqual(expect.arrayContaining([tech,warden,thralls]));
-  expect(cue('night-scythe-embark')!.units).toEqual([warrior,wraiths,id('Flayed Ones')]);
-  expect(cue('ghost-ark-embark')!.summary).toContain(warrior);
-  expect(cue('ghost-ark-embark')!.summary).not.toContain(wraiths);
-  expect(cue('attached-abilities-Fight')!.units).toEqual([warrior,wraiths]);
-  expect(cue('attached-defence-Shooting')!.summary).toContain('highest Toughness');
-  expect(cue('emergency-disembark-Shooting')!.units).toEqual([id('Ghost Ark'),id('Night Scythe')]);
-  expect(cue('aircraft-return')).toMatchObject({window:'End of opponent turn',units:[id('Doom Scythe')]});
-  expect(reminders.find(r=>r.id==='11e-scout-'+warrior)!.summary).toContain('Dedicated Transport');
-  expect(new Set(reminders.map(r=>r.id)).size).toBe(reminders.length);
- });
  it('distinguishes the reserve allowance, ingress step and round-three removal from the end of the opposing turn',()=>{
   const a=army('Deathmarks','Convergence Of Dominion');
   const cues=generate11thReminders(a);

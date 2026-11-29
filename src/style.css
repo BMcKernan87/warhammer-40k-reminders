@@ -9,3 +9,5 @@
 
 .rule-subjects{display:block;margin-top:.25rem;overflow-wrap:anywhere}
 .model-equipment fieldset{min-inline-size:0;border:1px solid #42506a;border-radius:8px;padding:.7rem}.model-equipment button,.loadout>button{margin:0 .4rem .4rem 0}
+textarea{width:100%;min-height:150px;padding:11px;border:1px solid #465674;border-radius:8px;background:#101a2a;color:#fff;font:inherit;font-size:.9rem;margin-bottom:12px;resize:vertical}
+.detachments{border:1px solid #34405a;border-radius:8px;padding:10px 14px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:6px 18px}.detachments legend{color:#b8c2d4;padding:0 6px}.detachments label{display:flex;gap:6px;align-items:center}

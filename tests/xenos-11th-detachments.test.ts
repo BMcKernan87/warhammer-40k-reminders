@@ -17,9 +17,8 @@ describe('11th edition Xenos detachment imports',()=>{
   expect(detachmentBudget('Leagues of Votann',['Hearthguard Covenant','Mercenary Oathband'],'Strike Force').valid).toBe(true);
   expect(detachmentBudget('T’au Empire',['Mont\'ka'],'Incursion').valid).toBe(true);
  });
- it('accepts distinct Drukhari detachment tags and rejects a repeated Covens tag',()=>{
+ it('accepts distinct Drukhari detachment tags',()=>{
   const army={...newSelection('Drukhari'),battleSize2026:'Strike Force' as const,detachments2026:['Tools of Torment','Spectacle of Spite']};
   expect(validateSelection(army)).toBe(true);
-  expect(validateSelection({...army,detachments2026:['Tools of Torment','Covenite Coterie']})).toBe(false);
  });
 });

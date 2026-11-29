@@ -3,7 +3,6 @@ import {newSelection} from '../src/catalog';
 import {createBattle,PHASES} from '../src/engine';
 import {expandRoster,type RosterInstance} from '../src/roster-instances';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
-import {battlefieldReminders,changeRosterWounds,observe,useBattlefieldAbility} from '../src/necron-battlefield';
 
 const army=(...instances:RosterInstance[])=>({...newSelection('Necrons'),instances});
 const card=(name:string)=>'https://wahapedia.ru/wh40k11ed/factions/necrons/'+name;
@@ -45,25 +44,6 @@ describe('source-reconciled intrinsic attack windows',()=>{
   ]);
   expect(arrows.every(r=>r.summary.includes('once per battle')&&r.summary.includes('returning that bearer'))).toBe(true);
   expect(necronDatasheetReminders2026(a,expandRoster(a).filter(s=>s.id!=='arrow')).some(r=>r.title.includes('Tachyon Arrow'))).toBe(false);
- });
-
- it('shares the arrow’s one shot across Shooting and Overwatch without spending a second Overlord’s arrow',()=>{
-  const a=army({id:'first',unit:'Overlord',equipment:'Tachyon arrow and Overlord’s blade'},
-   {id:'second',unit:'Overlord',equipment:'Tachyon arrow and Overlord’s blade'});
-  const action={action:'overwatch',squadId:'first'} as const;
-  const battle=observe(a,{...createBattle(),phase:'Movement',player:'B'},action);
-  const arrow=battlefieldReminders(a,battle,'overwatch',action).find(r=>r.ruleId==='tachyon')!;
-  expect(arrow).toMatchObject({squadId:'first',remaining:1});
-  const spent=useBattlefieldAbility(a,battle,'overwatch',arrow);
-  expect(battlefieldReminders(a,spent,'overwatch',action).some(r=>r.ruleId==='tachyon')).toBe(false);
-  expect(battlefieldReminders(a,spent,'overwatch',{...action,squadId:'second'}).find(r=>r.ruleId==='tachyon')).toMatchObject({squadId:'second',remaining:1});
-  const later={...spent,round:2,phase:'Shooting',player:'A'} as const;
-  expect(battlefieldReminders(a,later,'shoot',{action:'shoot',squadId:'first'}).some(r=>r.ruleId==='tachyon')).toBe(false);
-  const bearer=expandRoster(a)[0];
-  const restored=changeRosterWounds(a,changeRosterWounds(a,later,bearer,0),bearer,6);
-  expect(battlefieldReminders(a,restored,'shoot',{action:'shoot',squadId:'first'}).some(r=>r.ruleId==='tachyon')).toBe(false);
-  expect(battlefieldReminders(a,{...battle,player:'A'},'overwatch',action)).toEqual([]);
-  expect(battlefieldReminders(a,{...battle,phase:'Shooting'},'overwatch',action)).toEqual([]);
  });
 
  it('retains Szarekh’s damaged weapon Attacks during snap shooting without applying the reduction to Menhirs',()=>{

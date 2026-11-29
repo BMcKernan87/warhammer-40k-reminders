@@ -147,3 +147,12 @@ export function detachmentBudget(faction:Faction,selected:readonly string[],size
  return {supported:true,spent,limit:soloThreeDP?3:limit,valid:selected.length>0&&new Set(names).size===names.length&&entries.every(Boolean)&&!conflicts&&(spent<=limit||soloThreeDP),dispositions:[...new Set(entries.filter((d):d is Detachment2026=>!!d).flatMap(d=>[d.disposition,...(d.additionalDispositions??[])]))]};
 }
 import {GK_DETACHMENTS} from './grey-knights-detachments.generated';
+
+// A list is trusted as written: saved detachments only need to exist for the faction, without a Detachment Point check.
+export function knownDetachments2026(faction:Faction,selected:readonly string[]):boolean{
+ if(selected.length===0)return true;
+ if(new Set(selected).size!==selected.length)return false;
+ const available=DETACHMENTS_2026[faction];
+ if(!available)return false;
+ return selected.every(name=>available.some(d=>d.name===name)||detachmentBudget(faction,[name],'Strike Force').valid);
+}

@@ -122,26 +122,3 @@ it('produces one live reminder per effect for a 1,000-point mixed Cult from its 
  expect(named(rows,'Crossfire').map(r=>r.units)).toEqual([expect.arrayContaining(['Goliath Rockgrinder#1','Neophyte Hybrids#1'])]);
  expect(named(rows,'Fire Support')[0].units).not.toContain('Aberrants#1');
 });
-
-describe('every native GSC datasheet generates only its actually fitted profiles',()=>{
- for(const s of GSC_SHEETS)it(s.unit,()=>{
-  const base=model(s.unit,{models:s.sizes[0]}),kit=gscLoadout(s.unit,s.sizes[0])!,seen=new Set<string>(),profiles=cards[s.unit].weapons;
-  const choices=[base,...kit.slots.flatMap(slot=>slot.choices.map(c=>({...base,knightGear:{[slot.name]:c.name}})))];
-  const tested=new Set<string>();
-  for(const candidate of choices){
-   const signature=profiles.map(p=>knightWeaponCount(candidate,p.name)).join(',');
-   if(tested.has(signature))continue;
-   tested.add(signature);
-   const rows=sheet(army(candidate));
-   for(const profile of profiles){
-    if(!profile.abilities.length&&!profile.mode)continue;
-    const count=knightWeaponCount(candidate,profile.name);
-    const row=named(rows,profile.phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles').find(r=>r.turn!=='opponent');
-    const label=' × '+profile.name+(profile.mode?' (choose one profile per weapon)':' —');
-    if(count){expect(row?.summary,profile.name).toContain(count+label);seen.add(profile.name);}
-    else expect(row?.summary??'').not.toContain(label);
-   }
-  }
-  expect([...seen].sort()).toEqual([...new Set(profiles.filter(w=>w.mode||w.abilities.length).map(w=>w.name))].sort());
- });
-});

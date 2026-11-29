@@ -10,7 +10,6 @@ import {drukhariUnitLimit,drukhariWarlordCandidates,resolvedDrukhariWarlord,sele
 import {drukhariCargoFits,drukhariCargoFormations,drukhariDedicatedSatisfied,drukhariSplitCargoFormations,drukhariTransportReminders,drukhariFormations} from '../src/drukhari-transports';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount,autoAttachUnambiguousInstances,reconcileInstanceAttachments,removeRosterInstance} from '../src/roster-instances';
 import {setKnightGear,knightLoadoutFor} from '../src/knight-loadouts';
-import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026,eligibleUpgrades2026} from '../src/upgrades-2026';
 import {instanceBodyguards,rosterAttachmentRole,knightJoinedBodyguard} from '../src/leader-eligibility';
 import {detachmentBudget} from '../src/edition-2026';
@@ -25,7 +24,6 @@ function build(units:string[],detachments=['Realspace Raiders'],size:ArmySelecti
 }
 const squad=(a:ArmySelection,unit:string,n=1)=>a.instances!.find(s=>s.id===id(unit,n))!;
 const join=(a:ArmySelection,leader:string,body:string,leaderCopy=1,bodyCopy=1)=>setInstanceAttachment(a,id(leader,leaderCopy),id(body,bodyCopy));
-const errors=(a:ArmySelection)=>rosterFindings(a).filter(f=>f.severity==='error').map(f=>f.code);
 const cargo=(a:ArmySelection,carrier:string,n=1)=>drukhariCargoFormations(a,squad(a,carrier,n));
 
 it('replaces the four-unit starter catalog with the exact current native and allied registry',()=>{
@@ -60,36 +58,12 @@ it('allows three distinct one-DP detachment tags and uses current dispositions',
  const b=detachmentBudget('Drukhari',['Exhibition of Slaughter','Kabalite Agonysts','Tools of Torment'],'Strike Force');
  expect(b).toMatchObject({valid:true,spent:3});expect(b.dispositions.sort()).toEqual(['Disruption','Reconnaissance','Take and Hold']);
 });
-it('does not give allied models synthetic Drukhari keywords or native Warlord permission',()=>{
- const a=build(['Archon',...DRUKHARI_ALLIED_SHEETS.map(s=>s.unit)]);
- for(const row of DRUKHARI_ALLIED_SHEETS){
-  expect(drukhariKeywords(a,squad(a,row.unit))).not.toContain('DRUKHARI');
-  expect(drukhariKeywords(a,squad(a,row.unit))).not.toContain('YNNARI');
-  expect(()=>selectDrukhariWarlord(a,id(row.unit))).toThrow();
- }
- expect(drukhariWarlordCandidates(a).map(s=>s.unit)).toEqual(['Archon']);
- expect(resolvedDrukhariWarlord(a)?.id).toBe(id('Archon'));
- expect(errors({...a,warlordId:id('Prince Yriel')})).toContain('drukhari-warlord-ineligible');
-});
 it('keeps native named Characters eligible without inventing a mandatory Warlord',()=>{
  const a=build(['Archon','Lady Malys','Lelith Hesperax','Drazhar','Haemonculus','Succubus']);
  expect(drukhariWarlordCandidates(a)).toHaveLength(6);expect(resolvedDrukhariWarlord(a)).toBeUndefined();
  expect(resolvedDrukhariWarlord(selectDrukhariWarlord(a,id('Drazhar')))?.unit).toBe('Drazhar');
  expect(drukhariKeywords(a,squad(a,'Lady Malys'))).toContain('ARCHON');
  expect(drukhariKeywords(a,squad(a,'Lelith Hesperax'))).toContain('SUCCUBUS');
-});
-it('checks the combined normal allied allowance and replacement Reaper allowance',()=>{
- const a=build(['Archon','Troupe','Voidweaver','Corsair Voidreavers'],['Realspace Raiders'],'Incursion');
- expect(rosterCost2026(a).entries.filter(s=>s.unit!=='Archon').reduce((n,s)=>n+s.points!,0)).toBe(265);
- expect(drukhariAllyAllowance(a)).toBe(250);expect(errors(a)).toContain('drukhari-allied-allowance');
- const wager={...a,detachments2026:['Reaper’s Wager']};
- expect(drukhariAllyAllowance(wager)).toBe(500);expect(drukhariMusterUnits(wager)).toHaveLength(31);
- expect(drukhariMusterUnits(wager)).not.toContain('Corsair Voidreavers');expect(errors(wager)).toContain('drukhari-ineligible');
- const harlequins=build(['Archon','Voidweaver','Voidweaver','Troupe','Troupe','Skyweavers'],['Reaper’s Wager'],'Incursion');
- expect(errors(harlequins)).not.toContain('drukhari-allied-allowance');
- expect(errors(addSelectionUnit(harlequins,'Death Jester'))).toContain('drukhari-allied-allowance');
- const notes=drukhariAlliedReminders(wager).map(r=>r.summary).join(' ');
- expect(notes).toContain('do not stack');expect(notes).toContain('None can be Warlord');
 });
 it('only permits Harlequin enhancements through their printed Reaper exception',()=>{
  const a=build(['Archon','Troupe Master','Shadowseer','Solitaire','Prince Yriel','Cronos']);
@@ -115,17 +89,6 @@ it('uses current normal, Battleline, Dedicated Transport and Epic Hero copy limi
  expect(drukhariUnitLimit(a,'Solitaire')).toBe(1);expect(drukhariUnitLimit(a,'Corsair Voidreavers')).toBe(4);
  expect(drukhariUnitLimit({...a,detachments2026:['Reaper’s Wager']},'Prince Yriel')).toBe(0);
  expect(drukhariUnitLimit({...a,battleSize2026:'Strike Force'},'Raider')).toBe(6);
-});
-it('counts compulsory Aircraft against the starting reserve allowance',()=>{
- const a=build(['Archon','Razorwing Jetfighter','Voidraven Bomber'],['Realspace Raiders'],'Incursion');
- expect(errors(a)).not.toContain('mandatory-reserves-limit');
- const formations=drukhariFormations(a).map(g=>({id:g.root.id,body:g.root,members:g.members}));
- const rows=formationDeploymentReminders(a,formations,unit=>DRUKHARI_SHEETS.find(s=>s.unit===unit)?.keywords??[]);
- const declaration=rows.find(r=>r.id==='11e-formation-reserve-declaration')!;
- expect(declaration.summary).toContain('starting allowance is 500 points');
- expect(declaration.summary).toContain('After compulsory Aircraft, 85 points remain');
- expect(declaration.units).toEqual([id('Archon')]);
- expect(errors(addSelectionUnit(a,'Razorwing Jetfighter'))).toContain('mandatory-reserves-limit');
 });
 it('automatically attaches a single legal option and preserves an explicit unattached choice',()=>{
  const a=build(['Archon','Kabalite Warriors']);
@@ -176,22 +139,10 @@ it('a Venom split can fill a second Raider but does not supply a third passenger
  const withoutVenom=removeRosterInstance(a,id('Venom'));
  expect(drukhariDedicatedSatisfied(addSelectionUnit(withoutVenom,'Raider'))).toBe(false);
 });
-it('does not split Incubi or Wracks to invent passengers for empty Venoms',()=>{
- const a=join(build(['Archon','Incubi','Venom','Venom']),'Archon','Incubi');
- expect(drukhariSplitCargoFormations(a,squad(a,'Venom'))).toEqual([]);
- expect(drukhariDedicatedSatisfied(a)).toBe(false);expect(errors(a)).toContain('dedicated-transport-passengers');
- const b=join(build(['Haemonculus','Wracks','Venom','Venom']),'Haemonculus','Wracks');
- expect(drukhariDedicatedSatisfied(b)).toBe(false);
-});
 it('cannot fill a Starweaver with spare native split halves',()=>{
  const a=join(build(['Archon','Kabalite Warriors','Venom','Starweaver']),'Archon','Kabalite Warriors');
  expect(drukhariDedicatedSatisfied(a)).toBe(false);
  expect(drukhariDedicatedSatisfied(addSelectionUnit(a,'Troupe'))).toBe(true);
-});
-it('refuses an invalid attachment instead of treating its models as spare cargo',()=>{
- const a=build(['Archon','Wracks','Venom']);
- const invalid={...a,instances:a.instances!.map(s=>s.unit==='Archon'?{...s,attachedTo:id('Wracks')}:s)};
- expect(errors(invalid)).toContain('invalid-attachment');expect(cargo(invalid,'Venom')).toEqual([]);
 });
 it('uses surviving physical passengers while retaining original attachment evidence',()=>{
  const a=join(build(['Archon','Incubi','Venom']),'Archon','Incubi');

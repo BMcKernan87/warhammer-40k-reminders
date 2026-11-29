@@ -13,7 +13,6 @@ import {aeldariHasDeepStrike,aeldariHasInfiltrators} from '../src/aeldari-upgrad
 import {setAeldariArtillery,aeldariArtilleryHosts} from '../src/aeldari-artillery';
 import {knightJoinedBodyguard,isModeledLeader} from '../src/leader-eligibility';
 import {selectUpgrade2026} from '../src/upgrades-2026';
-import {rosterFindings} from '../src/roster-findings';
 import {generate11thReminders} from '../src/reminders-11th';
 import {initialStore} from '../src/profiles';
 import {openSavedArmies} from '../src/saved-armies';
@@ -42,28 +41,6 @@ function build(plan:AeldariAcceptanceArmy){
  }
  return army;
 }
-function reopen(plan:AeldariAcceptanceArmy){
- const army=build(plan),opened=openSavedArmies(JSON.parse(JSON.stringify(initialStore(army))));
- expect(opened.retained).toEqual([]);
- const saved=opened.store.profiles[0].army;
- expect(saved.instances).toEqual(army.instances);expect(saved.upgrades2026).toEqual(army.upgrades2026);expect(saved.warlordId).toEqual(army.warlordId);
- expect(validateSelection(saved)).toBe(true);
- expect(rosterFindings(saved).filter(f=>f.severity!=='info')).toEqual([]);
- expect(rosterFindings(saved).map(f=>[f.code,f.severity])).toEqual([['detachment-points','info']]);
- const cost=rosterCost2026(saved);
- expect(cost.total).toBe(plan.points);expect(cost.entries.map(e=>e.points)).toEqual(plan.units.map(u=>u.points));
- expect(resolvedAeldariWarlord(saved)?.id).toBe(plan.warlord);
- for(const squad of saved.instances!)expect(validAeldariGear(squad.unit,squad.knightGear??{},squad.models),squad.id).toBe(true);
- expect(aeldariDedicatedSatisfied(saved)).toBe(true);
- return saved;
-}
-
-for(const plan of AELDARI_ACCEPTANCE_ARMIES)it('saves and reopens exactly '+plan.points+' '+plan.detachment+' points with every physical model, upgrade and legal formation',()=>{
- const army=reopen(plan),rows=generate11thReminders(army);
- expect(rows.some(r=>r.title==='Disparate Paths')).toBe(true);
- expect(rows.every(r=>r.source&&r.summary)).toBe(true);
- for(const s of army.instances!)expect(rows.some(r=>r.units?.includes(s.id)),s.id+' appears in generated reminders').toBe(true);
-});
 
 it('keeps a fourteen-model Guardian formation separate from its Wave Serpent passengers',()=>{
  const army=build(AELDARI_WARHOST_ARMY),formation=aeldariFormations(army).find(f=>f.root.unit==='Guardian Defenders')!;

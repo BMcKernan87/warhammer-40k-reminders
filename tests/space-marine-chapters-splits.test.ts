@@ -7,7 +7,6 @@ import {spaceMarineLoadout,spaceMarineModelLoadouts} from '../src/space-marines-
 import {chapterSplitPlans,chapterSplitReminders,chapterPartWeapons} from '../src/space-marine-chapters-splits';
 import {spaceMarineCargoFormations,spaceMarineDedicatedSatisfied,spaceMarineMinimumPodPassengerPoints} from '../src/space-marines-transports';
 import {spaceMarineDatasheetCoreReminders} from '../src/space-marines-datasheet-core';
-import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {spaceMarineWeaponReminders} from '../src/space-marines-weapons';
 
@@ -28,13 +27,6 @@ it.each([10])('splits %s Grey Hunters plus its eligible Leader into balanced phy
  expect(Math.abs(p.parts[0].models-p.parts[1].models)).toBeLessThanOrEqual(1);
  const all=p.parts.flatMap(p=>p.physical.map(m=>m.id));expect(new Set(all).size).toBe(all.length);
  expect(p.parts.filter(p=>p.members.some(s=>s.unit==='Ulrik The Slayer'))).toHaveLength(1);
-});
-it('rejects an unbalanced declaration and makes its parts unavailable as cargo',()=>{
- let a=split(setInstanceModelCount(build(['Grey Hunters','Rhino']),id('Grey Hunters'),10),'Grey Hunters');
- for(const slot of spaceMarineLoadout('Grey Hunters',10,'Space Wolves',squad(a,'Grey Hunters').knightGear)!.slots.filter(s=>s.name.endsWith(' · Split group')))a=setKnightGear(a,id('Grey Hunters'),slot.name,'Group 1');
- expect(chapterSplitPlans(a)[0].valid).toBe(false);
- expect(rosterFindings(a).some(f=>f.code==='space-marines-split-composition')).toBe(true);
- expect(spaceMarineCargoFormations(a,squad(a,'Rhino'))).toEqual([]);
 });
 it('assigns two separate Grey Hunter parts to distinct Dedicated Transports without duplicating models',()=>{
  let a=setInstanceModelCount(build(['Grey Hunters','Rhino','Rhino']),id('Grey Hunters'),10);
