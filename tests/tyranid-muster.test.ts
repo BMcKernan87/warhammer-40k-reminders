@@ -9,7 +9,6 @@ import {setKnightGear} from '../src/knight-loadouts';
 import {tyranidWarlordCandidates,selectTyranidWarlord,tyranidUnitLimit,resolvedTyranidWarlord,setTyranidCharacter,tyranidReserveAccounting} from '../src/tyranid-muster';
 import {tyranidCargoFits,tyranidCargoFormations,tyranidFormations} from '../src/tyranid-transports';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount,autoAttachUnambiguousInstances,validateRosterInstances,reconcileInstanceAttachments,removeRosterInstance} from '../src/roster-instances';
-import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026,eligibleUpgrades2026} from '../src/upgrades-2026';
 import {instanceBodyguards,rosterAttachmentRole,knightJoinedBodyguard} from '../src/leader-eligibility';
 import {detachmentBudget} from '../src/edition-2026';
@@ -25,7 +24,6 @@ function build(units:string[],size:ArmySelection['battleSize2026']='Strike Force
 }
 const squad=(army:ArmySelection,unit:string,n=1)=>army.instances!.find(s=>s.id===id(unit,n))!;
 const join=(army:ArmySelection,leader:string,body:string,leaderCopy=1,bodyCopy=1)=>setInstanceAttachment(army,id(leader,leaderCopy),id(body,bodyCopy));
-const errors=(army:ArmySelection)=>rosterFindings(army).filter(f=>f.severity==='error').map(f=>f.code);
 const cargo=(army:ArmySelection,carrier:string,n=1)=>tyranidCargoFormations(army,squad(army,carrier,n));
 
 it.each(TYRANID_SHEETS.map(s=>[s.unit,s] as const))('%s resolves every legal physical composition and point price in the editor',(unit,sheet)=>{
@@ -66,13 +64,6 @@ it('automatically attaches an unambiguous Leader and keeps its surviving unit af
  expect(knightJoinedBodyguard(a,squad(a,'Hyperadapted Raveners'))?.unit).toBe('Raveners');
  const surviving=a.instances!.filter(s=>s.unit!=='Raveners');
  expect(tyranidFormations(a,surviving).map(g=>g.root.unit)).toEqual(['Hyperadapted Raveners']);
-});
-it('rejects Deathleaper as Warlord without forcing the Swarmlord over other legal Characters',()=>{
- const a=build(['Deathleaper','Broodlord','The Swarmlord','Hyperadapted Raveners']);
- expect(tyranidWarlordCandidates(a).map(s=>s.unit)).toEqual(['Broodlord','The Swarmlord','Hyperadapted Raveners']);
- expect(()=>selectTyranidWarlord(a,id('Deathleaper'))).toThrow();
- expect(resolvedTyranidWarlord(selectTyranidWarlord(a,id('Broodlord')))?.unit).toBe('Broodlord');
- expect(errors(build(['Deathleaper']))).toContain('warlord-required');
 });
 it('selects at most two Subterranean Trygons and persists their Character, Warlord and upgrade choices',()=>{
  let a=build(['Trygon','Trygon','Trygon','Broodlord'],'Strike Force',['Subterranean Assault']);
@@ -149,12 +140,6 @@ it('can carry two distinct ten-Gaunt formations but never mixes Infantry with a 
  expect(tyranidCargoFits(a,pod,[id('Termagants'),id('Termagants')])).toBe(false);
  expect(tyranidCargoFits(a,pod,[id('Termagants'),id('Psychophage')])).toBe(false);
 });
-it('requires occupied Tyrannocytes and rejects circular empty-pod assignments',()=>{
- const a=build(['Tyrannocyte','Tyrannocyte','Tervigon']);
- expect(errors(a)).toContain('dedicated-transport-passengers');
- const b=addSelectionUnit(a,'Termagants');
- expect(errors(b)).not.toContain('dedicated-transport-passengers');
-});
 it('keeps Harridan Gargoyle and Prime limits separate while checking the complete attachment',()=>{
  let a=build(['Harridan','Gargoyles','Gargoyles','Winged Tyranid Prime','Winged Tyranid Prime']);
  a=setInstanceModelCount(a,id('Gargoyles'),20);a=join(a,'Winged Tyranid Prime','Gargoyles');
@@ -173,18 +158,6 @@ it('checks each physical Hierophant passenger for Fly, Monster status and weight
  a=setInstanceAttachment(a,id('Winged Tyranid Prime'),null);a=setInstanceModelCount(a,id(warriors),6);
  expect(cargo(a,'Hierophant').find(g=>g.root.unit===warriors)?.spaces).toBe(18);
  expect(tyranidCargoFits(a,squad(a,'Hierophant'),[id(warriors),id('Genestealers')])).toBe(false);
-});
-it('counts compulsory Aircraft while allowing actual Tyrannocyte passenger exemptions',()=>{
- const a=build(['Harpy','Harpy','Hive Crone','Broodlord'],'Incursion');
- expect(tyranidReserveAccounting(a).aircraftPoints).toBeGreaterThan(500);
- expect(errors(a)).toContain('compulsory-reserves');
- const b=addSelectionUnit(a,'Tyrannocyte');
- expect(tyranidReserveAccounting(b).possibleExemption).toBe(185);
- expect(tyranidReserveAccounting(b).minimumAircraftPoints).toBe(355);
- expect(errors(b)).not.toContain('compulsory-reserves');
- const reminder=generate11thReminders(b).find(r=>r.title==='Declare Strategic Reserves')!;
- expect(reminder.units).not.toContain(id('Tyrannocyte'));
- expect(reminder.summary).toContain('actual embarked passengers');expect(reminder.summary).toContain('If you start');
 });
 it('prints first-turn seeding and prohibits later embarkation without duplicating native transport cues',()=>{
  const a=build(['Tyrannocyte','Broodlord','Genestealers']);

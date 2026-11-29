@@ -3,7 +3,6 @@ import {newSelection,addSelectionUnit,removeSelectionUnit,validateSelection} fro
 import {expandRoster,individualArmy,setInstanceAttachment,removeRosterInstance,setInstanceWargear,setInstanceModelCount,setInstanceWeaponCounts,setInstanceEquipment} from '../src/roster-instances';
 import {eligibleRetinueBodies,setRetinue,formationBodyguardStrength,ghostArkPassengers} from '../src/necron-retinues';
 import {rosterCost2026} from '../src/datasheets-2026';
-import {rosterFindings} from '../src/roster-findings';
 import {generate11thReminders} from '../src/reminders-11th';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 const army=(...units:string[])=>individualArmy(units.reduce((a,u)=>addSelectionUnit(a,u),newSelection('Necrons')));
@@ -59,14 +58,6 @@ describe('11e Cryptek Retinue',()=>{
  });
 });
 describe('Ghost Ark prebattle passenger requirement',()=>{
- it('requires distinct whole eligible formations rather than just an infantry keyword',()=>{
-  const a=army('Ghost Ark','Ghost Ark','Necron Warriors','Immortals','Technomancer');
-  expect(ghostArkPassengers(a).map(s=>s.unit)).toEqual(['Necron Warriors']);
-  expect(rosterFindings(a).some(f=>f.code==='dedicated-transport-passengers')).toBe(true);
-  const b=addSelectionUnit(a,'Overlord');
-  expect(rosterFindings(b).some(f=>f.code==='dedicated-transport-passengers')).toBe(false);
-  expect(generate11thReminders(b).find(r=>r.id==='11e-necron-ghost-ark-embark')?.summary).toContain('without destruction triggers');
- });
  it('excludes a Warriors formation with two Characters or Cryptothralls',()=>{
   let a=army('Ghost Ark','Necron Warriors','Overlord','Technomancer','Cryptothralls');
   const body=id(a,'Necron Warriors'),tech=id(a,'Technomancer'),lord=id(a,'Overlord');

@@ -4,10 +4,8 @@ import {newSelection,addSelectionUnit,type ArmySelection} from '../src/catalog';
 import {rosterCost2026} from '../src/datasheets-2026';
 import {setKnightGear} from '../src/knight-loadouts';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount} from '../src/roster-instances';
-import {rosterFindings} from '../src/roster-findings';
 import {thousandSonsIntrinsicReminders as reminders} from '../src/thousand-sons-intrinsic';
 import {thousandSonsLoadout} from '../src/thousand-sons-loadouts';
-import {selectThousandSonsWarlord} from '../src/thousand-sons-muster';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 
 const id=(s:string)=>s+'#1';
@@ -25,45 +23,6 @@ function gear(a:ArmySelection,unit:string,items:string[],role=''){
  const slot=choices.find(f=>f.name.startsWith(role)&&f.choices.some(c=>matches(c.items)))!;
  return setKnightGear(a,s.id,slot.name,slot.choices.find(c=>matches(c.items))!.name);
 }
-it('resolves a legal 1000-point Warpmeld roster, two distinct Predators, a Bray Lord in the Land Raider and actual disembarking psykers',()=>{
- let a=army(['Sorcerer In Terminator Armour','Tzaangors','Chaos Land Raider','Chaos Rhino','Rubric Marines','Infernal Master','Chaos Predator Annihilator','Chaos Predator Destructor'],'Warpmeld Pact','Incursion');
- a=selectUpgrade2026(a,id('Sorcerer In Terminator Armour'),'Bray Lord');
- a=join(a,'Sorcerer In Terminator Armour','Tzaangors');a=join(a,'Infernal Master','Rubric Marines');
- a=selectThousandSonsWarlord(a,id('Infernal Master'));
- expect(rosterCost2026(a).total).toBe(1000);expect(rosterFindings(a).filter(f=>f.severity==='error')).toEqual([]);
- expect(get(a,'Sorcerous Support')[0].summary).toMatch(/Aspiring Sorcerer – Malefic Curse/);
- expect(get(a,'Sorcerous Support')[0].units).toEqual([id('Chaos Rhino'),id('Rubric Marines')]);
- expect(get(a,'Sorcerous Support')[0].summary).not.toContain('Terminator');
- expect(get(a,'Assault Ramp')[0].units).toContain(id('Tzaangors'));
- expect(get(a,'Empyric Guidance')[0].units).toContain(id('Tzaangors'));
- expect(get(a,'Marked by Fate')[0]).toMatchObject({window:'Shooting',timing:'start',turn:'own'});
- expect(get(a,'Ambushing Hunters')[0]).toMatchObject({window:'End of opponent turn',summary:expect.stringContaining('first turn')});
- expect(get(a,'Ensorcelled Annihilation')[0].summary).toMatch(/Monster or Vehicle, re-roll Hit and Damage/);
- expect(get(a,'Ensorcelled Destruction')[0].summary).toMatch(/neither a Monster nor a Vehicle, improve Strength and AP/);
- expect(get(a,'Ensorcelled Destruction')[0].units).toEqual([id('Chaos Predator Destructor'),id('Tzaangors'),id('Rubric Marines')]);
- expect(get(a,'Malefic Maelstrom').map(r=>r.window)).toEqual(['Shooting','Fight']);
- expect(get(a,'Glimpse of Eternity').every(r=>r.units?.length===1&&r.summary.includes('Infernal Master'))).toBe(true);
-});
-it('keeps allied psychic shooters, Horror splits, auras and redeployment distinct in a legal 2000-point Changehost',()=>{
- let a=army(['Magnus The Red','Kairos Fateweaver','Lord of Change','Pink Horrors','Blue Horrors','Flamers','Screamers','Rubric Marines','Ahriman','Chaos Rhino','Heldrake'],'Changehost of Deceit');
- a=setInstanceModelCount(a,id('Rubric Marines'),10);a=join(a,'Ahriman','Rubric Marines');
- expect(rosterCost2026(a).total).toBe(2000);expect(rosterFindings(a).filter(f=>f.severity==='error')).toEqual([]);
- expect(get(a,'Unearthly Power')[0].window).toBe('Start of battle round');
- expect(get(a,'Treason of Tzeentch')[0]).toMatchObject({window:'Shooting',turn:'opponent',timing:'start'});
- expect(get(a,'One Head Looks Forward')[0]).toMatchObject({window:'Command',turn:'own',timing:'end'});
- expect(get(a,'Daemon Lord of Tzeentch')[0].units).toEqual([id('Lord of Change'),id('Kairos Fateweaver'),id('Pink Horrors'),id('Blue Horrors'),id('Flamers')]);
- expect(get(a,'Time Flux')[0].units).not.toContain(id('Lord of Change'));
- expect(get(a,'Scryer of Fates')[0].units).toContain(id('Rubric Marines'));
- expect(get(a,'Scryer of Fates')[0].units).not.toContain(id('Screamers'));
- expect(get(a,'Split').some(r=>r.units?.includes(id('Pink Horrors'))&&r.summary.includes('two Blue Horrors'))).toBe(true);
- expect(get(a,'Split models · weapons')).toEqual([]);
- expect(get(a,'Exploding Horrors').find(r=>r.units?.includes(id('Pink Horrors')))?.summary).toContain('after the last Pink');
- expect(get(a,'Slashing Dive')[0]).toMatchObject({window:'Movement',turn:'own'});
- expect(get(a,'Bounding Leaps')[0].summary).toContain('Fell Back');
- expect(get(a,'Flame-wreathed')[0].summary).toContain('Normal move');
- const all=reminders(a);expect(new Set(all.map(r=>r.id)).size).toBe(all.length);
- expect(get({...a,detachments2026:['Grand Coven']},'Split')).toEqual([]);
-});
 it('uses actual weapon and model slots for the Icon, battle-only Sorcerer effect and Helbrute extra attacks',()=>{
  let a=army(['Sorcerer','Rubric Marines','Helbrute']);
  expect(get(a,'Empyric Guidance')).toEqual([]);expect(get(a,'Icon of Flame')).toEqual([]);

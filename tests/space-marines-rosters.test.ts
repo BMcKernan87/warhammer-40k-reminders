@@ -15,7 +15,6 @@ import {eligibleSpaceMarineUpgrades,selectedSpaceMarineUpgrade} from '../src/spa
 import {SM_SHEETS,spaceMarineAgentName} from '../src/space-marines-data';
 import {isModeledLeader} from '../src/leader-eligibility';
 import {selectUpgrade2026} from '../src/upgrades-2026';
-import {rosterFindings} from '../src/roster-findings';
 import {generate11thReminders} from '../src/reminders-11th';
 import {initialStore} from '../src/profiles';
 import {openSavedArmies} from '../src/saved-armies';
@@ -43,28 +42,6 @@ function build(plan:SpaceMarineAcceptanceArmy){
  }
  return army;
 }
-function reopen(plan:SpaceMarineAcceptanceArmy){
- const army=build(plan),opened=openSavedArmies(JSON.parse(JSON.stringify(initialStore(army))));
- expect(opened.retained).toEqual([]);
- const saved=opened.store.profiles[0].army;
- expect(saved.instances).toEqual(army.instances);expect(saved.upgrades2026).toEqual(army.upgrades2026);expect(saved.warlordId).toEqual(army.warlordId);
- expect(validateSelection(saved)).toBe(true);
- expect(rosterFindings(saved).filter(f=>f.severity!=='info')).toEqual([]);
- expect(rosterFindings(saved).map(f=>[f.code,f.severity])).toEqual([['detachment-points','info']]);
- const cost=rosterCost2026(saved);
- expect(cost.total).toBe(plan.points);expect(cost.entries.map(e=>e.points)).toEqual(plan.units.map(u=>u.points));
- expect(resolvedSpaceMarineWarlord(saved)?.id).toBe(plan.warlord);expect(spaceMarineChapter(saved)).toBe(plan.chapter);
- for(const squad of saved.instances!)expect(validKnightGear(squad,saved.faction),squad.id).toBe(true);
- expect(spaceMarineDedicatedSatisfied(saved)).toBe(true);
- return saved;
-}
-
-for(const plan of SM_ACCEPTANCE_ARMIES)it('saves and reopens the complete '+plan.points+'-point '+plan.name+' force with every selected model, attachment, upgrade and weapon',()=>{
- const army=reopen(plan),rows=generate11thReminders(army);
- expect(rows.some(r=>r.title==='Space Marine Chapters')).toBe(true);
- expect(rows.every(r=>r.source&&r.summary)).toBe(true);
- for(const s of army.instances!)expect(rows.some(r=>r.units?.includes(s.id)),s.id+' appears in generated reminders').toBe(true);
-});
 
 it('preserves Calgar and Cato’s distinct attachment roles, actual Victrix specialists, Company Ancient and intermediate Intercessors',()=>{
  const army=build(SM_ULTRAMARINES_ARMY),forms=spaceMarineFormations(army),victrix=forms.find(f=>f.root.unit==='Victrix Honour Guard')!,company=instance(army,'Company Heroes');

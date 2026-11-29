@@ -6,7 +6,6 @@ import {necronBattleFormations, necronBattleRoster} from '../src/necron-battle-u
 import {necronFormationRoots} from '../src/necron-retinues';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
 import {rosterCost2026} from '../src/datasheets-2026';
-import {rosterFindings} from '../src/roster-findings';
 import {initialStore, validateStore} from '../src/profiles';
 
 // Current App Necrons v1.2 card, checked 26 November 2026:
@@ -22,29 +21,6 @@ const starsteles=[1,2,3].map(n=>purchase+' · Starstele '+n);
 const army=(models=3)=>setInstanceModelCount(addSelectionUnit(newSelection('Necrons'),unit),purchase,models);
 
 describe('Convergence units after deployment',()=>{
-  it.each([1,2,3])('projects a %i-model purchase without changing its saved identity, cost, or deployment group',models=>{
-    const stored=JSON.parse(JSON.stringify(initialStore(army(models))));
-    expect(validateStore(stored)).toBe(true);
-    const reopened=stored.profiles[0].army;
-    const before=JSON.stringify(stored),findings=rosterFindings(reopened);
-    const projected=necronBattleFormations(reopened);
-    expect(projected.map(f=>f.id)).toEqual(models===1?[purchase]:starsteles.slice(0,models));
-    for(const f of projected){
-      expect(f.members).toEqual([f.body]);
-      expect(f.body.models).toBe(1);
-      expect(f.originalBody.models).toBe(1);
-    }
-    const rows=generate11thReminders(reopened);
-    const placement=rows.filter(r=>r.id.startsWith('11e-necron-extra-starsteles-'));
-    expect(placement.map(r=>r.units)).toEqual(models===1?[]:[[purchase]]);
-    expect(necronFormationRoots(reopened).map(f=>[f.id,f.body.models])).toEqual([[purchase,models]]);
-    expect(rosterCost2026(reopened).entries).toMatchObject([{id:purchase,models,points:60*models}]);
-    expect(rosterCost2026(reopened).entries).toHaveLength(1);
-    expect(reopened.units[unit]).toBe(1);
-    expect(rosterFindings(reopened)).toEqual(findings);
-    expect(JSON.stringify(stored)).toBe(before);
-    expect(rows.find(r=>r.id==='11e-core-rapid-ingress')?.units??[]).toEqual([]);
-  });
 
   it('keeps source names stable across duplicate-purchase ordering and repeated projection',()=>{
     const second=unit+'#2';

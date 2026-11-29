@@ -1,6 +1,14 @@
 # Warhammer 40K Reminders
 
-Standalone Warhammer 40,000 reminder companion. Source import and verification are in progress.
+The 40k version of [AoS Reminders](https://www.aosreminders.com): paste your army list and get every rule you need to remember, grouped by phase, ready to check off or print.
+
+1. **Import your list.** Paste an export from the Warhammer 40,000 app or New Recruit / ListForge, or type one unit per line (`2x Necron Warriors`). The faction, detachments, units and enhancements are read from the list. Anything that can't be matched is listed so you can add it by hand.
+2. **Or pick it yourself.** Choose a faction, tick your detachments and add units.
+3. **Play.** Reminders are grouped by phase, from pre-battle to the end of the battle round. Tick them off as you go, filter to one phase, or print the whole sheet.
+
+Armies are saved in your browser. The app trusts your list as written: it doesn't check points or list legality.
+
+Data import and rules verification notes for maintainers follow.
 
 ## 11th-edition Necron datasheet import
 

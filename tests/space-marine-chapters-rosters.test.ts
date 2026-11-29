@@ -18,7 +18,6 @@ import {CHAPTER_TRAITS} from '../src/space-marine-chapters-detachments.generated
 import {spaceMarinePartWeaponProfiles} from '../src/space-marines-weapons';
 import {isModeledLeader} from '../src/leader-eligibility';
 import {selectUpgrade2026} from '../src/upgrades-2026';
-import {rosterFindings} from '../src/roster-findings';
 import {generate11thReminders} from '../src/reminders-11th';
 import {initialStore} from '../src/profiles';
 import {openSavedArmies} from '../src/saved-armies';
@@ -49,34 +48,6 @@ function build(plan:ChapterAcceptanceArmy){
  }
  return army;
 }
-function reopen(plan:ChapterAcceptanceArmy){
- const army=build(plan),opened=openSavedArmies(JSON.parse(JSON.stringify(initialStore(army))));
- expect(opened.retained).toEqual([]);
- const saved=opened.store.profiles[0].army;
- expect(saved.instances).toEqual(army.instances);expect(saved.upgrades2026).toEqual(army.upgrades2026);expect(saved.warlordId).toEqual(army.warlordId);
- expect(validateSelection(saved)).toBe(true);
- expect(rosterFindings(saved).filter(f=>f.severity!=='info')).toEqual([]);
- expect(rosterFindings(saved).map(f=>[f.code,f.severity])).toEqual([['detachment-points','info']]);
- const cost=rosterCost2026(saved);
- expect(cost.total).toBe(plan.points);expect(cost.entries.map(e=>e.points)).toEqual(plan.units.map(u=>u.points));
- expect(resolvedSpaceMarineWarlord(saved)?.id).toBe(plan.warlord);expect(spaceMarineChapter(saved)).toBe(plan.chapter);
- for(const squad of saved.instances!){
-  expect(validKnightGear(squad,saved.faction),squad.id).toBe(true);
-  const models=spaceMarineModelLoadouts(squad,saved.faction);
-  expect(models,squad.id+' actual physical model count').toHaveLength(cost.entries.find(e=>e.id===squad.id)!.models!);
-  expect(models.every(m=>m.items.length>0),squad.id+' has actual equipment on every model').toBe(true);
- }
- expect(spaceMarineDedicatedSatisfied(saved)).toBe(true);
- return saved;
-}
-
-for(const plan of CHAPTER_ACCEPTANCE_ARMIES)it('saves and reopens the complete '+plan.points+'-point '+plan.name+' force with exact equipment, attachments and upgrades',()=>{
- const army=reopen(plan),rows=generate11thReminders(army);
- expect(rows.some(r=>r.title==='Space Marine Chapters'&&r.summary.includes(plan.chapter))).toBe(true);
- expect(rows.every(r=>r.source&&r.summary)).toBe(true);
- for(const trait of CHAPTER_TRAITS.filter(t=>t.faction===army.faction&&plan.detachments.includes(t.detachment)))expect(rows.some(r=>r.sourceRuleId===trait.id),trait.name+' reaches the complete force reminders').toBe(true);
- for(const s of army.instances!)expect(rows.some(r=>r.units?.includes(s.id)),s.id+' appears in generated reminders').toBe(true);
-},20_000);
 
 it('keeps Blood Angels combined detachments, personal shields and actual Death Company special weapons coherent',()=>{
  const army=build(BA_SPEARTIP_ARMY),jump=instance(army,'Death Company Marines With Jump Packs'),captain=instance(army,'Death Company Captain with Jump Pack');

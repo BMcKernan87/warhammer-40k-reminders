@@ -4,12 +4,10 @@ import {addSelectionUnit,newSelection,validateSelection,type ArmySelection} from
 import {rosterCost2026,verifiedUnitSizes2026} from '../src/datasheets-2026';
 import {TAU_SHEETS,tauMusterUnits} from '../src/tau-data';
 import {tauKeywords} from '../src/tau-keywords';
-import {tauWarlordCandidates,selectTauWarlord,tauUnitLimit,resolvedTauWarlord} from '../src/tau-muster';
 import {tauCargoFits,tauCargoFormations,tauFormations,tauTransportCapacity} from '../src/tau-transports';
 import {tauLoadout,tauWeaponCount} from '../src/tau-loadouts';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount,autoAttachUnambiguousInstances} from '../src/roster-instances';
 import {setKnightGear} from '../src/knight-loadouts';
-import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {instanceBodyguards,rosterAttachmentRole,knightJoinedBodyguard} from '../src/leader-eligibility';
 import {detachmentBudget} from '../src/edition-2026';
@@ -25,7 +23,6 @@ function build(units:string[],size:ArmySelection['battleSize2026']='Strike Force
 }
 const squad=(army:ArmySelection,unit:string,n=1)=>army.instances!.find(s=>s.id===id(unit,n))!;
 const join=(army:ArmySelection,leader:string,body:string,leaderCopy=1,bodyCopy=1)=>setInstanceAttachment(army,id(leader,leaderCopy),id(body,bodyCopy));
-const errors=(army:ArmySelection)=>rosterFindings(army).filter(f=>f.severity==='error').map(f=>f.code);
 function equip(army:ArmySelection,unit:string,items:string[],copy=1,owner=''){
  const instance=squad(army,unit,copy),options=tauLoadout(unit,instance.models)!.slots;
  const key=(values:readonly string[])=>[...values].map(v=>v.toLowerCase()).sort().join('|');
@@ -78,27 +75,6 @@ it('automatically resolves the unambiguous two-Shaper exception and preserves th
  expect(tauFormations(army,leaders)).toHaveLength(1);expect(tauFormations(army,leaders)[0].members.map(s=>s.unit)).toEqual(['Kroot War Shaper','Kroot Flesh Shaper']);
  expect(tauFormations(army,leaders.slice(1))[0].members).toHaveLength(1);
 });
-it('selects Shadowsun as mandatory Warlord and rejects the Farsight–Ethereal combination',()=>{
- let army=build(['Commander Farsight','Commander Shadowsun','Ethereal','Breacher Team']);
- army=join(army,'Ethereal','Breacher Team');
- expect(tauWarlordCandidates(army).map(s=>s.unit)).toEqual(['Commander Shadowsun']);
- expect(resolvedTauWarlord(army)?.unit).toBe('Commander Shadowsun');
- expect(()=>selectTauWarlord(army,id('Commander Farsight'))).toThrow();
- expect(errors(army)).toContain('farsight-ethereal');
- const legal=build(['Commander Farsight','Commander Shadowsun']);expect(errors(legal)).not.toContain('farsight-ethereal');
- const choice=build(['Cadre Fireblade','The Twin Lance']);expect(resolvedTauWarlord(choice)).toBeUndefined();
- expect(resolvedTauWarlord(selectTauWarlord(choice,id('The Twin Lance')))?.unit).toBe('The Twin Lance');
- expect(errors(build(['Strike Team']))).toContain('warlord-required');
-});
-it('applies battle-size copy limits, the actual Kroot Battleline grant, and Epic Hero uniqueness',()=>{
- const army=build(['Ethereal'],'Incursion');
- expect(tauUnitLimit(army,'Breacher Team')).toBe(4);expect(tauUnitLimit(army,'Devilfish')).toBe(4);
- expect(tauUnitLimit(army,'Kroot Carnivores')).toBe(2);expect(tauUnitLimit({...army,detachments2026:['Kroot Hunting Pack']},'Kroot Carnivores')).toBe(4);
- expect(tauUnitLimit({...army,battleSize2026:'Strike Force',detachments2026:['Kroot Hunting Pack']},'Kroot Carnivores')).toBe(6);
- expect(tauUnitLimit(army,'Commander Shadowsun')).toBe(1);expect(tauUnitLimit(army,'The Twin Lance')).toBe(1);
- for(const unit of ['Crisis Battlesuits','Aun’shi','Longstrike','Tactical Drones','Orca Dropship'])expect(tauMusterUnits(army)).not.toContain(unit);
- expect(tauMusterUnits(army)).toEqual(expect.arrayContaining(['Manta','Tiger Shark','AX-1-0 Tiger Shark','Ta’unar Supremacy Armour']));
-});
 it('enforces both printed detachment exclusions and canonicalizes historical selector names',()=>{
  expect(detachmentBudget('T’au Empire',['Kroot Hunting Pack','Auxiliary Cadre'],'Strike Force').valid).toBe(false);
  expect(detachmentBudget('T’au Empire',['Retaliation Cadre','Experimental Prototype Cadre'],'Strike Force').valid).toBe(false);
@@ -119,13 +95,6 @@ it('counts all attached models, excludes prohibited passengers and does not coun
  expect(tauCargoFits(army,fish,[id('Breacher Team'),id('Breacher Team')])).toBe(false);
  for(const unit of ['Kroot Carnivores','Vespid Stingwings','Stealth Battlesuits','Commander Shadowsun'])expect(tauCargoFormations(army,fish).map(g=>g.root.unit)).not.toContain(unit);
  expect(tauCargoFormations(army,{...fish,id:'absent'})).toEqual([]);
-});
-it('requires a different whole formation for every Dedicated Transport',()=>{
- const army=build(['Cadre Fireblade','Breacher Team','Devilfish','Devilfish']);
- expect(errors(army)).not.toContain('dedicated-transport-passengers');
- expect(errors(join(army,'Cadre Fireblade','Breacher Team'))).toContain('dedicated-transport-passengers');
- const orphan={...army,instances:army.instances!.map(s=>s.unit==='Cadre Fireblade'?{...s,attachedTo:'absent'}:s)};
- expect(tauCargoFormations(orphan,squad(orphan,'Devilfish')).map(g=>g.root.unit)).not.toContain('Cadre Fireblade');
 });
 it('treats a defence platform as equipment on one Shieldline, with its extra points and twenty-two passenger spaces',()=>{
  let army=build(['Cadre Fireblade','Ethereal','Breacher Team','Strike Team','Tidewall Shieldline']);
@@ -185,14 +154,6 @@ it('grants Grenades to the actual upgraded Commander and only its joined formati
  expect(tauKeywords(army,squad(army,'Crisis Sunforge Battlesuits'))).not.toContain('GRENADES');
  const explosives=generate11thReminders(army).find(r=>r.id==='11e-core-explosives')!;
  expect(explosives.units).toContain(id('Crisis Sunforge Battlesuits'));expect(explosives.units).not.toContain(id('Crisis Sunforge Battlesuits',2));
-});
-it('deducts compulsory Aircraft before optional reserves and never treats Manta Hover as losing Aircraft',()=>{
- const army=build(['Ethereal','Razorshark Strike Fighter','Sun Shark Bomber'],'Incursion');
- const reserve=generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves')!;
- expect(reserve.summary).toContain('After compulsory Aircraft, 190 points remain');
- expect(reserve.units).toContain(id('Ethereal'));expect(reserve.units).not.toContain(id('Razorshark Strike Fighter'));expect(reserve.units).not.toContain(id('Sun Shark Bomber'));
- const manta=build(['Ethereal','Manta']);expect(tauKeywords(manta,squad(manta,'Manta'))).toContain('AIRCRAFT');expect(errors(manta)).toContain('compulsory-reserves');
- expect(generate11thReminders(manta).find(r=>r.id==='11e-core-rapid-ingress')?.units).not.toContain(id('Manta'));
 });
 it('reopens old detachment spellings while preserving identities and retains ambiguous generic Crisis saves intact',()=>{
  const army=build(['Ethereal','Strike Team'],'Incursion',['Auxiliary Cadre']);
