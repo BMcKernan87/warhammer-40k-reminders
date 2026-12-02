@@ -202,7 +202,7 @@ const DETACHMENT_RULES:readonly Rule11th[]=[
 {"id":"11e-necron-starshatter-onslaught",requiresRangedWeapon:true,"anyUnits":[...necronKeywords.INFANTRY,...necronKeywords.VEHICLE,...necronKeywords.MOUNTED,"Canoptek Wraiths","Canoptek Scarab Swarms","Canoptek Macrocytes","Canoptek Tomb Crawlers"],"title":"Starshatter Arsenal · Relentless Onslaught","window":"Shooting","timing":"during","summary":"Necron models excluding Monsters gain +1 to Hit against targets within range of objectives; ranged weapons of non-Titanic Vehicle and Mounted models gain Assault.","origin":"detachment","faction":"Necrons","detachments":["Starshatter Arsenal"],"source":"https://wahapedia.ru/wh40k11ed/factions/necrons/datasheets.html"},
 {"id":"11e-necron-starshatter-onslaught-fight","anyUnits":[...necronKeywords.INFANTRY,...necronKeywords.VEHICLE,...necronKeywords.MOUNTED,"Canoptek Wraiths","Canoptek Scarab Swarms","Canoptek Macrocytes","Canoptek Tomb Crawlers"],"title":"Starshatter Arsenal · Relentless Onslaught","window":"Fight","timing":"during","summary":"Necron models excluding Monsters gain +1 to Hit when making melee attacks against targets within range of objectives.","origin":"detachment","faction":"Necrons","detachments":["Starshatter Arsenal"],"source":"https://wahapedia.ru/wh40k11ed/factions/necrons/datasheets.html"},
 {"id":"11e-necron-cryconclave-augmentations",requiresRangedWeapon:true,"anyUnits":[...necronKeywords.CRYPTEK],"title":"Cryptek Conclave · Technosorcerous Augmentations","window":"Shooting","timing":"during","summary":"Cryptek models always have Assault on ranged weapons. In your Shooting phase, when a Cryptek formation is selected to fire, choose Anti-Infantry 3+, Anti-Mounted 4+, Assault, Heavy or Ignores Cover for every model’s ranged weapons until phase end.","origin":"detachment","faction":"Necrons","detachments":["Cryptek Conclave"],"source":"https://wahapedia.ru/wh40k11ed/factions/necrons/"},
- {id:'11e-necron-hod-hypermotility',title:'Hypermotility Protocols',window:'Movement',timing:'during',summary:'Selected Necron Warriors and Immortals gain Assault on ranged attacks and can start an action after advancing.',source:'https://wahapedia.ru/wh40k11ed/factions/necrons/',origin:'detachment',faction:'Necrons',detachments:['Hand of the Dynasty'],anyUnits:['Necron Warriors','Immortals'],units:['Necron Warriors','Immortals']},
+ {id:'11e-necron-hod-hypermotility',title:'Hypermotility Protocols',window:'Movement',timing:'during',summary:'Your Movement phase. A Warriors or Immortals formation can still start an action after it Advances, provided it meets the action’s other requirements. Every model in the attached unit gains Assault on its ranged attacks.',source:'https://wahapedia.ru/wh40k11ed/factions/necrons/',origin:'detachment',faction:'Necrons',detachments:['Hand of the Dynasty'],anyUnits:['Necron Warriors','Immortals'],units:['Necron Warriors','Immortals']},
  {id:'11e-necron-hod-will',title:'Will of the Conqueror · 1CP',window:'Movement',timing:'end',summary:'At the end of your Movement phase, select an eligible Necron Warriors or Immortals unit and secure one objective it controls.',source:'https://wahapedia.ru/wh40k11ed/factions/necrons/',origin:'detachment',faction:'Necrons',detachments:['Hand of the Dynasty'],anyUnits:['Necron Warriors','Immortals'],units:['Necron Warriors','Immortals']},
  {id:'11e-necron-hod-nanosaturation',requiresRangedWeapon:true,title:'Nanosaturation · 1CP',window:'Shooting',timing:'during',summary:'In your opponent’s Shooting phase, after an enemy unit has shot at your Necron Warriors or Immortals, that unit may snap shoot at the attacker.',source:'https://wahapedia.ru/wh40k11ed/factions/necrons/',origin:'detachment',faction:'Necrons',detachments:['Hand of the Dynasty'],anyUnits:['Necron Warriors','Immortals'],units:['Necron Warriors','Immortals']},
  {id:'11e-necron-hod-dominance',title:'Dominance Protocols · 1CP',window:'Command',timing:'during',summary:'In either Command phase, select a friendly Immortals formation; increase its OC by 1 until that turn ends.',source:'https://wahapedia.ru/wh40k11ed/factions/necrons/',origin:'detachment',faction:'Necrons',detachments:['Hand of the Dynasty'],anyUnits:['Immortals'],units:['Immortals']}
@@ -444,7 +444,21 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   const recursive=result.filter(r=>r.id.startsWith('11e-necron-skyshroud-recursive'));
   for(const r of recursive)for(const window of ['Movement','Shooting','Charge','Fight'] as const)result.push({...r,id:r.id+'-'+window,window});
   const hand=result.find(r=>r.id==='11e-necron-hod-hypermotility');
-  if(hand)result.push({...hand,id:hand.id+'-shooting',window:'Shooting',summary:'Warriors and Immortals formations have Assault on ranged attacks, including after advancing.'});
+  if(hand){
+   hand.turn='own';
+   result.push({...hand,id:hand.id+'-shooting',window:'Shooting',summary:'After advancing, an otherwise eligible Warriors or Immortals formation can start an action. If it uses assault shooting, only Assault weapons can fire and it cannot then start an action for the rest of this phase. All ranged weapons in the eligible formation have Assault.'});
+  }
+  const engines=result.find(r=>r.id==='11e-necron-phaeron-engines');
+  if(engines){
+   const recipients=new Set(engines.units);
+   const profiles=roster.filter(m=>recipients.has(m.id)).map(m=>{
+    const profile=DATASHEETS_2026.find(sheet=>sheet.faction==='Necrons'&&sheet.unit===m.unit)?.profile;
+    const move=Number.parseInt(profile?.move??'',10);
+    return Number.isFinite(move)?m.id+' has Move '+(move+6)+'″ (printed '+move+'″ + 6″).':m.id+' adds 6″ to Move.';
+   });
+   engines.turn='own';
+   engines.summary=profiles.join(' ')+' Use the adjusted Move for Normal, Advance and Fall Back moves. If you choose to take to the skies, reduce the maximum distance for that move by 2″. Charge and ingress use their own distances.';
+  }
   const sky=result.find(r=>r.id==='11e-necron-skyshroud-deepstrike');
   if(sky){
    sky.turn='own';
