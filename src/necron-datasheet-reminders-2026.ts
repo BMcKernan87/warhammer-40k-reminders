@@ -4,7 +4,7 @@ import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArkPassengers,necronTransportFormations} from './necron-retinues';
-import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
+import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations,necronReanimationModifiers,vengefulStarsRecipients} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
 import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponStatline,weaponSummary} from './necron-weapon-cues';
@@ -229,6 +229,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   const ids=new Set<string>();
   const battleRoster=necronBattleRoster(army,roster);
   const formations=necronBattleFormations(army,roster);
+  const vengeful=new Set(vengefulStarsRecipients(army,formations));
   const gauntletFormations=new Set(formations.filter(f=>f.members.some(m=>upgradeName2026(army,m)==='Gauntlet of Compression'
     &&eligibleUpgrades2026(army,m.unit).some(option=>option.name==='Gauntlet of Compression'))).map(f=>f.id));
   // A joined retinue is part of its original Bodyguard until battle end. Its
@@ -250,6 +251,10 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     const toolsOfDominion=!!formation&&dominionFormations.has(formation.id);
     const assault=hand||(army.detachments2026?.includes('Cryptek Conclave')&&necronKeywords.CRYPTEK.has(squad.unit))
       ||(army.detachments2026?.includes('Starshatter Arsenal')&&!necronKeywords.TITANIC.has(squad.unit)&&(necronKeywords.VEHICLE.has(squad.unit)||necronKeywords.MOUNTED.has(squad.unit)));
+    const rangedLeader=formation?.leading.find(m=>m.unit==='Plasmancer'||m.unit==='Lokhust Lord');
+    const grants={assault,toolsOfDominion,
+      rangedCriticalSource:rangedLeader?.id,
+      meleeLethalSource:formation?.leading.find(m=>m.unit==='Skorpekh Lord')?.id};
     const body=formation?.leading.some(m=>m.id===squad.id)?formation.originalBody:undefined;
     for(const rule of BATTLEFIELD_RULES){
       // Include the decision in Movement as well as its consequence in Shooting.
@@ -272,10 +277,11 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       for(const window of windows){
         if(window==='Movement'&&rule.id.startsWith('weapons-')&&necronKeywords.TITANIC.has(squad.unit))continue;
         const weapon=rule.id.startsWith('weapons-');
-        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement',extraRange,{assault,toolsOfDominion}):undefined;
+        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement',extraRange,grants):undefined;
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
         let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster,extraRange,toolsOfDominion);
         if(!summary)continue;
+        if(rule.id==='tachyon'&&window==='Shooting'&&rangedLeader)summary+=' '+rangedLeader.id+' makes a successful unmodified 5+ a Critical Hit.';
         if(rule.id==='orb'||rule.id==='ghost-repair'){
           const recipients=rule.id==='orb'&&squad.unit!=='Catacomb Command Barge'?[formation?.id??squad.id]:targets??[];
           const modifiers=necronReanimationModifiers(army,formations,recipients,rule.id==='orb'?'orb':'normal');
@@ -313,6 +319,12 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
           turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
+        if(formation&&vengeful.has(formation.id)&&window==='Shooting'&&(weapon||rule.id==='tachyon')){
+          const profile=weapon?necronWeaponDetails(squad,'shoot','normal reaction',extraRange,grants).text:summary;
+          output.push({...reminder,id:id+'-vengeful-stars',title:squad.id+' · Vengeful Stars · '+(weapon?'weapon profiles':'Tachyon arrow'),
+            turn:'opponent',timing:'during',units:[...new Set([squad.id,formation.id])],
+            summary:'If '+formation.id+' uses Protocol of the Vengeful Stars (2CP) after the enemy destroys a different friendly Necron unit within 6″, shoot normally at the eligible attacker once its attacks finish. Measure from the last model destroyed. '+profile});
+        }
         if(hand&&window==='Movement'&&(weapon||rule.id==='tachyon')){
           output.push({...reminder,id:id+'-nanosaturation',window:'Shooting',timing:'during',turn:'opponent',
             title:squad.id+' · Nanosaturation · '+(weapon?'weapon profiles':'Tachyon arrow'),
