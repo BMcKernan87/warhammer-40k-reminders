@@ -5,7 +5,7 @@ import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {chaosKnightMusterUnits, CHAOS_KNIGHT_SHEETS} from './chaos-knights-data';
 import {daemonMusterUnits} from './chaos-daemons-data';
-import {resolvedWarDogCharacterIds,walkerText} from './chaos-knight-detachments';
+import {eligibleChaosKnightUpgrades,resolvedWarDogCharacterIds,walkerText} from './chaos-knight-detachments';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {knightWeaponCount} from './knight-loadouts';
 import {equippedWeaponText} from './knight-card-rules';
@@ -100,10 +100,14 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     }
     if(stats.demise)for(const when of everyPhase)add('Deadly Demise '+stats.demise,when,'On destruction roll D6 after any required emergency disembarkation. On a 6 each unit within 6″ suffers '+stats.demise+' mortal wounds. Determine random damage separately for each affected unit.');
     if(stats.damage)for(const when of everyPhase)add('Damaged',when,'At 1–'+stats.damage.threshold+' wounds remaining, subtract '+stats.damage.oc+' from this model’s Objective Control and 1 from its Hit rolls.');
+    const chosen=army.upgrades2026?.[id]??army.upgrades2026?.[unit];
+    const upgrade=!dreadblades&&chosen&&eligibleChaosKnightUpgrades(army,unit,id).some(u=>u.name===chosen)?chosen:undefined;
+    const bonuses={extraRange:upgrade==='Soul-Spoor Auspicator'?6:0,ignoresCover:upgrade==='Snarling Rivalry',
+      assault:upgrade==='Loping Predator'||upgrade==='Bestial Aspect'||upgrade==='Blade of Celerity'};
     for(const when of [shoot,fight,snap]){
       if(when===snap&&hasKeyword(squad,'TITANIC'))continue;
       const phase=when===fight?'Fight':'Shooting';
-      const text=equippedWeaponText(squad,stats,phase,when===snap);
+      const text=equippedWeaponText(squad,stats,phase,when===snap,knightWeaponCount,bonuses);
       if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text);
     }
     if(dreadblades&&hasKeyword(squad,'TITANIC'))add('Super-heavy Walker',move,walkerText);

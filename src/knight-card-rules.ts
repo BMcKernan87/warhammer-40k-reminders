@@ -2,7 +2,7 @@ import type {RosterInstance} from './roster-instances';
 import {knightWeaponCount} from './knight-loadouts';
 import {weaponAbilityText} from './weapon-abilities-11th';
 
-interface WeaponProfile {name:string; phase:'Shooting'|'Fight'; abilities:readonly string[]; mode?:boolean; strength?:number; ap?:number}
+interface WeaponProfile {name:string; phase:'Shooting'|'Fight'; abilities:readonly string[]; mode?:boolean; strength?:number; ap?:number; statline?:string}
 export interface KnightCardStats {
   source:string; save:number|null; rangedSave:boolean; saveBearer?:string; demise:string|null;
   core?:readonly string[]; damage:{threshold:number;oc:number;slaughterAttacks?:number}|null; conversion:number|null; conversionRequiresHit?:boolean; weapons:readonly WeaponProfile[];
@@ -21,7 +21,8 @@ function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean):s
   });
 }
 
-export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount):string {
+interface RangedBonuses {extraRange?:number;ignoresCover?:boolean;assault?:boolean}
+export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:RangedBonuses={}):string {
   const descriptions:string[]=[];
   for(const profile of stats.weapons){
     if(profile.phase!==phase)continue;
@@ -29,6 +30,19 @@ export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:
     if(!count)continue;
     const abilities=profileText(profile,stats,snap);
     if(profile.strength!==undefined)abilities.unshift('S'+profile.strength+(profile.ap===undefined?'':', AP '+profile.ap));
+    if(phase==='Shooting'){
+      if(bonuses.ignoresCover&&!profile.abilities.includes('ignores cover'))abilities.push(weaponAbilityText('Ignores Cover',snap)!);
+      if(bonuses.assault&&!snap&&!profile.abilities.includes('assault'))abilities.push(weaponAbilityText('Assault',false)!);
+    }
+    if(profile.statline){
+      let line=profile.statline;
+      if(phase==='Shooting'&&bonuses.extraRange)line=line.replace(/^(\d+)″/,(_,base:string)=>{
+        const range=Number(base)+bonuses.extraRange!;
+        const half=profile.abilities.some(k=>/^(rapid fire|melta)\b/i.test(k))?', half range '+range/2+'″':'';
+        return range+'″ (including Soul-Spoor Auspicator'+half+')';
+      });
+      abilities.push(line);
+    }
     if(!abilities.length&&!profile.mode)continue;
     descriptions.push(count+' × '+profile.name+(profile.mode?' (choose one profile per weapon)':'')+(abilities.length?' — '+abilities.join(', '):'')+'.');
   }
