@@ -1,36 +1,37 @@
+import {selectRosterWarlord} from './roster-warlord';
 import {isSpaceMarineFaction} from './space-marines-factions';
-import {spaceMarineWarlordCandidates,resolvedSpaceMarineWarlord,selectSpaceMarineWarlord} from './space-marines-muster';
-import {aeldariWarlordCandidates,resolvedAeldariWarlord,selectAeldariWarlord} from './aeldari-muster';
+import {spaceMarineWarlordCandidates,resolvedSpaceMarineWarlord} from './space-marines-muster';
+import {aeldariWarlordCandidates,resolvedAeldariWarlord} from './aeldari-muster';
 import {AELDARI_SUPPORT_ARTILLERY,aeldariArtilleryHosts,setAeldariArtillery} from './aeldari-artillery';
-import {drukhariWarlordCandidates,resolvedDrukhariWarlord,selectDrukhariWarlord} from './drukhari-muster';
-import {csmWarlordCandidates,resolvedCsmWarlord,selectCsmWarlord,setCsmMark} from './csm-muster';
+import {drukhariWarlordCandidates,resolvedDrukhariWarlord} from './drukhari-muster';
+import {csmWarlordCandidates,resolvedCsmWarlord,setCsmMark} from './csm-muster';
 import {csmMarkChoices,csmChosenMark,isCsmPrince,type CsmMark} from './csm-muster-data';
-import {tyranidWarlordCandidates,resolvedTyranidWarlord,selectTyranidWarlord,setTyranidCharacter} from './tyranid-muster';
+import {tyranidWarlordCandidates,resolvedTyranidWarlord,setTyranidCharacter} from './tyranid-muster';
 import {tyranidCanPromote} from './tyranid-muster-data';
-import {tauWarlordCandidates,resolvedTauWarlord,selectTauWarlord} from './tau-muster';
-import {mechanicusWarlordCandidates,resolvedMechanicusWarlord,selectMechanicusWarlord} from './mechanicus-muster';
-import {sororitasWarlordCandidates,resolvedSororitasWarlord,selectSororitasWarlord} from './sororitas-muster';
-import {greyKnightsWarlordCandidates,resolvedGreyKnightsWarlord,selectGreyKnightsWarlord} from './grey-knights-muster';
-import {deathGuardWarlordCandidates,resolvedDeathGuardWarlord,selectDeathGuardWarlord} from './death-guard-muster';
-import {thousandSonsWarlordCandidates,resolvedThousandSonsWarlord,selectThousandSonsWarlord} from './thousand-sons-muster';
-import {emperorsChildrenWarlordCandidates,resolvedEmperorsChildrenWarlord,selectEmperorsChildrenWarlord} from './emperors-children-muster';
+import {tauWarlordCandidates,resolvedTauWarlord} from './tau-muster';
+import {mechanicusWarlordCandidates,resolvedMechanicusWarlord} from './mechanicus-muster';
+import {sororitasWarlordCandidates,resolvedSororitasWarlord} from './sororitas-muster';
+import {greyKnightsWarlordCandidates,resolvedGreyKnightsWarlord} from './grey-knights-muster';
+import {deathGuardWarlordCandidates,resolvedDeathGuardWarlord} from './death-guard-muster';
+import {thousandSonsWarlordCandidates,resolvedThousandSonsWarlord} from './thousand-sons-muster';
+import {emperorsChildrenWarlordCandidates,resolvedEmperorsChildrenWarlord} from './emperors-children-muster';
 import {astraCanPromote,astraWarlordCandidates,loyalProtectors,resolvedAstraWarlord} from './astra-muster-data';
-import {selectAstraWarlord,setAstraCharacter} from './astra-muster';
+import {setAstraCharacter} from './astra-muster';
 import {astraProtectorHosts,setAstraProtector} from './astra-protectors';
-import {acolyteVariants,formerAcolyte,identifySavedAcolytes,gscWarlordCandidates,resolvedGscWarlord,selectGscWarlord} from './gsc-muster';
+import {acolyteVariants,formerAcolyte,identifySavedAcolytes,gscWarlordCandidates,resolvedGscWarlord} from './gsc-muster';
 import type {ArmySelection} from './catalog';
 import {DATASHEETS_2026,verifiedUnitSizes2026} from './datasheets-2026';
-import {agentWarlordCandidates,resolvedAgentWarlord,selectAgentWarlord} from './agent-muster';
+import {agentWarlordCandidates,resolvedAgentWarlord} from './agent-muster';
 import {resolvedWarDogCharacterIds} from './chaos-knight-detachments';
-import {daemonWarlordCandidates,resolvedDaemonWarlord,selectDaemonWarlord} from './chaos-daemon-muster';
-import {orkWarlordCandidates,resolvedOrkWarlord,selectOrkWarlord} from './ork-muster';
-import {worldEatersWarlordCandidates,resolvedWorldEatersWarlord,selectWorldEatersWarlord} from './world-eaters-muster';
-import {votannWarlordCandidates,resolvedVotannWarlord,selectVotannWarlord} from './votann-muster';
-import {custodesWarlordCandidates,resolvedCustodesWarlord,selectCustodesWarlord} from './custodes-muster';
-import {chaosKnightWarlordCandidates,resolvedChaosKnightWarlord,selectChaosKnightWarlord} from './chaos-knight-muster';
+import {daemonWarlordCandidates,resolvedDaemonWarlord} from './chaos-daemon-muster';
+import {orkWarlordCandidates,resolvedOrkWarlord} from './ork-muster';
+import {worldEatersWarlordCandidates,resolvedWorldEatersWarlord} from './world-eaters-muster';
+import {votannWarlordCandidates,resolvedVotannWarlord} from './votann-muster';
+import {custodesWarlordCandidates,resolvedCustodesWarlord} from './custodes-muster';
+import {chaosKnightWarlordCandidates,resolvedChaosKnightWarlord} from './chaos-knight-muster';
 import {houndpackDogs,changeHoundpackCharacter} from './houndpack-selection';
 import {KnightLoadout} from './ImperialKnightLoadout';
-import {knightWarlordCandidates,resolvedKnightWarlord,selectKnightWarlord} from './imperial-knight-muster';
+import {knightWarlordCandidates,resolvedKnightWarlord} from './imperial-knight-muster';
 import {instanceBodyguards,isModeledLeader,rosterAttachmentRole} from './leader-eligibility';
 import {expandRoster,individualArmy,removeRosterInstance,setInstanceAttachment,setInstanceModelCount} from './roster-instances';
 import {availableUpgrades2026,selectUpgrade2026,upgradeName2026} from './upgrades-2026';
@@ -66,7 +67,6 @@ export function KnightRoster({army,onChange}:Props) {
   const votann=army.faction==='Leagues of Votann';
   const warlords=marines?spaceMarineWarlordCandidates(army):aeldari?aeldariWarlordCandidates(army):drukhari?drukhariWarlordCandidates(army):csm?csmWarlordCandidates(army):tyranid?tyranidWarlordCandidates(army):tau?tauWarlordCandidates(army):mechanicus?mechanicusWarlordCandidates(army):sisters?sororitasWarlordCandidates(army):grey?greyKnightsWarlordCandidates(army):deathGuard?deathGuardWarlordCandidates(army):thousand?thousandSonsWarlordCandidates(army):legion?emperorsChildrenWarlordCandidates(army):guard?astraWarlordCandidates(army):eaters?worldEatersWarlordCandidates(army):cult?gscWarlordCandidates(army):votann?votannWarlordCandidates(army):orks?orkWarlordCandidates(army):custodes?custodesWarlordCandidates(army):agents?agentWarlordCandidates(army):daemons?daemonWarlordCandidates(army):chaos?chaosKnightWarlordCandidates(army):knightWarlordCandidates(army);
   const warlord=marines?resolvedSpaceMarineWarlord(army):aeldari?resolvedAeldariWarlord(army):drukhari?resolvedDrukhariWarlord(army):csm?resolvedCsmWarlord(army):tyranid?resolvedTyranidWarlord(army):tau?resolvedTauWarlord(army):mechanicus?resolvedMechanicusWarlord(army):sisters?resolvedSororitasWarlord(army):grey?resolvedGreyKnightsWarlord(army):deathGuard?resolvedDeathGuardWarlord(army):thousand?resolvedThousandSonsWarlord(army):legion?resolvedEmperorsChildrenWarlord(army):guard?resolvedAstraWarlord(army):eaters?resolvedWorldEatersWarlord(army):cult?resolvedGscWarlord(army):votann?resolvedVotannWarlord(army):orks?resolvedOrkWarlord(army):custodes?resolvedCustodesWarlord(army):agents?resolvedAgentWarlord(army):daemons?resolvedDaemonWarlord(army):chaos?resolvedChaosKnightWarlord(army):resolvedKnightWarlord(army);
-  const selectWarlord=marines?selectSpaceMarineWarlord:aeldari?selectAeldariWarlord:drukhari?selectDrukhariWarlord:csm?selectCsmWarlord:tyranid?selectTyranidWarlord:tau?selectTauWarlord:mechanicus?selectMechanicusWarlord:sisters?selectSororitasWarlord:grey?selectGreyKnightsWarlord:deathGuard?selectDeathGuardWarlord:thousand?selectThousandSonsWarlord:legion?selectEmperorsChildrenWarlord:guard?selectAstraWarlord:eaters?selectWorldEatersWarlord:cult?selectGscWarlord:votann?selectVotannWarlord:orks?selectOrkWarlord:custodes?selectCustodesWarlord:agents?selectAgentWarlord:daemons?selectDaemonWarlord:chaos?selectChaosKnightWarlord:selectKnightWarlord;
   const dogs=houndpackDogs(army);
   const promoted=resolvedWarDogCharacterIds(army,roster);
   return <>
@@ -75,7 +75,7 @@ export function KnightRoster({army,onChange}:Props) {
         disabled={promoted.length===3&&!promoted.includes(s.id)} onChange={e=>edit(a=>changeHoundpackCharacter(a,s.id,e.target.checked))}/> {s.id} </label>)}
     </fieldset>}
     {warlords.length===1 && <p>Warlord: {warlords[0].id}</p>}
-    {warlords.length>1 && <label>Warlord <select aria-label="Warlord" value={warlord?.id??''} onChange={e=>edit(a=>selectWarlord(a,e.target.value||null))}>
+    {warlords.length>1 && <label>Warlord <select aria-label="Warlord" value={warlord?.id??''} onChange={e=>edit(a=>selectRosterWarlord(a,e.target.value||null))}>
       <option value="">Select Warlord</option>{warlords.map(s=><option key={s.id}>{s.id}</option>)}
     </select></label>}
     {roster.map(squad=>{

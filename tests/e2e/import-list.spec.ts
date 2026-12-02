@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {verifyPrint} from './printed-phases';
 
 const LIST = `Dynasty Strike (2000 Points)
 
@@ -22,6 +23,40 @@ Necron Warriors (90 Points)
 
 Necron Warriors (90 Points)
   • 10x Necron Warrior`;
+
+test('imports a Warlord and paired Tomb Blade equipment into a saved mobile army and its printed sheet',async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./');
+  await page.getByLabel('Army list').fill(`Necrons
+Awakened Dynasty
+Overlord
+  • Warlord
+  • 1x Voidscythe
+  • 1x Resurrection orb
+Technomancer
+Tomb Blades
+  • 1x Tomb Blade
+    ◦ 1x Particle beamer
+    ◦ 1x Nebuloscope
+  • 2x Tomb Blade
+    ◦ 2x Twin gauss blasters
+    ◦ 2x Shadowlooms`);
+  await page.getByRole('button',{name:'Import list',exact:true}).click();
+  await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('Overlord#1');
+  await page.reload();
+  await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('Overlord#1');
+  await page.getByRole('button',{name:'Edit equipment by model'}).click();
+  for(const [model,weapon,optic] of [[1,'Particle beamer','Nebuloscope'],[2,'Twin gauss blaster','Shadowloom'],[3,'Twin gauss blaster','Shadowloom']] as const){
+    await expect(page.getByLabel('Primary weapon for model '+model+' in Tomb Blades#1')).toHaveValue(weapon);
+    await expect(page.getByLabel('Nebuloscope / Shadowloom for model '+model+' in Tomb Blades#1')).toHaveValue(optic);
+  }
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  await page.emulateMedia({media:'print'});
+  const printed=page.getByRole('region',{name:'Printable army reminders'});
+  await expect(printed.getByText(/Weapons on those bearers: Particle beamer/).first()).toBeVisible();
+  await expect(printed.getByText(/Resurrection orb/i).first()).toBeVisible();
+  await verifyPrint(page,info);
+});
 
 const ORK_LIST = `Da Import Mob (1000 Points)
 

@@ -2,12 +2,14 @@ import {CATALOG,newSelection,addSelectionUnit,type ArmySelection,type Faction} f
 import {DETACHMENTS_2026,type BattleSize2026} from './edition-2026';
 import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {equipmentOption} from './equipment';
-import {verifiedUnitSizes2026} from './datasheets-2026';
-import {legalUnitSizes} from './unit-sizes';
+import {DATASHEETS_2026} from './datasheets-2026';
+import {selectRosterWarlord} from './roster-warlord';
+import {NECRON_LOADOUTS,slotLimit} from './necron-wargear';
+import {modelLoadoutUnits,type ModelLoadout} from './necron-model-loadouts';
 import {knightLoadoutFor,validKnightGear} from './knight-loadouts';
 import {equippedItems} from './knight-gear-options';
 import {validOrkGear} from './ork-loadouts';
-import {individualArmy,expandRoster,autoAttachUnambiguousInstances,setInstanceEquipment,setInstanceModelCount} from './roster-instances';
+import {individualArmy,expandRoster,autoAttachUnambiguousInstances,setInstanceEquipment,setInstanceModelCount,setInstanceModelLoadouts,setInstanceWeaponCounts,setInstanceWargear,setInstanceResurrectionOrb,type RosterInstance} from './roster-instances';
 
 // Reads army lists exported from the Warhammer 40,000 app, New Recruit / ListForge,
 // or a plain pasted unit list, and turns them into an army for the reminder sheet.
@@ -27,7 +29,8 @@ export function normalize(text: string): string {
     .replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 const contains = (haystack: string, needle: string) => needle.length > 0 && (' ' + haystack + ' ').includes(' ' + needle + ' ');
-const singular = (name: string) => name.split(' ').map(word => word.length > 3 ? word.replace(/(es|s)$/, '') : word).join(' ');
+const singular = (name: string) => name.split(' ').map(word => word.length > 3 ? word
+  .replace(/ies$/, 'y').replace(/(ch|sh|ss|x|z)es$/, '$1').replace(/(?<!s)s$/, '') : word).join(' ');
 
 const FACTION_ALIASES: Partial<Record<Faction, string[]>> = {
   'T’au Empire': ['tau empire', 'tau'],
@@ -79,30 +82,119 @@ function parseLine(raw: string): Parsed {
   if (split && hasPoints) { line = split[1]; extras = split[2].split(/,\s*/); }
   line = line.replace(POINTS, ' ').trim();
   let copies = 1, models: number | undefined;
-  const lead = line.match(/^(\d+)\s*x\s*(.+)$/i), trail = line.match(/^(.+?)\s*x\s*(\d+)$/i);
+  const lead = line.match(/^(\d+)\s*[x×]\s*(.+)$/i), trail = line.match(/^(.+?)\s*[x×]\s*(\d+)$/i);
+  const plainModels = line.match(/^(\d+)\s+(.+)$/);
   // With points shown, each line is one unit and "3x" counts models; in a plain list it counts units.
   if (lead) { line = lead[2]; if (hasPoints) models = Number(lead[1]); else copies = Number(lead[1]); }
   else if (trail && !hasPoints) { line = trail[1]; copies = Number(trail[2]); }
+  else if (plainModels) { line = plainModels[2]; models = Number(plainModels[1]); }
   return {header: hasPoints || !bulleted, name: line.trim(), copies: Math.min(Math.max(copies, 1), 30), models, extras};
 }
 
 interface Detail { text: string; indent: number }
 const countedDetail = (text: string) => {
-  const hit = text.trim().match(/^(\d+)\s*x\s*(.+)$/i);
+  const hit = text.trim().match(/^(\d+)\s*[x×]\s*(.+)$/i);
   return hit ? {count: Number(hit[1]), name: hit[2].trim()} : {count: 1, name: text.trim()};
 };
 const bulletIndent = (raw: string) => raw.match(/^(\s*)[•◦▪●·*+\-–>]/)?.[1].length ?? 1000;
+const itemKey=(s:string)=>singular(normalize(s));
+const modelKey=(s:string)=>itemKey(s.replace(/\s+models?$/i,'')).replace(/\b(gun|boy|nob)z\b/g,'$1');
 
-function importedModelCount(army: ArmySelection, unit: string, stated: number | undefined, details: readonly Detail[]): number | undefined {
-  const legal = verifiedUnitSizes2026(army, unit) ?? legalUnitSizes(army.faction, unit);
-  if (!legal?.length) return;
-  if (stated !== undefined && legal.includes(stated)) return stated;
-  const counted = details.filter(detail => /^\d+\s*x/i.test(detail.text))
-    .map(detail => ({...countedDetail(detail.text), indent: detail.indent}));
-  if (!counted.length) return;
-  const indent = Math.min(...counted.map(detail => detail.indent));
-  const total = counted.filter(detail => detail.indent === indent).reduce((sum, detail) => sum + detail.count, 0);
-  return legal.includes(total) ? total : undefined;
+function modelRoles(army: ArmySelection, unit: string): Set<string> {
+  const card = DATASHEETS_2026.find(c => c.faction === army.faction && c.unit === unit);
+  return new Set([unit, ...(card?.composition ?? []).map(row => row.model),
+    ...Object.values(card?.compositionBySize ?? {}).flatMap(row => Object.keys(row))].map(modelKey));
+}
+
+function importedModelCount(roles: ReadonlySet<string>, stated: number | undefined, details: readonly Detail[]): number | undefined {
+  if (stated !== undefined) return stated;
+  const models = details.filter(d => /^\d+\s*[x×]/i.test(d.text)).map(d => countedDetail(d.text))
+    .filter(row => roles.has(modelKey(row.name)));
+  if (models.length) return models.reduce((sum, row) => sum + row.count, 0);
+}
+
+function countsForChoices(choices:readonly string[],details:readonly Detail[]):Record<string,number>{
+  const listed=new Map<string,number>();
+  for(const detail of details){
+    const {name,count}=countedDetail(detail.text),key=itemKey(name);
+    listed.set(key,(listed.get(key)??0)+count);
+  }
+  const result:Record<string,number>={};
+  for(const choice of choices){
+    let count=listed.get(itemKey(choice));
+    if(count===undefined&&choice.startsWith('Pair of ')){
+      const weapons=listed.get(itemKey(choice.slice('Pair of '.length)));
+      if(weapons!==undefined){
+        if(weapons%2)throw Error('Equip '+choice+' in complete pairs');
+        count=weapons/2;
+      }
+    }
+    if(count===undefined&&choice.includes(' and ')){
+      const parts=choice.split(' and ').map(item=>listed.get(itemKey(item)));
+      if(parts[0]&&parts.every(n=>n===parts[0]))count=parts[0];
+    }
+    if(count!==undefined)result[choice]=count;
+  }
+  return result;
+}
+
+function importNecronGear(army:ArmySelection,squad:RosterInstance,details:readonly Detail[],roles:ReadonlySet<string>):ArmySelection{
+  const sheet=NECRON_LOADOUTS[squad.unit],models=squad.models??1;
+  if(!sheet)return army;
+  const primaries=sheet.primary??[],slots=sheet.slots??[];
+  if(modelLoadoutUnits.has(squad.unit)){
+    const groups:{size:number;indent:number;items:Detail[]}[]=[],loose:Detail[]=[];
+    let group:(typeof groups)[number]|undefined;
+    for(const detail of details){
+      const {name,count}=countedDetail(detail.text);
+      if(roles.has(modelKey(name))){
+        group={size:count,indent:detail.indent,items:[]};
+        groups.push(group);
+      }else if(group&&detail.indent>group.indent)group.items.push(detail);
+      else{group=undefined;loose.push(detail);}
+    }
+    const options=[...primaries,...slots.flatMap(slot=>slot.choices)];
+    if(!Object.keys(countsForChoices(options,details)).length)return army;
+    if(!groups.length)groups.push({size:models,indent:0,items:loose});
+    else if(Object.keys(countsForChoices(options,loose)).length){
+      throw Error('Model assignments for '+squad.unit+' combine grouped and unassigned equipment');
+    }
+    if(groups.some(g=>g.size<1)||groups.reduce((sum,g)=>sum+g.size,0)!==models)throw Error('Model quantities for '+squad.unit+' do not match its equipment groups');
+    const rows:ModelLoadout[]=[];
+    for(const {size,items} of groups){
+      const columns=[primaries,...slots.map(s=>s.choices)].map((choices,index)=>{
+        const entries=Object.entries(countsForChoices(choices,items));
+        if(entries.some(([,n])=>n<=0)||entries.reduce((n,[,count])=>n+count,0)>size)throw Error('Too many weapons or wargear items for '+squad.unit);
+        const assigned:(string|undefined)[]=entries.flatMap(([name,count])=>Array<string>(count).fill(name));
+        while(assigned.length<size)assigned.push(index===0?primaries[0]:undefined);
+        return assigned;
+      });
+      if(columns.filter(column=>new Set(column).size>1).length>1)throw Error('Individual bearers are ambiguous for '+squad.unit);
+      for(let i=0;i<size;i++)rows.push({primary:columns[0][i],gear:columns.slice(1).flatMap(col=>col[i]?[col[i]!]:[])});
+    }
+    return setInstanceModelLoadouts(army,squad.id,rows);
+  }
+  const counts=countsForChoices(primaries,details),names=Object.keys(counts);
+  const used=Object.values(counts).reduce((n,count)=>n+count,0);
+  if(used>models||Object.values(counts).includes(0))throw Error('Primary weapon counts for '+squad.unit);
+  if(names.length&&sheet.mixed){
+    if(used<models)counts[primaries[0]]=(counts[primaries[0]]??0)+models-used;
+    army=setInstanceWeaponCounts(army,squad.id,counts);
+  }else if(names.length===1){
+    if(used!==models&&details.some(d=>/^\d+\s*[x×]/i.test(d.text)&&itemKey(countedDetail(d.text).name)===itemKey(names[0])))throw Error('Every model in '+squad.unit+' must take the same primary weapon');
+    army=setInstanceEquipment(army,squad.id,names[0]);
+  }else if(names.length>1)throw Error('Mixed primary weapons for '+squad.unit);
+  for(const slot of slots){
+    const optional=Object.entries(countsForChoices(slot.choices,details));
+    if(optional.reduce((n,[,count])=>n+count,0)>slotLimit(slot,models))throw Error('Too many '+slot.choices.join(' / ')+' for '+squad.unit);
+    for(const [item,count] of optional)army=setInstanceWargear(army,squad.id,item,count);
+  }
+  const orb=countsForChoices(['Resurrection orb'],details)['Resurrection orb'];
+  if(squad.unit==='Overlord'&&orb!==undefined){
+    if(orb!==1)throw Error('Resurrection orb count on Overlord');
+    army=setInstanceResurrectionOrb(army,squad.id,true);
+  }
+  return army;
 }
 
 function importedOrkGear(unit: string, models: number | undefined, details: readonly Detail[]): {gear?: Record<string,string>; unmatched: string[]} {
@@ -184,7 +276,7 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
   const unrecognized: string[] = [], skipped: string[] = [];
   const factionNames = new Set([normalize(faction), ...(FACTION_ALIASES[faction] ?? [])]);
   const detachmentNames = new Set(detachments.map(normalize));
-  const pending: {ids: string[]; unit: string; models?: number; details: Detail[]}[] = [];
+  const pending: {ids: string[]; unit: string; reference?:string; models?: number; details: Detail[]}[] = [];
   let current: (typeof pending)[number] | undefined;
 
   const allLines = text.split(/\r?\n/);
@@ -201,8 +293,12 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       try { army = addSelectionUnit(army, unit, parsed.copies); }
       catch { unrecognized.push(parsed.name); current = undefined; continue; }
       const ids = expandRoster(army).filter(x => !before.has(x.id)).map(x => x.id);
-      current = {ids, unit, models: parsed.models, details: parsed.extras.map(text => ({text, indent: 1000}))};
+      current = {ids, unit, reference:raw.trim().match(/^(char\d+)\s*:/i)?.[1].toLowerCase(), models: parsed.models, details: parsed.extras.map(text => ({text, indent: 1000}))};
       pending.push(current);
+      continue;
+    }
+    if (current && /^(?:warlord$|enhancements?\s*:)/i.test(raw.replace(BULLET, '').trim())) {
+      current.details.push({text:raw.replace(BULLET, '').trim(),indent:bulletIndent(raw)});
       continue;
     }
     if (parsed.header && index <= factionLine) continue;
@@ -223,23 +319,32 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
 
   army = autoAttachUnambiguousInstances(army);
   for (const entry of pending) {
-    const desiredModels = importedModelCount(army, entry.unit, entry.models, entry.details);
+    const roles = modelRoles(army, entry.unit);
+    const desiredModels = importedModelCount(roles, entry.models, entry.details);
     if (desiredModels !== undefined) for (const sid of entry.ids) {
       try { army = setInstanceModelCount(army, sid, desiredModels); }
       catch { skipped.push(desiredModels + ' models for ' + entry.unit); }
     }
-    const details = entry.details.map(({text}) => text.replace(/^enhancements?\s*:\s*/i, '').replace(POINTS, '').trim()).filter(Boolean);
+    const details = entry.details.map(({text}) => text.replace(POINTS, '').trim()).filter(Boolean);
     const id = entry.ids[0];
     if (!id) continue;
     const upgrades = eligibleUpgrades2026(army, entry.unit, id);
     for (const detail of details) {
-      const n = normalize(detail);
+      const n = normalize(detail.replace(/^enhancements?\s*:\s*/i,''));
       const upgrade = upgrades.find(u => n === normalize(u.name) || contains(n, normalize(u.name)));
       if (upgrade) {
         try { army = selectUpgrade2026(army, id, upgrade.name); } catch { skipped.push(upgrade.name + ' on ' + entry.unit); }
         continue;
       }
-      if (/enhancement/i.test(detail)) skipped.push(detail + ' on ' + entry.unit);
+      if (/^enhancements?\s*:/i.test(detail)) skipped.push(detail + ' on ' + entry.unit);
+    }
+    if(faction==='Necrons'){
+      for(const sid of entry.ids){
+        const squad=expandRoster(army).find(s=>s.id===sid)!;
+        try{army=importNecronGear(army,squad,entry.details,roles);}
+        catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
+      }
+      continue;
     }
     const option = equipmentOption(army, entry.unit);
     const choice = option?.choices.find(c => details.some(d => contains(normalize(d), normalize(c))));
@@ -254,5 +359,24 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       if (imported.unmatched.length) skipped.push(imported.unmatched.join(', ') + ' on ' + entry.unit);
     }
   }
-  return {army, unrecognized: [...new Set(unrecognized)], skipped};
+  // Some enhancements grant a new attachment role. Resolve any now-unambiguous
+  // formations after selecting the bearer as well as before checking upgrades.
+  army=autoAttachUnambiguousInstances(army);
+  const warlords = new Set(pending.filter(entry => entry.details.some(d => normalize(d.text) === 'warlord')).flatMap(entry => entry.ids));
+  for (const raw of allLines) {
+    const declaration=raw.trim().match(/^\+?\s*warlord\s*:\s*(?:(char\d+)\s*:\s*)?(.+)$/i);
+    if(!declaration)continue;
+    const unit=match(declaration[2]);
+    const entries=pending.filter(p=>p.unit===unit&&(!declaration[1]||p.reference===declaration[1].toLowerCase()));
+    if(entries.length)for(const entry of entries)for(const id of entry.ids)warlords.add(id);
+    else skipped.push('Warlord '+declaration[2]);
+  }
+  if(warlords.size===1){
+    const id=[...warlords][0];
+    try{army=selectRosterWarlord(army,id);}catch{skipped.push('Warlord '+id);}
+  }else if(warlords.size>1){
+    army=selectRosterWarlord(army,null);
+    skipped.push('Multiple Warlords: '+[...warlords].join(', '));
+  }
+  return {army, unrecognized: [...new Set(unrecognized)], skipped: [...new Set(skipped)]};
 }

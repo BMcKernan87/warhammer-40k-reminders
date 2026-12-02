@@ -107,6 +107,8 @@ describe('list import', () => {
   it('reads a Warhammer 40,000 app export', () => {
     const {army, unrecognized} = importList(GW_APP);
     expect(army.faction).toBe('Necrons');
+    expect(army.warlordId).toBe('Imotekh the Stormlord#1');
+    expect(expandRoster(army).find(s=>s.unit==='Overlord')).toMatchObject({equipment:'Voidscythe',resurrectionOrb:true});
     expect(army.detachments2026).toEqual(['Awakened Dynasty']);
     expect(army.battleSize2026).toBe('Strike Force');
     expect(count(army, 'Necron Warriors')).toBe(2);
@@ -121,6 +123,7 @@ describe('list import', () => {
 
   it('reads a New Recruit / ListForge export without counting models as units', () => {
     const {army, unrecognized} = importList(NEW_RECRUIT);
+    expect(army.warlordId).toBe('Imotekh the Stormlord#1');
     expect(army.faction).toBe('Necrons');
     expect(army.detachments2026).toEqual(['Awakened Dynasty']);
     expect(count(army, 'Necron Warriors')).toBe(1);
@@ -128,6 +131,77 @@ describe('list import', () => {
     expect(Object.values(army.upgrades2026 ?? {})).toContain('Veil of Darkness');
     expect(unrecognized).toEqual([]);
     expect(validateSelection(army)).toBe(true);
+  });
+
+  it('keeps paired weapons and optional equipment on each exported Wraith and Spyder',()=>{
+    const result=importList(`Necrons
+Awakened Dynasty
+Technomancer
+Canoptek Wraiths (100 pts)
+  • 2x Canoptek Wraith
+    ◦ 2x Vicious claws
+    ◦ 2x Particle casters
+  • 1x Canoptek Wraith
+    ◦ 1x Whip coils
+    ◦ 1x Transdimensional beamer
+Canoptek Spyders
+  • 1x Canoptek Spyder
+    ◦ 2x Particle beamers
+    ◦ 1x Gloom prism
+  • 1x Canoptek Spyder
+    ◦ 1x Fabricator claw array`);
+    expect(result.unrecognized).toEqual([]);expect(result.skipped).toEqual([]);
+    expect(expandRoster(result.army).find(s=>s.unit==='Canoptek Wraiths')).toMatchObject({models:3,modelLoadouts:[
+      {primary:'Vicious claws',gear:['Particle caster']},{primary:'Vicious claws',gear:['Particle caster']},{primary:'Whip coils',gear:['Transdimensional beamer']},
+    ]});
+    expect(expandRoster(result.army).find(s=>s.unit==='Canoptek Spyders')?.modelLoadouts?.map(m=>m.gear)).toEqual([['Pair of particle beamers','Gloom prism'],['Fabricator claw array']]);
+    expect(validateSelection(result.army)).toBe(true);
+  });
+
+  it('imports intermediate squad sizes and first and later copies with distinct mixed primaries',()=>{
+    const {army,skipped}=importList(`Necrons
+12 Necron Warriors
+  • 7x Gauss reapers
+  • 5x Gauss flayers
+20 Necron Warriors
+  • 20x Gauss flayers
+3 Lokhust Heavy Destroyers
+  • 2x Gauss destructors
+  • 1x Enmitic exterminator`);
+    const [first,second,heavy]=expandRoster(army);
+    expect(skipped).toEqual([]);
+    expect(first).toMatchObject({models:12,weaponCounts:{'Gauss flayer':5,'Gauss reaper':7}});
+    expect(second).toMatchObject({models:20,weaponCounts:{'Gauss flayer':20}});
+    expect(heavy).toMatchObject({models:3,weaponCounts:{'Gauss destructor':2,'Enmitic exterminator':1}});
+    expect(validateSelection(army)).toBe(true);
+    expect(rosterCost2026(army).entries.map(e=>e.models)).toEqual([12,20,3]);
+  });
+
+  it('reports impossible or ambiguous imported selections while retaining the editable army',()=>{
+    const {army,skipped}=importList(`Necrons
+12 Immortals
+ • Enhancements: Imaginary Crown
+Canoptek Wraiths
+ • 1x Whip coils
+ • 1x Particle caster
+Overlord
+ • Resurrection orb`);
+    expect(skipped.join(' | ')).toMatch(/12 models for Immortals/);
+    expect(skipped.join(' | ')).toContain('Imaginary Crown');
+    expect(skipped.join(' | ')).toContain('Individual bearers are ambiguous for Canoptek Wraiths');
+    expect(skipped.join(' | ')).toMatch(/tachyon arrow.*Resurrection Orb/i);
+    expect(expandRoster(army).find(s=>s.unit==='Canoptek Wraiths')?.modelLoadouts).toBeUndefined();
+    expect(validateSelection(army)).toBe(true);
+  });
+
+  it('counts listed models without treating weapons as models and validates the designated Warlord',()=>{
+    const a=importList('Space Marines\nCaptain\nLibrarian\n • Warlord\nIntercessor Squad\n • 7x Bolt rifles');
+    expect(a.army.warlordId).toBe('Librarian#1');
+    expect(expandRoster(a.army).find(s=>s.unit==='Intercessor Squad')?.models).toBe(5);
+    const b=importList('Necrons\nOverlord\nThe Silent King\n+ WARLORD: Overlord');
+    expect(b.army.warlordId).toBe('The Silent King#1');expect(b.skipped).toContain('Warlord Overlord#1');
+    const c=importList('Necrons\nOverlord\n • Warlord\nTechnomancer\n • Warlord');
+    expect(c.army.warlordId).toBeUndefined();expect(c.skipped.join()).toMatch(/Multiple Warlords/);
   });
 
   it('reads a plain pasted list and reports names it cannot match', () => {
