@@ -39,7 +39,7 @@ test('switching factions and importing another list keep the original named army
  const faction=page.getByLabel('Army faction');
  const paste=page.getByLabel('Army list');
  const importList=page.getByRole('button',{name:'Import list',exact:true});
- await paste.fill('Necrons\nAwakened Dynasty\nOverlord\n  • Warlord\n  • 1x Resurrection orb\nTomb Blades\n  • 1x Tomb Blade\n    ◦ 1x Particle beamer\n    ◦ 1x Nebuloscope\n  • 2x Tomb Blade\n    ◦ 2x Twin gauss blasters\n    ◦ 2x Shadowlooms');
+ await paste.fill('Necrons\nAwakened Dynasty\nOverlord\n  • Warlord\n  • 1x Voidscythe\n  • 1x Resurrection orb\nTomb Blades\n  • 1x Tomb Blade\n    ◦ 1x Particle beamer\n    ◦ 1x Nebuloscope\n  • 2x Tomb Blade\n    ◦ 2x Twin gauss blasters\n    ◦ 2x Shadowlooms');
  await importList.click();
  page.once('dialog',dialog=>dialog.accept('Tournament dynasty'));
  await page.getByRole('button',{name:'Rename',exact:true}).click();
