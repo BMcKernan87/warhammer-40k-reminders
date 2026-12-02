@@ -60,7 +60,7 @@ const enhancementTests={
  'acquisitor-at-arms':[/defensive line.*no enemy units.*objective control characteristic/,'Fight','either',/no enemy.*current oc.*printed oc is 10/,'Armiger Helverin'],
  'bringer of justice':[/attacks characteristic.*by 2.*add 1 to the hit roll/,'Fight','either',/adds 2.*melee weapons.*adds 1 to its melee hit rolls/],
  'blessed plate':[/toughness|\+1 t/,'Movement','either',/t13 \(printed 12 \+ 1\)/],
- 'magos questoris':[/sacristan pledge.*additional 2|sacristan pledge.*\+2/,'Command','own',/within 3″.*d3\+2/,'Knight Paladin'],
+ 'magos questoris':[/sacristan pledge.*selected imperial knights model heals 2 additional wounds/,'Command','own',/within 3″.*d3\+2/,'Knight Paladin'],
  "mentor's pride":[/two or more armiger.*re.roll a hit roll of 1/,'Fight','either',/at least two armigers.*re.roll hit rolls of 1/,'Armiger Helverin'],
  'gyro-optimised actuators':[/has mobile/,'Charge','either',/mobile keyword.*dense terrain.*heroic intervention/],
  'bearer of the iron chalice':[/other imperial knights model.*12.*d3.*3 lost wounds/,'Movement','own',/another visible knight within 12″.*d3 wounds.*3 while honoured/,'Knight Castellan'],
