@@ -1,6 +1,6 @@
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {ArmySelection} from './catalog';
-import {necronBattleFormations} from './necron-battle-units';
+import {necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
 import {resolvedWarlord} from './necron-muster-legality';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -77,7 +77,7 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
    if(vehicles.length)emit('hypercrypt-deflection-'+phase,'Quantum Deflection · 1CP',phase,enemy+'After enemy target selection, a targeted Vehicle unit gains a 4+ invulnerable save until phase end.','during',vehicles);
   }
   const warlord=resolvedWarlord(army);
-  if(warlord&&roster.some(s=>sameMember(warlord,s)))emit('hypercrypt-crypts','Reanimation Crypts · 1CP','Command','Your Command phase: target your surviving Necron Warlord; activate Reanimation Protocols for each friendly Necron unit in Reserves, applying applicable modifiers and surviving Bodyguard requirements.','during',[warlord.id]);
+  if(warlord&&roster.some(s=>sameMember(warlord,s)))emit('hypercrypt-crypts','Reanimation Crypts · 1CP','Command','Your Command phase: target your surviving Necron Warlord; activate Reanimation Protocols for each friendly Necron unit in Reserves, applying applicable modifiers and surviving Bodyguard requirements. '+necronReanimationModifiers(army,formations,formations.map(f=>f.id),'reserves'),'during',[warlord.id]);
   if(nonmonsters.length)emit('hypercrypt-precision','Cosmic Precision · 1CP','Movement','Your turn: a non-Monster unit arriving by an ingress move (including ordinary Strategic Reserves) may set up anywhere more than 6″ horizontally from enemy models. It cannot charge this turn. This stratagem does not require Deep Strike or prior Hyperphasing. Apply the large-model setup rule if the base cannot fit within the required distance of the edge. A non-Aircraft unit using that edge exception must touch an edge and cannot shoot ranged weapons or make a Normal, Advance, Fall Back or Charge move this turn.','during',nonmonsters,'own');
   const chargeCandidates=formations.filter(f=>canDeclareCharge(key=>f.members.some(m=>k[key]?.has(m.unit)))&&originalFormations.some(start=>
    start.originalBody.id===f.originalBody.id&&!start.members.some(m=>k.MONSTER.has(m.unit))&&f.members.every(m=>start.members.some(o=>sameMember(o,m)))

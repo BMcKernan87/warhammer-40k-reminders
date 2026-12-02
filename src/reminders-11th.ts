@@ -162,7 +162,7 @@ import {agentDetachmentReminders} from './imperial-agent-detachments';
 import {assignedAgentHasRanged,assignedAgentReminders} from './knight-assigned-agents';
 import {imperialKnightDatasheetReminders,knightHasRangedWeapon} from './imperial-knight-datasheets';
 import {ghostArkPassengers,necronFormationRoots} from './necron-retinues';
-import {CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleFormations} from './necron-battle-units';
+import {CONVERGENCE_OF_DOMINION,handRetaliation,necronReanimationModifiers,necronBattleFormations} from './necron-battle-units';
 import {verifiedUnitSizes2026} from './datasheets-2026';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {canoptekHypercryptReminders} from './necron-canoptek-hypercrypt';
@@ -408,6 +408,8 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
    if(canRevive)instructions.push('Resolve one wound at a time. Heal a wounded model first. Once all surviving models have full wounds, return a destroyed non-Character model with one wound. Set it in coherency with models that began the phase on the battlefield, engaging only enemies already engaged with its unit.');
    if(formations.some(f=>f.members.some(s=>s.attachedTo===f.id)))instructions.push('A surviving attached Leader or Support can restore its lost Bodyguards. A destroyed Character cannot return through this healing.');
    if(formations.some(f=>f.body.unit===CONVERGENCE_OF_DOMINION))instructions.push('After deployment, each Starstele is a separate one-model unit. Roll its D3 separately and heal only that surviving Starstele up to its 7 wounds; discard excess healing. Reanimation cannot return another destroyed Starstele.');
+   const modifiers=necronReanimationModifiers(_army,formations,formations.map(f=>f.id),'normal');
+   if(modifiers)instructions.push(modifiers);
    result.push({id:'11e-necron-reanimation',title:'Reanimation Protocols · D3 wounds',window:'Command',timing:'end',turn:'own',summary:instructions.join(' '),source:'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf#page=29',origin:'army',units:formations.map(f=>f.id)});
   }
   for(const r of staticRows){
@@ -423,7 +425,11 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
     result.push((rule.id==='11e-necron-conclave-bolas'||rule.id==='11e-necron-conclave-gauntlet')?{...row,turn:'own'}:row);
    }else{
     const eligible=rule.id.startsWith('11e-necron-conclave-animus-')?roster.filter(s=>necronKeywords.CRYPTEK.has(s.unit)).map(s=>s.id):targets(rule);
-    if(eligible.length)result.push({...r,units:eligible});
+    if(eligible.length){
+     const activation=rule.id==='11e-necron-conclave-syphon'?'syphon':rule.id==='11e-necron-starshatter-servitude'?'normal':undefined;
+     const notes=activation?necronReanimationModifiers(_army,formations,eligible,activation):'';
+     result.push({...r,units:eligible,...(notes?{summary:r.summary+' '+notes}:{})});
+    }
    }
   }
   if(_army.detachments2026?.includes('Starshatter Arsenal')){
@@ -501,7 +507,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
    fieldAttacks('return','Shooting','opponent',responders.map(f=>f.id),hand?'During return fire permitted by Nanosaturation or Multi-threat Eliminator.':'During Multi-threat Eliminator return fire.');
    emit('erosion','Molecular Erosion · 1CP','Command','Select one Monster, then an enemy unit visible to that Monster and currently unravelling in any friendly Distortion Field. The enemy takes a Battle-shock test at −1 and suffers D3+1 mortal wounds if it fails. Once per battle round.','during',monsters.map(s=>s.id));
    emit('melding','Phase Melding · 1CP','Movement','When an unravelling enemy is selected to Fall Back, choose a friendly Necron unit within Engagement Range of that same enemy. Every model in the falling-back unit takes a Desperate Escape test. Subtract 1 from each test if that enemy unit is Battle-shocked.');
-   if(others.length)for(const window of ['Shooting','Fight'] as const)emit('mass-'+window.toLowerCase(),'Mass Transmogrification · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Immediately after a friendly Monster destroys an enemy that was unravelling at the start of this phase, activate Reanimation Protocols for one non-Monster Necron unit now within 6″ of the destroying Monster. The enemy can have left its original field before it was destroyed. Once per turn.');
+   if(others.length)for(const window of ['Shooting','Fight'] as const)emit('mass-'+window.toLowerCase(),'Mass Transmogrification · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Immediately after a friendly Monster destroys an enemy that was unravelling at the start of this phase, activate Reanimation Protocols for one non-Monster Necron unit now within 6″ of the destroying Monster. The enemy can have left its original field before it was destroyed. Once per turn. '+necronReanimationModifiers(_army,formations,others.map(f=>f.id),'normal'));
    for(const m of monsters){
     const bound=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',turn?:GeneratedReminder['turn'])=>emit(id+'-'+m.id,m.id+' · '+title,window,summary,timing,[m.id],turn);
     if(m.unit==='C’tan Shard of the Deceiver')for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)bound('singularity-'+window.toLowerCase(),'Singularity Matrix',window,'Once per turn, when the opponent targets their unit within 12″ of the living bearer with a Stratagem, you may increase that use’s CP cost by 1.','during','either');
