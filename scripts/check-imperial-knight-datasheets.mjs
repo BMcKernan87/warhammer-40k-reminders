@@ -32,7 +32,7 @@ const rules={
  legendaryfreeblade:['Fight',/once per turn.*stratagem.*reduce.*1cp/,/once per turn.*stratagem.*cp cost by 1/],
  chainbreaker:['Fight',/once per battle.*start of any phase.*imperium.*12/,/once per battle.*start.*friendly imperium unit within 12″/],
  objectivescouted:['Command',/end of your command phase.*level of control/,/end of your command phase.*level of control.*phase end/],
- radsaturationaura:['Fight',/excluding vehicles.*within 3.*objective control/,/without the vehicle keyword within 3″.*subtract 1.*oc/],
+ radsaturationaura:['Fight',/excluding vehicle units.*within 3.*objective control/,/without the vehicle keyword within 3″.*subtract 1.*oc/],
  dataspike:['Fight',/start of the fight phase.*vehicle.*4\+.*d6 mortal.*weapon skill/,/start of either fight phase.*vehicle.*4\+.*d6 mortal.*weapon skill/],
  ionaegisaura:['Shooting',/armiger.*within 6.*benefit of cover/,/armiger within 6″.*cover/,dog],
  selflessprotector:['Shooting',/not fully visible.*benefit of cover.*4\+ invulnerable/,/cannot fully see.*cover.*4\+ invulnerable/,dog],
@@ -57,7 +57,7 @@ const bonds={
  castigatorsduty:['Shooting',/sustained hits 1.*armour penetration|armour penetration.*sustained hits 1/,/sustained hits 1.*ap by 1/],
  lancersduty:['Charge',/charge.*advanced/,/charge.*advanced/],
  magaerasduty:['Shooting',/closest eligible.*strength and armour penetration/,/closest eligible.*strength and ap by 1/],
- styrixsduty:['Fight',/shot or fought.*battle.shock.*1/,/shot or fought.*enemy unit it hit.*battle.shock.*1/],
+ styrixsduty:['Fight',/selected to shoot or fight.*resolved all of its attacks.*battle.shock.*subtracting one/,/shot or fought.*enemy unit it hit.*battle.shock.*1/],
 };
 const {tables,hashes}=await loadExport();
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
@@ -131,6 +131,10 @@ try{
       break;
      default:problem(name,'unclassified '+field.type+' field');
     }
+   }else if(pilot&&k==='usingsirhekhtur'){
+    named++;
+    if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed until sir hekhtur is also destroyed/.test(desc)
+      ||!matches(all,'Sir Hekhtur · emergency disembarkation','Fight',id,/must make an emergency disembarkation.*destroyed only when sir hekhtur is also destroyed.*only your core stratagems/))problem(name,'conditional pilot disembarkation, destruction and Stratagem targeting: '+desc);
    }else problem(name,'unclassified field '+field.type);
   }
   if(card.damaged_w){
