@@ -149,7 +149,7 @@ test('Starshatter grants actual vehicle weapons Assault while a Starstele keeps 
  await page.getByLabel('Army list').fill('Necrons\nStarshatter Arsenal\nThe Silent King\nConvergence Of Dominion\nDoom Scythe\nNight Scythe\nTomb Blades');
  await page.getByRole('button',{name:'Import list',exact:true}).click();
  await page.reload();
- await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('The Silent King#1');
+ await expect(page.getByText('Warlord: The Silent King#1',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Play reminders'}).click();
  const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
  await sheet.getByLabel('Show phase').selectOption('Movement');
