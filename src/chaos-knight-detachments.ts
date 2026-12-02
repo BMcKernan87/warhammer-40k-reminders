@@ -1,5 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import {knightJoinedBodyguard} from './leader-eligibility';
 import {CHAOS_KNIGHT_SHEETS} from './chaos-knights-data.generated';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {CHAOS_KNIGHT_STRATAGEMS,CHAOS_KNIGHT_TRAITS,CHAOS_KNIGHT_UPGRADES} from './chaos-knight-detachments.generated';
@@ -34,13 +35,23 @@ function chaosGroups(army:ChaosArmy,roster:readonly RosterInstance[]){
  const titan=native.filter(s=>trait(s)?.walker),dogs=native.filter(s=>trait(s)?.dog);
  const promoted=new Set(resolvedWarDogCharacterIds(army,roster));
  const characters=native.filter(s=>trait(s)?.character||promoted.has(s.id));
- const damned=roster.filter(s=>trait(s)?.damned);
+ const joinedDamned=new Map<string,RosterInstance[]>();
+ for(const member of roster.filter(s=>trait(s)?.damned)){
+  const key=knightJoinedBodyguard(army,member)?.id??member.id;
+  const group=joinedDamned.get(key)??[];
+  group.push(member);
+  joinedDamned.set(key,group);
+ }
+ const formations=[...joinedDamned].map(([id,members])=>({
+  body:members.find(s=>s.id===id)??members[0],accursed:members.some(s=>s.unit==='Accursed Cultists')
+ }));
+ const damned=formations.map(f=>f.body);
  const abhorrent=native.filter(s=>trait(s)?.abhorrent);
  return {native,titan,dogs,characters,damned,abhorrent,dogCharacters:dogs.filter(s=>promoted.has(s.id)),
   multi:dogs.length>=2?dogs:[],tyrant:native.filter(s=>s.unit==='Knight Tyrant'),
   pairedDogs:titan.length?dogs:[],
   partners:titan.length?[...titan,...dogs]:[],
-  sacrifice:native.length?damned.filter(s=>s.unit!=='Accursed Cultists'):[],
+  sacrifice:native.length?formations.filter(f=>!f.accursed).map(f=>f.body):[],
   vengeance:native.length?damned:[],
   longLeash:dogs.length?abhorrent:[]};
 }
@@ -64,14 +75,14 @@ const stratEffects:Record<typeof CHAOS_KNIGHT_STRATAGEMS[number]['id'],Effect>={
  '000010313004':{scope:'dogs',cue:'Immediately after the War Dog Falls Back, it may shoot and declare a charge until turn end.'},
  '000011017004':{scope:'dogs',cue:'When an enemy targets a War Dog in objective range, worsen its ranged attacks’ AP by 1 against that War Dog until that enemy finishes attacking.'},
  '000011017002':{scope:'dogs',cue:'When an enemy unit targets this War Dog in the Fight phase, it gains Feel No Pain 5+.'},
- '000011017003':{scope:'dogs',cue:'After your War Dog shoots, that shooting does not prevent it from starting an action.'},
- '000009766002':{scope:'vengeance',cue:'When an enemy destroys a friendly Chaos Knights unit, mark that enemy for the rest of the battle. Your Damned units gain Lethal Hits against it.'},
- '000009766003':{scope:'sacrifice',cue:'Choose a Damned unit other than Accursed Cultists and a friendly Chaos Knight within 9″. Roll D3+3. The Damned suffer that many mortal wounds and the Knight heals that many wounds.'},
+ '000011017003':{scope:'dogs',cue:'After your War Dog shoots, those attacks do not prevent it from starting an action. Check other action requirements, including any Advance or Fall Back earlier this turn.'},
+ '000009766002':{scope:'vengeance',cue:'When an enemy unit destroys a friendly Chaos Knights unit, target that enemy unit with this Stratagem. Mark it for the rest of the battle. Damned formations gain Lethal Hits against it.'},
+ '000009766003':{scope:'sacrifice',cue:'Choose a Damned formation within 9″ of a friendly Chaos Knights model. A formation containing Accursed Cultists cannot be selected. Choose one such Knight model within 9″ and roll D3+3. The Damned formation suffers that many mortal wounds and the chosen Knight model heals the same number.'},
  '000009766004':{scope:'damned',cue:'Choose a Damned unit and one visible enemy within 12″. The hunted enemy gains 6″ detection range.'},
  '000010305003':{scope:'native',cue:'After an enemy selects its targets, worsen the AP of its attacks into the targeted Knight by 1 until it finishes attacking.'},
- '000010305002':{scope:'native',cue:'A Knight that is not Empowered makes a Malefic Surge. Each unit can be targeted only once per battle round.'},
+ '000010305002':{scope:'native',cue:'Choose a Knight that is not Empowered. It makes a Malefic Surge, taking a Leadership test and suffering D3 mortal wounds on failure. Either result leaves it Empowered until it spends one Surge ability or your next Command phase starts. Each unit can be targeted only once per battle round.'},
  '000010305004':{scope:'characters',cue:'Immediately after the Character makes a Malefic Surge, secure one objective in its range that you control. It remains yours until the opponent exceeds your control at a phase end.'},
- '000010305005':{scope:'native',cue:'Before shooting, choose this Knight. After it shoots, one enemy it hit takes Battle-shock. On failure its Move and Charge rolls are reduced by 2 until the end of the opponent’s next turn.'},
+ '000010305005':{scope:'native',cue:'Choose the Knight before it shoots. After it finishes shooting, choose one enemy unit it hit. That enemy takes a Battle-shock test. On failure it is aflame until the end of your opponent’s next turn. Its Move characteristic is reduced by 2″ and its Charge rolls by 2.'},
  '000010305006':{scope:'native',cue:'Before shooting, give this Knight’s ranged weapons Ignores Cover for the phase.'},
  '000010305007':{scope:'native',cue:'After enemy target selection the targeted Knight gains a 4+ invulnerable save for the phase.'},
  '000010309007':{scope:'characters',cue:'After its Normal move select an enemy the Character crossed, excluding Monsters and Vehicles. Roll six D6. Each 4+ inflicts one mortal wound. If a model is destroyed, the enemy must take Battle-shock.'},
@@ -89,11 +100,14 @@ const stratEffects:Record<typeof CHAOS_KNIGHT_STRATAGEMS[number]['id'],Effect>={
 };
 
 export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
- if(army.faction!=='Chaos Knights'||!roster.length)return [];
+ if(army.faction!=='Chaos Knights')return [];
+ roster=roster.filter(model=>(model.models??1)>0);
+ if(!roster.length)return [];
  const rows:GeneratedReminder[]=[];
  const groups=chaosGroups(army,roster);
  const {native,titan,dogs,characters,damned,tyrant}=groups;
  const has=(name:string)=>army.detachments2026?.includes(name);
+ const original=expandRoster(army);
  function add(key:string,title:string,window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],summary:string,targets:readonly RosterInstance[],origin:GeneratedReminder['origin']='detachment',previousWindow?:ReminderWindow){
   if(!targets.length)return;
   const units=targets.map(t=>t.id);
@@ -117,7 +131,10 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
  if(has('Traitoris Lance'))add('paragons','Paragons of Terror','Start of battle round','either','start','At the start of round one, after choosing or rolling your normal Dreads, choose one additional Dread. This extra choice cannot be random.',native,'detachment','Pre-battle');
  if(has('Bastions of Tyranny'))for(const window of attacks)add('annihilate','Annihilate the Unworthy',window,window==='Shooting'?'own':'either','during','Knight Tyrants add 1 to Hit rolls against battle-shocked targets.',tyrant);
  if(has('Hunting Warpack'))add('scent','Scenting Fear','Shooting','own','during','Once per battle round per army choose a visible enemy within 12″ of a War Dog. It has +6″ detection range.',dogs);
- if(has('Iconoclast Fiefdom'))for(const phase of phases)add('thralls','Wretched Thralls',phase,'either','during','Friendly Damned units can re-roll Leadership rolls.',damned);
+ if(has('Iconoclast Fiefdom')){
+  for(const phase of phases)add('thralls','Wretched Thralls',phase,'either','during','Friendly Damned units can re-roll Leadership rolls.',damned);
+  if(original.some(s=>trait(s)?.native))for(const phase of attacks)add('avenge-attacks','Avenge the Masters! · attacks against a marked enemy',phase,phase==='Shooting'?'own':'either','during','If an enemy unit was marked when it destroyed a friendly Chaos Knights unit, Damned attacks against that enemy have Lethal Hits for the rest of the battle. On a Critical Hit you may wound automatically. The mark remains after the last friendly Knight is destroyed.',damned);
+ }
  if(has('Infernal Lance')){
   add('surge','Malefic Surge · become Empowered','Command','own','during','Each Knight you choose takes a Leadership test and suffers D3 mortal wounds on failure. Pass or fail, it becomes Empowered until the start of your next Command phase. Spending any one Surge effect ends its Empowered state.',native);
   add('hunger','Malefic Surge · Unholy Hunger','Movement','own','during','An Empowered Knight making a Normal, Advance or Fall Back move may spend its Empowered state for +3″ Move this phase.',native);
@@ -125,7 +142,27 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    add('power','Malefic Surge · Diabolic Power',window,window==='Shooting'?'own':'either','during','When selected to attack, spend the Knight’s Empowered state and choose Lethal Hits or Sustained Hits 1 for its weapons this phase.',native);
    add('fortitude','Malefic Surge · Unnatural Fortitude',window,'either','during','When targeted by an attack, spend the Knight’s Empowered state to gain either a 5+ invulnerable save or Feel No Pain 6+ for this phase.',native);
   }
+  add('fortitude','Malefic Surge · Unnatural Fortitude','Movement','either','during','When an attack targets this Empowered Knight during Movement, including enemy Fire Overwatch or normal reactive shooting, it may spend its Empowered state. Choose a 5+ invulnerable save or Feel No Pain 6+ for the rest of this phase.',native);
+  const sources=original.filter(s=>trait(s)?.native);
+  if(sources.length){
+   add('balefire-move','Unleash Balefire · aflame movement','Movement','opponent','during','If the enemy hit by the selected Knight failed its Battle-shock test, subtract 2″ from that enemy’s Move characteristic until the end of this opponent’s turn. The penalty lasts even if the Knight is subsequently destroyed.',sources);
+   add('balefire-charge','Unleash Balefire · aflame charge','Charge','either','during','If the enemy hit by Unleash Balefire failed its Battle-shock test, subtract 2 from its Charge rolls through the end of your opponent’s next turn, including enemy reactive charges in your turn.',sources);
+  }
  }
+ if(has('Bastions of Tyranny')){
+  const sources=original.filter(s=>s.unit==='Knight Tyrant');
+  for(const phase of ['Movement','Shooting','Fight'] as const)add('intimidating-suppression','Intimidating Reminder · suppressed attacks',phase,phase==='Movement'?'opponent':'either','during',
+   'If a Knight Tyrant used Intimidating Reminder after shooting, the chosen enemy it hit subtracts 1 from its attack Hit rolls until the start of your next Command phase. The effect continues if the Tyrant is destroyed.'+(phase==='Movement'?' Apply this to permitted normal attacks. Snap shots use unmodified Hit rolls.':''),sources);
+ }
+ const fallBack=(detachment:string,key:string,title:string,targets:readonly RosterInstance[],charge:boolean)=>{
+  if(!has(detachment))return;
+  const trigger='Only if this unit used '+title+' on its Fall Back move this turn. ';
+  add(key+'-shoot',title+' · shoot after Falling Back','Shooting','own','during',trigger+'It can still be selected to shoot if otherwise eligible.',targets);
+  if(charge)add(key+'-charge',title+' · charge after Falling Back','Charge','own','during',trigger+'It can still declare a charge against eligible targets until turn end.',targets);
+ };
+ fallBack('Bastions of Tyranny','pitiless','Pitiless Focus',tyrant,false);
+ fallBack('Houndpack Lance','cunning','Cunning Hunter',dogs,true);
+ fallBack('Helhunt Lance','contemptuous','Contemptuous Volleys',native,true);
  if(has('Lords of Dread')){
   const control=characters.map(model=>{
    const printed=CHAOS_KNIGHT_SHEETS.find(sheet=>sheet.unit===model.unit)?.profile?.objectiveControl;
@@ -148,7 +185,13 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
   if(!has(strat.detachment))continue;
   const effect=stratEffects[strat.id],targets=groups[effect.scope];
   const title=strat.name.toLowerCase().replace(/(^|[\s‑-])\p{L}/gu,s=>s.toUpperCase())+' · '+strat.cp+'CP';
-  for(const w of strat.windows)add(strat.id,title,w.phase,w.turn,strat.timing,effect.cue,targets);
+  let description=effect.cue;
+  if(strat.id==='000009766003')description+=' Eligible Knights: '+native.map(s=>s.id).join(', ')+'.';
+  if(strat.id==='000010305002'){
+   const engines=native.filter(s=>(army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit])==='Blasphemous Engine'&&eligibleChaosKnightUpgrades(army,s.unit,s.id).some(u=>u.name==='Blasphemous Engine'));
+   if(engines.length)description+=' Blasphemous Engine lets '+engines.map(m=>m.id).join(', ')+' re-roll its own Leadership test for this Surge.';
+  }
+  for(const w of strat.windows)add(strat.id,title,w.phase,w.turn,strat.timing,description,targets);
  }
  for(const bearer of roster){
   const name=army.upgrades2026?.[bearer.id]??army.upgrades2026?.[bearer.unit];
@@ -176,7 +219,7 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
     cue('Fight','either','during','Once per battle in the Fight phase, the bearer can gain Fights First for this phase.');break;
    case 'putrid carapace':
     cue('Command','either','start','Once per battle, at the start of either Command phase, restore up to D6 lost wounds to the bearer.');
-    for(const phase of attacks)cue(phase,'either','during','The bearer has a 2+ Save characteristic.');break;
+    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','The bearer has a 2+ Save characteristic, including against permitted reaction attacks. Apply the attack’s AP to the armour saving throw.');break;
    case 'warp-borne stalker':
     cue('Pre-battle','either','during','The bearer has Deep Strike and may use it when declaring reserves.');
     cue('End of opponent turn','opponent','end','Once per battle, move the unengaged bearer into Strategic Reserves.');
@@ -184,6 +227,7 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case 'mirror of fates':
     for(const phase of phases)cue(phase,'either','during','Once per turn when the opponent targets their own unit with a Stratagem within 12″ of the bearer, increase that use’s cost by 1CP.');break;
    case 'blessing of the dark master':
+    cue('Movement','either','during','When a permitted ranged attack targets the bearer, Stealth grants the Benefit of Cover. Once per battle, after making a saving throw for the bearer, you can change that attack’s Damage to 0.');
     cue('Shooting','either','during','The bearer has Stealth. Once per battle after making a saving throw, set that attack’s Damage to 0.');
     cue('Fight','either','during','Once per battle after a saving throw, the bearer can change that attack’s Damage to 0.');break;
    case 'aspect of the beast':
@@ -202,7 +246,9 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case 'final howl (aura)':{
     const effect='Friendly War Dogs within 6″ of the surviving bearer re-roll Wound rolls of 1. If Dominion is active, its aura reaches 9″.';
     for(const phase of attacks)cue(phase,phase==='Shooting'?'own':'either','during',effect,dogs);
-    cue('Movement','opponent','end','If an eligible War Dog uses Fire Overwatch, its snap shots can still re-roll Wound rolls of 1. '+effect,dogs);break;
+    cue('Movement','opponent','end','If an eligible War Dog uses Fire Overwatch, its snap shots can still re-roll Wound rolls of 1. '+effect,dogs);
+    add('final-howl-rage-'+bearer.id,bearer.id+' · '+name+' · Animalistic Rage','Shooting','opponent','during','If an eligible War Dog uses Animalistic Rage to shoot or fight its destroyer, its Wound rolls of 1 may be re-rolled. '+effect,dogs);
+    break;
    }
    case 'loping predator':
     cue('Movement','own','during','When choosing whether to Advance, the bearer can still shoot its Assault ranged weapons in your Shooting phase.');
@@ -219,15 +265,15 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
     cue('Start of battle round','either','start','In round one, while the bearer is on the battlefield, when randomly determining your army’s Dreads, re-roll either die or both.',[bearer],'Pre-battle');
     cue('Start of battle round','either','start','In rounds three and five, if the bearer is on the battlefield and you randomly determine new Dreads, re-roll either or both dice.',[bearer],'Command');break;
    case 'veil of medrengard':
-    cue('Shooting','either','during','The bearer has a 4+ invulnerable save against ranged attacks.');
-    cue('Fight','either','during','The bearer has a 5+ invulnerable save against melee attacks.');break;
+    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','Use the bearer’s 4+ invulnerable save against ranged attacks, including reaction fire, or its 5+ invulnerable save against melee attacks. Choose the save matching the attack type.');
+    break;
    case 'knight diabolus':
     cue('Fight','either','during','Improve melee WS by 1. While the bearer uses Diabolic Power, its melee weapons also gain Lance.');break;
    case 'blasphemous engine':
     cue('Pre-battle','either','during','Add 2 to the bearer’s Wounds characteristic.');
     cue('Command','own','during','When this bearer makes a Malefic Surge, it can re-roll its Leadership test for mortal wounds. This also applies if it surges from Profane Symbiosis.');break;
    case 'fleshmetal fusion':
-    for(const phase of attacks)cue(phase,'either','during','The bearer has +1 Toughness. While using Unnatural Fortitude, add 1 to armour saves against Damage 1 attacks.');break;
+    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','The bearer has +1 Toughness. While using Unnatural Fortitude, add 1 to armour saves against Damage 1 attacks, including incoming reaction fire.');break;
    case 'bestial aspect':
     cue('Movement','own','during','While using Unholy Hunger, the bearer can ignore any or all modifiers to its Move or Advance rolls.');
     cue('Shooting','own','during','The bearer’s ranged weapons gain Assault.');break;
