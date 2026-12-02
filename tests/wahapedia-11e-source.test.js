@@ -152,6 +152,26 @@ describe('Wahapedia 11e export adapter',()=>{
  ])('fails closed on inconsistent sources and relationships',mutate=>{
   const t=fixture();mutate(t);expect(()=>normalizeExport(t,baseline)).toThrow(/Wahapedia 11e/);
  });
+ it('recovers transient table and truncated-body failures without changing the source revision',async()=>{
+  const t=fixture(),calls=new Map();
+  const fetcher=vi.fn(async url=>{
+   const name=url.slice(BASE.length,-4);
+   const n=(calls.get(name)??0)+1;calls.set(name,n);
+   if(name==='Factions'&&n===1)return {ok:false,status:503};
+   if(name==='Source'&&n===1)return {ok:true,url,text:async()=>{throw new TypeError('socket closed during download')}};
+   return {ok:true,url,text:async()=>csv(name,t[name])};
+  });
+  const {tables}=await loadExport({fetcher});
+  expect(tables.Factions).toEqual(t.Factions);
+  expect(calls.get('Factions')).toBe(2);
+  expect(calls.get('Source')).toBe(2);
+  expect(calls.get('Last_update')).toBe(2);
+  expect(calls.get('Stratagems')).toBe(1);
+  const denied=vi.fn(async()=>({ok:false,status:403}));
+  await expect(loadExport({fetcher:denied})).rejects.toThrow('403');
+  expect(denied).toHaveBeenCalledTimes(1);
+ });
+
  it('downloads all tables from the 11e endpoint with a stable revision and checks HTTP failure',async()=>{
   const t=fixture();
   const fetcher=vi.fn(async url=>({ok:true,url,text:async()=>csv(url.slice(BASE.length,-4),t[url.slice(BASE.length,-4)])}));
