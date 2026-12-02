@@ -45,7 +45,7 @@ describe('current Space Marines detachment inventory',()=>{
  });
  it.each(SM_UPGRADES)('implements selected $name in $detachment',u=>{
   let a=force([u.detachment],...allFor(u.detachment));
-  const preferred=['000008522003','000011168002'].includes(u.id)?'Watch Master':u.id==='000010368005'?'Lieutenant with Combi-weapon':undefined;
+  const preferred=['000008522003','000011168002'].includes(u.id)?'Watch Master':u.id==='000010368005'?'Lieutenant with Combi-weapon':u.id==='000011184002'?'Captain':undefined;
   const bearer=preferred??a.instances!.find(s=>options(a,s.unit).some(o=>o.id===u.id))?.unit;
   expect(bearer,'eligible actual bearer for '+u.name).toBeDefined();
   a=equip(a,bearer!,u.name);

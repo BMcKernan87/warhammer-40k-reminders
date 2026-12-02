@@ -255,7 +255,7 @@ describe('Space Marines actual weapon profiles and personal saves',()=>{
   expect(spaceMarineWeaponReminders(army(['Redemptor Dreadnought'])).some(r=>r.window==='Shooting'&&r.turn==='opponent')).toBe(false);
   const a=army(['Redemptor Dreadnought'],['Medusa’s Wrath']),reactive=spaceMarineWeaponReminders(a).filter(r=>r.window==='Shooting'&&r.turn==='opponent');
   expect(reactive).toHaveLength(2);
-  expect(reactive.find(r=>r.title.endsWith('Reactive snap-shot profiles'))?.summary).toContain('above half Starting Strength');
+  expect(reactive.find(r=>r.title.endsWith('Reactive snap-shot profiles'))?.summary).toContain('at any strength');
   expect(reactive.find(r=>r.title.endsWith('Reactive snap-shot profiles'))?.summary).not.toContain('Sustained Hits');
   expect(reactive.find(r=>r.title.endsWith('Reactive ranged weapon profiles'))?.summary).toContain('at or below half Starting Strength');
   expect(reactive.every(r=>r.summary.includes('Rules restricted to your Shooting phase do not trigger'))).toBe(true);

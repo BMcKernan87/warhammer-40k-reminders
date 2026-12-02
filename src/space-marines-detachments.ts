@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import {chapterBattleFormations,chapterFormationKeywords,chapterPartWeapons,type ChapterSplitPart} from './space-marine-chapters-splits';
 import {spaceMarineCards} from './space-marines-card-data';
 import {isSpaceMarineFaction} from './space-marines-factions';
@@ -89,7 +90,7 @@ const effects:Record<typeof SM_STRATAGEMS[number]['id'],string>={
  '000011181003':'When this Astartes formation suffers a mortal wound, it gains Feel No Pain 5+ against mortal wounds until phase end.',
  '000011181005':'In your Command phase, this Astartes Dreadnought formation gains +1″ Move, +1 Toughness, +1 Leadership, +1 Objective Control and +1 to Hit until your next Command phase starts. Snap shooting ignores the Hit-roll modifier.',
  '000011181006':'In your Command phase, choose this Astartes formation only if below Starting Strength. Until your next Command phase starts, it may ignore modifiers to Ballistic Skill, Weapon Skill, Hit rolls and Wound rolls. Its original Attached formation determines Starting Strength.',
- '000011181007':'After an enemy finishes shooting at this unengaged Astartes Vehicle formation in the opponent’s Shooting phase, it may shoot only at that enemy using snap shooting. If at Half-strength or Below Half-strength, it uses normal shooting instead. Snap shots cannot re-roll or modify Hit rolls or score Critical Hits; normal return fire retains applicable normal attack abilities but does not trigger other rules restricted to your Shooting phase.',
+ '000011181007':'After an enemy finishes shooting at this unengaged Astartes Vehicle formation in the opponent’s Shooting phase, it may shoot only at that enemy using snap shooting. At Half-strength or Below Half-strength, it may choose normal shooting instead. Snap shots cannot re-roll or modify Hit rolls or score Critical Hits; normal return fire retains applicable normal attack abilities but does not trigger other rules restricted to your Shooting phase.',
  '000011181002':'Before this Astartes formation shoots in your Shooting phase or fights, its attacks gain Sustained Hits 1 until phase end. If it is a Vehicle formation, its attacks also gain +1 to Wound.',
  '000011185003':'At the end of either Fight phase, this unengaged Astartes Infantry formation may embark if it was eligible to fight, is wholly within 6″ of a friendly Transport and the entire formation can legally fit inside. Apply all actual passenger keywords and remaining capacity; this rule does not waive the same-turn setup restriction.',
  '000011185004':'At the end of your Movement phase, if this Astartes Transport actually contains an embarked Astartes Battleline formation, select one objective the Transport controls. That objective becomes secured until the opponent has a greater Level of Control at a phase end.',
@@ -438,8 +439,12 @@ export function spaceMarineUpgradeReminders(army:ArmySelection,roster:readonly R
     own('toughness','Pre-battle','either','during','Only '+model+' gains +1 Toughness. Use the normal Attached-unit Toughness rules when attacks target a mixed formation.');
     for(const phase of phases)own('feel-no-pain',phase,'either','during','Only '+model+' has Feel No Pain 5+.');break;
    case '000011184002':
-    row('charge','Charge','either','during','If this bearer’s formation disembarked this turn, it may re-roll Charge rolls. The disembark move must still permit charging.');
-    for(const [phase,turn] of incoming)row('no-snap',phase,turn,'during','If this bearer’s formation disembarked this turn, enemy formations cannot target it with snap shooting attacks, including reactive snap shooting. This does not prevent normal shooting attacks.');break;
+    if(original.some(t=>spaceMarineCargoFormations(army,t,original).some(g=>(!f.part||g.root.id===f.root.id)&&g.members.some(s=>s.id===bearer.id)))){
+     row('charge','Charge','either','during','If this bearer’s formation disembarked this turn, it may re-roll Charge rolls. The disembark move must still permit charging.');
+     row('no-snap','Movement','own','end','This protection requires the bearer’s formation to have disembarked this turn. '+snapTargetProtection.overwatch);
+     if(ranged(f))row('no-snap','Shooting','own','during','This protection requires the bearer’s formation to have disembarked this turn. '+snapTargetProtection.returnFire);
+    }
+    break;
    case '000011184003':{
     const carriers=transports.filter(t=>cargo(t).some(g=>g.members.some(m=>f.members.some(s=>s.id===m.id))));
     if(carriers.length&&infantry.length)row('uplink','Movement','own','during','Only while this Captain’s formation is actually embarked in a Transport, choose one friendly Astartes Infantry formation within 6″ of that Transport and one Combat Doctrine. The chosen doctrine is active until this Movement phase ends, the default duration where the rule supplies no duration. A qualifying Advance or Fall Back made under that doctrine retains that particular move’s eligibility exception. Possible carriers: '+names(carriers)+'.',infantry);break;
@@ -453,7 +458,9 @@ export function spaceMarineUpgradeReminders(army:ArmySelection,roster:readonly R
    case '000011192003':
     row('scouts','Pre-battle','either','during','This Tacticus bearer’s whole formation has Scouts 6″. Apply the current Scout move timing and every-model requirement, including actual Transport eligibility.');break;
    case '000011196002':
-    for(const [phase,turn] of incoming)row('no-snap',phase,turn,'during','Enemy formations cannot target this bearer’s formation with snap shooting attacks while the actual eligible bearer remains, including reactive snap shooting. Normal shooting is unaffected.');break;
+    row('no-snap','Movement','own','end',snapTargetProtection.overwatch);
+    if(ranged(f))row('no-snap','Shooting','own','during',snapTargetProtection.returnFire);
+    break;
    case '000011200002':
     if(melee(f))row('lethal','Fight','either','during','This Terminator bearer’s formation’s melee attacks have Lethal Hits.');break;
    case '000011204002':

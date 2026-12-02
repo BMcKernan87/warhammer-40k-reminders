@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -236,7 +237,10 @@ export function mechanicusDetachmentReminders(army:ArmySelection,roster:readonly
    case '000010747002':case '000009745003':add('Start of battle round','either','Protector Imperative and Conqueror Imperative are both active for the bearer’s actual formation. Apply their respective effects in the relevant phases; this does not improve snap shooting Hit rolls.','start');break;
    case '000010871002':add('Pre-battle','either','This formation has Infiltrators. Deploy it more than 8″ horizontally from the enemy deployment zone and all enemy models.');break;
    case '000010875002':if(leading){add('Start of battle round','either','At the start of the first battle round, this attached formation gains MOBILE until the end of the battle.','start',[f.root],MECHANICUS_REVISION.pack);add('Movement','own','After gaining MOBILE at the start of the first battle round, models in this formation can move horizontally through dense terrain. MOBILE alone does not allow vertical movement through it.','during',[f.root],MECHANICUS_REVISION.pack);}break;
-   case '000010879002':add('Movement','own','Enemy units cannot target the bearer’s actual formation with snap shooting attacks. This does not prevent normal reaction shooting.');break;
+   case '000010879002':
+    add('Movement','own',snapTargetProtection.overwatch,'end');
+    if(ranged(f))add('Shooting','own',snapTargetProtection.returnFire);
+    break;
    case '000008385002':add('Command','own','From battle round 2 onwards, while the bearer is on the battlefield, Fallout also rolls for enemies within 6″ of the opponent’s deployment zone, as well as those inside it.','start',[bearer]);break;
    case '000008560002':if(skitarii.length)add('Start of battle round','either','Select one friendly Skitarii formation within 12″ of the bearer. Both Imperatives are active for it until the next battle round starts. Eligible formations: '+names(skitarii)+'.','start',[bearer,...roots(skitarii)]);break;
    case '000009745002':if(leading&&f.root.unit==='Kastelan Robots')add('Pre-battle','either','Because the Datasmith is attached to these Kastelan Robots, models in this formation gain Halo Override until battle end. They cannot be selected against the Noospheric Transference selection limit; they still receive its chosen Override.','during',[f.root],MECHANICUS_REVISION.pack);break;

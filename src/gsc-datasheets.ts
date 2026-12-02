@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -115,7 +116,8 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
   }
   case 'Sanctus':
    if(knightWeaponCount(s,'Cult sniper rifle'))personal('Creeping Shadow',['Movement','opponent','during'],'After an enemy ends a move within 8″ of this unengaged rifle bearer, it may make a Normal move up to 6″.');
-   personal('Cloaked Assassin',enemyOverwatch,'Enemy units cannot select the Sanctus as a target of snap shooting.');
+   personal('Cloaked Assassin',enemyOverwatch,snapTargetProtection.overwatch);
+   if(gscHasRangedWeapon(s))personal('Cloaked Assassin',ownShoot,snapTargetProtection.returnFire);
    personal('Psychic Spoor',['Start of battle round','either','start'],'At the start of round one, choose one enemy unit as this Sanctus’s prey for the battle.');
    for(const st of [ownShoot,fight,overwatch])if(st===fight||gscHasRangedWeapon(s))personal('Psychic Spoor · prey',st,st===overwatch?'Against the chosen prey you may re-roll Wound rolls while snap shooting.':'Against its chosen prey this Sanctus may re-roll Hit and Wound rolls.');break;
   case 'Kelermorph':

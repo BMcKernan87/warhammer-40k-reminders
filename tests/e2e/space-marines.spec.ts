@@ -115,7 +115,7 @@ for(const plan of [SM_IRON_HANDS_ARMY,SM_RAVEN_GUARD_ARMY,SM_IMPERIAL_FISTS_ARMY
  if(plan===SM_IRON_HANDS_ARMY){
   await page.getByRole('button',{name:'Play reminders'}).click();await page.getByLabel('Show phase').selectOption('Shooting');
   await expect(phaseCard(page,'Redemptor Dreadnought#1 · Reactive ranged weapon profiles')).toContainText('at or below half Starting Strength');
-  await expect(phaseCard(page,'Redemptor Dreadnought#1 · Reactive snap-shot profiles')).toContainText('above half Starting Strength');
+  await expect(phaseCard(page,'Redemptor Dreadnought#1 · Reactive snap-shot profiles')).toContainText(/at any strength.*at or below half Starting Strength it may choose normal shooting/i);
   await expect(phaseCard(page,'Redemptor Dreadnought#1 · Damaged')).toContainText('Either turn');
   await expect(phaseCard(page,'Redemptor Dreadnought#1 · Damaged')).toContainText('Snap shooting ignores Hit-roll modifiers');
   await page.emulateMedia({media:'print'});

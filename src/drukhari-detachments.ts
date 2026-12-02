@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -179,7 +180,7 @@ export function drukhariDetachmentReminders(army:ArmySelection,roster:readonly R
   switch(upgrade.id){
    case '000011032002':
     row('snap','Movement','own','end','Enemy units cannot target this bearer’s formation with snap shooting attacks. This protection covers all snap shooting, including Fire Overwatch at the end of your Movement phase.');
-    if(ranged(f))row('snap-return','Shooting','own','during','After this formation shoots, enemy units cannot select it for reactive snap shooting, including Nanosaturation or the snap-shooting option of Power of the Machine Spirit. Any eligible normal return fire still resolves.');
+    if(ranged(f))row('snap-return','Shooting','own','during',snapTargetProtection.returnFire);
     break;
    case '000010574002':row('pain','Pre-battle','either','during','This bearer’s formation is always Empowered. At each Pain ability’s printed activation timing, it can activate that ability without spending Pain tokens. Optional token costs for other enhancements or Stratagems are not waived. Only the actual formation containing the surviving bearer receives this benefit.');break;
    case '000010588002':

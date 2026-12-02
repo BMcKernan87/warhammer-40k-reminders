@@ -95,7 +95,7 @@ it('charges Iron Hands guns per actual vehicle and keeps the six-model Ancient f
  expect(selectedSpaceMarineUpgrade(army,instance(army,'Techmarine'))?.name).toBe('Target Augury Web');
  const rows=generate11thReminders(army),normal=rows.find(r=>r.title==='Redemptor Dreadnought#1 · Reactive ranged weapon profiles')!,snap=rows.find(r=>r.title==='Redemptor Dreadnought#1 · Reactive snap-shot profiles')!;
  expect(normal).toMatchObject({window:'Shooting',turn:'opponent'});expect(normal.summary).toContain('at or below half Starting Strength');expect(normal.summary).toContain('Macro Plasma Incinerator');
- expect(snap.summary).toContain('above half Starting Strength');expect(snap.summary).not.toMatch(/BS \d\+/);expect(snap.summary).toContain('cannot score Critical Hits');
+ expect(snap.summary).toContain('at any strength');expect(snap.summary).not.toMatch(/BS \d\+/);expect(snap.summary).toContain('cannot score Critical Hits');
 });
 
 it('keeps Deathwatch transports tied to actual printed model keywords and counts three paid Cyclones plus the Sergeant’s shield',()=>{
