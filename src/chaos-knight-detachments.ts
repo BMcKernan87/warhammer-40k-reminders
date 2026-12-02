@@ -100,7 +100,9 @@ const stratEffects:Record<typeof CHAOS_KNIGHT_STRATAGEMS[number]['id'],Effect>={
 };
 
 export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
- if(army.faction!=='Chaos Knights'||!roster.length)return [];
+ if(army.faction!=='Chaos Knights')return [];
+ roster=roster.filter(model=>(model.models??1)>0);
+ if(!roster.length)return [];
  const rows:GeneratedReminder[]=[];
  const groups=chaosGroups(army,roster);
  const {native,titan,dogs,characters,damned,tyrant}=groups;
@@ -129,7 +131,10 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
  if(has('Traitoris Lance'))add('paragons','Paragons of Terror','Start of battle round','either','start','At the start of round one, after choosing or rolling your normal Dreads, choose one additional Dread. This extra choice cannot be random.',native,'detachment','Pre-battle');
  if(has('Bastions of Tyranny'))for(const window of attacks)add('annihilate','Annihilate the Unworthy',window,window==='Shooting'?'own':'either','during','Knight Tyrants add 1 to Hit rolls against battle-shocked targets.',tyrant);
  if(has('Hunting Warpack'))add('scent','Scenting Fear','Shooting','own','during','Once per battle round per army choose a visible enemy within 12″ of a War Dog. It has +6″ detection range.',dogs);
- if(has('Iconoclast Fiefdom'))for(const phase of phases)add('thralls','Wretched Thralls',phase,'either','during','Friendly Damned units can re-roll Leadership rolls.',damned);
+ if(has('Iconoclast Fiefdom')){
+  for(const phase of phases)add('thralls','Wretched Thralls',phase,'either','during','Friendly Damned units can re-roll Leadership rolls.',damned);
+  if(original.some(s=>trait(s)?.native))for(const phase of attacks)add('avenge-attacks','Avenge the Masters! · attacks against a marked enemy',phase,phase==='Shooting'?'own':'either','during','If an enemy unit was marked when it destroyed a friendly Chaos Knights unit, Damned attacks against that enemy have Lethal Hits for the rest of the battle. On a Critical Hit you may wound automatically. The mark remains after the last friendly Knight is destroyed.',damned);
+ }
  if(has('Infernal Lance')){
   add('surge','Malefic Surge · become Empowered','Command','own','during','Each Knight you choose takes a Leadership test and suffers D3 mortal wounds on failure. Pass or fail, it becomes Empowered until the start of your next Command phase. Spending any one Surge effect ends its Empowered state.',native);
   add('hunger','Malefic Surge · Unholy Hunger','Movement','own','during','An Empowered Knight making a Normal, Advance or Fall Back move may spend its Empowered state for +3″ Move this phase.',native);
