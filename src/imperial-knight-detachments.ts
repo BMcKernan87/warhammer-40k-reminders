@@ -89,7 +89,7 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
  const has=(name:string)=>selected.has(norm(name));
  const groups=knightGroups(army,roster);
  const original=[...new Map([...expandRoster(army),...roster].map(model=>[model.id,model])).values()];
- const {native,titanic,armiger,bondsman,allies,priests,dominus}=groups;
+ const {native,titanic,armiger,bondsman,allies,priests,dominus,bonded}=groups;
  function add(key:string,title:string,window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],summary:string,targets:readonly RosterInstance[],origin:GeneratedReminder['origin']='detachment',previousWindow?:ReminderWindow,previousTargets?:readonly RosterInstance[]){
   if(!targets.length)return;
   const units=targets.map(t=>t.id);
