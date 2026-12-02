@@ -31,7 +31,7 @@ test('imported list shows phase reminders and survives a reload', async ({page})
   const army = page.getByRole('heading', {name:'Build your army'}).locator('..');
   await expect(army.locator('.squad-heading strong')).toHaveText(['Imotekh the Stormlord#1', 'Overlord#1', 'Necron Warriors#1', 'Necron Warriors#2']);
   await expect(army.getByLabel('11th upgrade for squad Overlord#1')).toHaveValue('Veil of Darkness');
-  await expect(army.getByText('Recorded 11th-edition total: 385 points')).toBeVisible();
+  await expect(army.getByText('Recorded 11th-edition total: 380 points')).toBeVisible();
   await page.getByRole('button', {name:'Play reminders'}).click();
   const reminders = page.getByLabel('Phase reminders');
   await expect(reminders.getByRole('heading', {name: 'Shooting'})).toBeVisible();

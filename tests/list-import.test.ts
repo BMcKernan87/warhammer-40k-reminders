@@ -4,6 +4,7 @@ import {validateSelection} from '../src/catalog';
 import {expandRoster} from '../src/roster-instances';
 import {grouped11thReminders} from '../src/reminders-11th';
 import {rosterFindings} from '../src/roster-findings';
+import {rosterCost2026} from '../src/datasheets-2026';
 
 const GW_APP = `Dynasty Strike (2000 Points)
 
@@ -78,6 +79,7 @@ describe('list import', () => {
     expect(count(army, 'Canoptek Scarab Swarms')).toBe(1);
     expect(count(army, 'Immortals')).toBe(1);
     expect(Object.values(army.upgrades2026 ?? {})).toContain('Veil of Darkness');
+    expect(rosterCost2026(army).total).toBe(485);
     expect(unrecognized).toEqual([]);
     expect(validateSelection(army)).toBe(true);
   });
