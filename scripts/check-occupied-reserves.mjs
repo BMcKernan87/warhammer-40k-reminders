@@ -14,9 +14,15 @@ assert.match(pod,/12adeptusastartesinfantrymodels.{0,75}gravisjumppackterminator
 const pages=(await readFile(corePath,'utf8')).split('\f').map(clean);
 const page=(...fragments)=>{
  const i=pages.findIndex(p=>fragments.every(s=>p.includes(clean(s))));
- assert(i>=0,'Core transport/reserve wording changed: '+fragments.join(', '));return i+1;
+ if(i<0){
+  const rank=p=>fragments.filter(s=>p.includes(clean(s))).length;
+  const nearest=[...pages].sort((a,b)=>rank(b)-rank(a))[0]??'';
+  const at=nearest.indexOf(clean(fragments[0]));
+  assert.fail('Publisher Core '+fragments[0]+' needs review. Extract: '+nearest.slice(Math.max(0,at-25),at+840));
+ }
+ return i+1;
 };
-const capacity=page('18.01','for the whole unit','embarked within each friendly','without an embarked unit is destroyed');
+const capacity=page('18.01','for the whole unit','dedicated transport','without an embarked unit');
 const limit=page('20.01','including those embarked','cannot exceed 50','points limit');
 
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
