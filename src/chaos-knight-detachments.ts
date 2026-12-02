@@ -113,8 +113,13 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
   const units=targets.map(t=>t.id);
   rows.push({id:'11e-chaos-knight-'+key+'-'+(previousWindow??window),title,window,turn,timing,summary,source,origin,units,previousSheetEntry:previousWindow?{window:previousWindow,units}:undefined});
  }
+ const aspectBearers=native.filter(model=>(army.upgrades2026?.[model.id]??army.upgrades2026?.[model.unit])==='Aspect of the Beast'&&
+  eligibleChaosKnightUpgrades(army,model.unit,model.id).some(u=>u.name==='Aspect of the Beast'));
+ const aspectNames=aspectBearers.map(model=>model.id).join(', ');
+ const dreadScope=(ability:string)=>' If '+ability+' is active only through Aspect of the Beast, it applies only to the bearer that chose it ('+aspectNames+') until the start of your next Command phase.';
+ const scope:Record<string,string>=aspectBearers.length?{terror:dreadScope('Despair or Dominion'),dismay:dreadScope('Dismay or Dominion'),delirium:dreadScope('Delirium or Dominion'),doom:dreadScope('Doom'),darkness:dreadScope('Darkness')}:{};
  const dread=(key:string,title:string,window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],text:string,previousWindow?:ReminderWindow)=>
-   add(key,title,window,turn,timing,text,native,'army',previousWindow);
+   add(key,title,window,turn,timing,text+(scope[key]??''),native,'army',previousWindow);
  const choices='Choose one new Dread or roll two D6: 1 Despair, 2 Doom, 3 Darkness, 4 Dismay, 5 Delirium, 6 Dominion. Active abilities last for the battle. Duplicate random results give no extra effect.';
  dread('dread-start','Harbingers of Dread · round one','Start of battle round','either','start','At the start of round one, Deathly Terror is already active. '+choices,'Pre-battle');
  dread('dread-later','Harbingers of Dread · rounds three and five','Start of battle round','either','start','At the start of rounds three and five, before the first player takes their turn, add Dread abilities. '+choices,'Command');
@@ -193,16 +198,21 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
   }
   for(const w of strat.windows)add(strat.id,title,w.phase,w.turn,strat.timing,description,targets);
  }
+ if(has('Traitoris Lance')){
+  const sources=original.filter(model=>(army.upgrades2026?.[model.id]??army.upgrades2026?.[model.unit])==='Tyrant’s Shadow'&&eligibleChaosKnightUpgrades(army,model.unit,model.id).some(u=>u.name==='Tyrant’s Shadow'));
+  for(const phase of phases)add('shadow-objective','Tyrant’s Shadow · secured objective',phase,'either','during','If a bearer previously secured an objective with Tyrant’s Shadow, measure Deathly Terror from that objective while you retain control. Worsen enemy Leadership by 1 within 9″. Multiple Deathly Terror auras affect a unit only once. The objective keeps the ability if the bearer leaves or is destroyed. Recheck control at phase end.',sources);
+ }
  for(const bearer of roster){
   const name=army.upgrades2026?.[bearer.id]??army.upgrades2026?.[bearer.unit];
   if(!name||!eligibleChaosKnightUpgrades(army,bearer.unit,bearer.id).some(u=>norm(u.name)===norm(name)))continue;
+  const profile=CHAOS_KNIGHT_SHEETS.find(s=>s.unit===bearer.unit)?.profile;
   const cue=(window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],text:string,targets=[bearer],previousWindow?:ReminderWindow)=>
     add('enh-'+bearer.id+'-'+norm(name),bearer.id+' · '+name,window,turn,timing,text,targets,'detachment',previousWindow);
   switch(norm(name)){
    case 'cruel lashmaster (aura)':
-    cue('Movement','own','during','When a Damned unit within 6″ of the bearer makes a Normal, Advance or Fall Back move, it has +2″ Move for the phase.',damned);break;
+    cue('Movement','own','during','When a friendly Damned formation within 6″ of the bearer is selected to make a Normal, Advance or Fall Back move, add 2″ to its Move for the rest of this phase. If Dominion is active for the bearer, its aura reaches 9″.',damned);break;
    case 'iconoclast idol (aura)':
-    cue('Charge','opponent','end','When using Heroic Intervention on a friendly Damned unit within 6″ of the bearer, reduce its cost by 1CP.',damned);break;
+    cue('Charge','opponent','end','At the end of the opponent’s Charge phase, reduce Heroic Intervention by 1CP for a friendly Damned formation within 6″ of the bearer. Leap to Defend costs 0CP, or Into the Fray costs 1CP, before other modifiers. If Dominion is active for the bearer, its aura reaches 9″.',damned);break;
    case 'pterrorshade rookery':
     cue('Shooting','own','during','When the Tyrant is selected to shoot, choose an enemy within 24″. Its detection range increases by 6″ until the bearer finishes shooting.');break;
    case 'hate-filled dominion':
@@ -223,7 +233,8 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case 'warp-borne stalker':
     cue('Pre-battle','either','during','The bearer has Deep Strike and may use it when declaring reserves.');
     cue('End of opponent turn','opponent','end','Once per battle, move the unengaged bearer into Strategic Reserves.');
-    cue('Movement','own','during','If the bearer is in reserves it can arrive using Deep Strike, subject to normal arrival rules.');break;
+    cue('Movement','own','during','When this bearer makes a legal ingress move from Strategic Reserves, Deep Strike allows it to be set up more than 8″ horizontally from every enemy unit, including in the enemy deployment zone. Check enemy setup restrictions.');
+    add('warp-stalker-ingress-'+bearer.id,bearer.id+' · '+name+' · Rapid Ingress','Movement','opponent','end','From battle round two, spend 1CP on Rapid Ingress if this bearer is in Strategic Reserves. Deep Strike permits setup more than 8″ horizontally from all enemies, including in the enemy deployment zone. Enemy setup restrictions still apply.',[bearer]);break;
    case 'mirror of fates':
     for(const phase of phases)cue(phase,'either','during','Once per turn when the opponent targets their own unit with a Stratagem within 12″ of the bearer, increase that use’s cost by 1CP.');break;
    case 'blessing of the dark master':
@@ -235,8 +246,13 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case "hunter's helm":
     add('enh-intervention-'+bearer.id,bearer.id+' · '+name,'Charge','opponent','end','When the bearer makes a permitted Heroic Intervention charge, it may re-roll its Charge roll.',[bearer]);
     cue('Movement','own','during','Re-roll Advance rolls for the bearer.');cue('Charge','own','during','Re-roll Charge rolls for the bearer.');break;
-   case 'octagram of conjuration':
-    cue('Shooting','own','during','After a friendly War Dog within 9″ of the bearer shoots, choose an enemy hit by its attacks to take Battle-shock. If two War Dogs are within range, Masters of the Pack lets the bearer benefit as well.',dogs.length>=2?[...dogs,bearer]:dogs);break;
+   case 'octagram of conjuration':{
+    const pulse='After a friendly War Dog within 9″ of the bearer shoots, choose one enemy unit it hit to take a Battle-shock test. If Dominion is active for the bearer, the aura reaches 12″.';
+    cue('Shooting','own','during',pulse+(dogs.length>=2?' When two or more friendly War Dogs are within this aura, Masters of the Pack also allows the bearer to trigger the test after it shoots.':''),dogs.length>=2?[...dogs,bearer]:dogs);
+    cue('Movement','opponent','end','After an unengaged War Dog fires Overwatch, it can trigger Octagram if it scored a hit. '+pulse,dogs);
+    if(has('Houndpack Lance'))for(const phase of attacks)add('octagram-rage-'+bearer.id,bearer.id+' · '+name+' · Animalistic Rage',phase,phase==='Shooting'?'opponent':'either','during','If a War Dog uses Animalistic Rage to shoot its eligible destroyer, resolve the test after shooting if it hit. Fighting cannot trigger this aura. '+pulse,dogs);
+    break;
+   }
    case 'throne tyrannicus':{
     const recipients=characters.filter(s=>s.id!==bearer.id);
     if(trait(bearer)?.dogAura)cue('Command','own','during','Select another Chaos Knights Character within 9″. Until the start of your next Command phase, it benefits from the bearer’s aura abilities that affect friendly War Dogs.',recipients);break;
@@ -268,12 +284,12 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
     for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','Use the bearer’s 4+ invulnerable save against ranged attacks, including reaction fire, or its 5+ invulnerable save against melee attacks. Choose the save matching the attack type.');
     break;
    case 'knight diabolus':
-    cue('Fight','either','during','Improve melee WS by 1. While the bearer uses Diabolic Power, its melee weapons also gain Lance.');break;
+    cue('Fight','either','during','Improve melee WS by 1, to a best of 2+. While this bearer is using Diabolic Power, its melee weapons also gain Lance. After it made a charge move this turn, that adds 1 to their Wound rolls.');break;
    case 'blasphemous engine':
-    cue('Pre-battle','either','during','Add 2 to the bearer’s Wounds characteristic.');
+    cue('Pre-battle','either','during','Add 2 to the bearer’s Wounds characteristic.'+(typeof profile?.wounds==='number'?' This bearer starts with '+(profile.wounds+2)+' wounds (printed '+profile.wounds+' + 2).':''));
     cue('Command','own','during','When this bearer makes a Malefic Surge, it can re-roll its Leadership test for mortal wounds. This also applies if it surges from Profane Symbiosis.');break;
    case 'fleshmetal fusion':
-    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','The bearer has +1 Toughness. While using Unnatural Fortitude, add 1 to armour saves against Damage 1 attacks, including incoming reaction fire.');break;
+    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','The bearer has +1 Toughness.'+(typeof profile?.toughness==='number'?' Use T'+(profile.toughness+1)+' (printed '+profile.toughness+' + 1).':'')+' While using Unnatural Fortitude, add 1 to armour saves against Damage 1 attacks, including incoming reaction fire.');break;
    case 'bestial aspect':
     cue('Movement','own','during','While using Unholy Hunger, the bearer can ignore any or all modifiers to its Move or Advance rolls.');
     cue('Shooting','own','during','The bearer’s ranged weapons gain Assault.');break;

@@ -8,6 +8,7 @@ on:
       - src/chaos-knight-detachments.ts
       - src/knight-card-rules.ts
       - src/knight-loadouts.ts
+      - scripts/check-chaos-knight-enhancements.mjs
       - scripts/check-chaos-knight-detachments.mjs
       - scripts/check-chaos-knight-weapon-effects.mjs
       - scripts/import-knight-datasheet-rules.mjs
@@ -34,3 +35,5 @@ jobs:
         run: node scripts/check-chaos-knight-weapon-effects.mjs
       - name: Exercise all current Chaos Knight detachment effects through legal armies
         run: node scripts/check-chaos-knight-detachments.mjs
+      - name: Compare every priced Chaos Knight upgrade to its applied phase effect
+        run: node scripts/check-chaos-knight-enhancements.mjs
