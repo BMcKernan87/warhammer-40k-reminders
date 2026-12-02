@@ -8,29 +8,29 @@ const targetDog='War Dog Huntsman',lord='Knight Desecrator';
 // Independent source signature and actual use on a specific recipient and phase.
 const checks={
  searingflames:['Shooting',/acheron flame cannon.*end of the phase.*benefit of cover/,/hit by its acheron flame cannon.*cover.*rest of the phase/],
- shockcharge:['Charge',/charge move.*crushing impact|charge move.*tank shock/,/finishes a charge.*crushing impact.*0 cp/],
+ shockcharge:['Charge',/crushing impact stratagem for 0cp.*already targeted a different unit/,/finishes a charge.*crushing impact.*0 cp/],
  stormofbolts:['Shooting',/excluding monsters and vehicles.*on the battlefield.*suppressed/,/neither a monster nor a vehicle.*next turn.*on the battlefield/],
  macroextinctionprotocols:['Fight',/monster or vehicle.*hit roll.*titanic or towering.*wound roll/,/add 1 to hit.*monster or vehicle.*titanic or towering.*add 1 to wound/],
  repairautosimulacra:['Command',/end of your command phase.*d3 lost wounds/,/end of your command phase.*d3 lost wounds/],
  bastionoffirepower:['Movement',/remains stationary.*lethal hits/,/remains stationary.*lethal hits.*end of the turn/],
  sundereroffortresses:['Fight',/vehicle.*strength and damage.*fortification/,/vehicle.*strength and damage by 1.*fortification.*by 2/],
- seethinghatred:['Fight',/selected to shoot or fight.*one hit roll or one wound roll/,/selected to shoot or fight.*one hit roll or one wound roll/],
+ seethinghatred:['Fight',/selected to shoot or fight.*one hit roll or.*one wound roll/,/selected to shoot or fight.*one hit roll or one wound roll/],
  bastionofcorruption:['Movement',/reinforcements.*within 12/,/reinforcements cannot be set up within 12″/],
- obsessiveruthlessness:['Shooting',/monster or vehicle.*ballistic skill.*hit roll.*wound roll/,/monster or vehicle.*ballistic skill.*hit rolls and wound rolls/],
+ obsessiveruthlessness:['Shooting',/monster(?: or |\/)vehicle.*ignore modifiers.*\bbs\b.*hit rolls and wound rolls/,/monster or vehicle.*ballistic skill.*hit rolls and wound rolls/],
  bloodlust:['Fight',/charge move.*devastating wounds/,/charge move.*devastating wounds.*rest of the turn/],
- protectionprotocols:['Charge',/heroic intervention.*1cp|heroic intervention.*1cp less/,/heroic intervention costs 1 cp less.*other targeting/],
+ protectionprotocols:['Charge',/heroic intervention.*regardless of any other uses.*-1\s*cp.*other units/,/heroic intervention costs 1 cp less.*other targeting/],
  executioner:['Movement',/below half.strength.*hit roll.*3.*battle.shock/,/snap shooting destroys.*3″.*battle.shock/],
  stalker:['Fight',/6.*wound roll/,/add 1 to wound.*no other unit.*6″/],
  karnivore:['Charge',/re.roll advance and charge rolls/,/re.roll.*advance rolls and charge rolls/],
  brigand:['Movement',/objective marker.*ignores cover/,/ranged attacks.*objective marker gain ignores cover/],
  huntsman:['Fight',/monster or vehicle.*re.roll the wound roll/,/re.roll wound rolls against monster or vehicle/],
- vortexterrors:['Shooting',/visible.*24.*battle.shock/,/start of your shooting phase.*visible.*24″.*battle.shock/],
+ vortexterrors:['Shooting',/within 24.*visible.*battle.shock/,/start of your shooting phase.*visible.*24″.*battle.shock/],
  warpstorms:['Movement',/end of your movement phase.*within 9.*3\+.*d3 mortal/,/once per enemy unit within 9″.*3\+.*d3 mortal/],
  methodicaldestruction:['Fight',/first battle round.*victim.*re.roll the wound roll.*new enemy unit/,/re.roll.*wound rolls.*victim.*destroyed.*new enemy/],
  cursedflames:['Shooting',/infantry.*hit.*battle.shock/,/enemy infantry unit it hit.*battle.shock/],
  forthedarkgods:['Command',/objective marker.*control.*end of a phase/,/end of your command phase.*retain control.*phase end/],
  bestialraiders:['Movement',/first, second or third.*one higher/,/first, second or third.*one higher/],
- twisteddefenceforce:['Shooting',/objective marker.*ranged attack.*save characteristic/,/objective marker.*save characteristic by 1.*ranged attacks/],
+ twisteddefenceforce:['Shooting',/within range of an objective.*\+1 sv against ranged attacks/,/objective marker.*save characteristic by 1.*ranged attacks/],
  unrestrainedterror:['Fight',/within 6.*engagement range.*battle.shock/,/each enemy unit engaged.*one battle.shock test/,targetDog],
  darkfervour:['Shooting',/within 6.*assault/,/ranged weapons have assault/,targetDog],
  offeringsforthedarkgods:['Shooting',/within 6.*sustained hits 1/,/ranged weapons gain sustained hits 1/,targetDog],
@@ -73,7 +73,7 @@ try {
   inventory.add(unit);
   for(const printed of tables.Datasheets_abilities.filter(r=>r.datasheet_id===card.id)){
    const name=printed.name||shared.get(printed.ability_id),k=key(name),description=norm(printed.description);
-   if(printed.type==='Datasheet'||printed.type==='Wargear'){
+   if(printed.type==='Datasheet'||printed.type==='Wargear'||printed.type==='Wargear profile'){
     named++;
     if(k==='chaosicon'){
      if(!/leadership test.*dark pacts.*re.roll/.test(description)||own.some(r=>key(r.title.slice(id.length+3))===k))problem(unit,name,'Iconoclast cannot make Dark Pacts');
