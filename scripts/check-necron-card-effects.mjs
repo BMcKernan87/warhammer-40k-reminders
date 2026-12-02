@@ -1,25 +1,185 @@
+import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 
-const input=process.argv[2];
-if(!input)throw Error('Pass the validated 11th-edition source review');
-const review=JSON.parse(await readFile(input,'utf8'));
-if(review.edition!==11||review.source!=='https://wahapedia.ru/wh40k11ed/'||!review.hashes?.Datasheets_abilities)throw Error('Expected the dated 11th-edition abilities export');
+const review=JSON.parse(await readFile(process.argv[2],'utf8'));
+assert.equal(review.edition,11);
+assert.equal(review.source,'https://wahapedia.ru/wh40k11ed/');
+assert.match(review.hashes?.Datasheets_abilities??'',/^[a-f0-9]{64}$/);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
- const {addSelectionUnit,newSelection}=await app.ssrLoadModule('/src/catalog.ts');
- const {individualArmy}=await app.ssrLoadModule('/src/roster-instances.ts');
- const {generate11thReminders}=await app.ssrLoadModule('/src/reminders-11th.ts');
- const normalized=text=>text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
- const omitted=new Set(generate11thReminders(newSelection('Necrons')).map(r=>r.id));
- const names=[];
- for(const card of review.records){
-  const army=individualArmy(addSelectionUnit(newSelection('Necrons'),card.unit));
-  const rows=generate11thReminders(army).filter(r=>!omitted.has(r.id));
-  const abilities=card.abilities.map(a=>[a.type,a.name||a.reference?.name]);
-  const matched=abilities.filter(([type,name])=>rows.some(r=>normalized(r.title).includes(normalized(name)))).length;
-  names.push({unit:card.unit,abilities,standalone:matched});
+ const [catalog,roster,sheets,attachments,muster,retinues,upgrades,edition]=await Promise.all(
+  ['catalog','roster-instances','reminders-11th','leader-eligibility','necron-muster-legality','necron-retinues','upgrades-2026','edition-2026'].map(name=>app.ssrLoadModule('/src/'+name+'.ts')));
+ const make=(...names)=>roster.individualArmy(names.reduce((army,name)=>catalog.addSelectionUnit(army,name),catalog.newSelection('Necrons')));
+ const id=(army,name)=>roster.expandRoster(army).find(s=>s.unit===name).id;
+ const rows=army=>sheets.generate11thReminders(army);
+ const phases=['Command','Movement','Shooting','Charge','Fight'];
+ function one(list,phase,predicate,patterns=[],turn,timing){
+  const matches=list.filter(row=>row.window===phase&&predicate(row));
+  assert.equal(matches.length,1,'expected a single '+phase+' row, found '+matches.length);
+  const row=matches[0];
+  for(const p of patterns)assert.match(row.summary,p);
+  if(turn)assert.equal(row.turn,turn);
+  if(timing)assert.equal(row.timing,timing);
+  return row;
  }
- console.log('Source cards '+review.records.length+' at '+review.revision);
- for(const entry of names)console.log('NECRON-CARD '+JSON.stringify(entry));
+ const recordById=new Map(review.records.map(card=>[card.id,card]));
+ assert.deepEqual([...review.records.map(c=>c.unit)].sort(),[...catalog.CATALOG.Necrons.units].sort());
+ const fields=new Map();
+ let pairs=0;
+ for(const card of review.records){
+  const unit=card.unit,army=make(unit),source=id(army,unit),sheet=rows(army);
+  const extra=(key,phase)=>r=>r.id==='11e-necron-extra-'+key+'-'+source+'-'+phase;
+  const printed=new Set(card.abilities.filter(a=>a.type==='Core').map(a=>a.name||a.reference.name));
+  const familyRows={'Deadly Demise':'demise','Feel No Pain':'fnp','Deep Strike':'deep-strike','Stealth':'stealth','Lone Operative':'lone',
+   'Hover':'hover','Fights First':'fights-first','Infiltrators':'infiltrators','Super-heavy Walker':'super-heavy'};
+  for(const [name,key] of Object.entries(familyRows)){
+   assert.equal(sheet.some(r=>r.id.startsWith('11e-necron-extra-'+key+'-'+source+'-')),printed.has(name),unit+' / '+name+' standalone eligibility');
+  }
+  assert.equal(sheet.some(r=>r.id==='11e-scout-'+source),printed.has('Scouts'),unit+' standalone Scouts');
+  for(const ability of card.abilities){
+   const name=ability.name||ability.reference?.name,type=ability.type;
+   // Bespoke datasheet/wargear triggers have separate formation and equipment fixtures.
+   if(type==='Datasheet'||type==='Wargear')continue;
+   try{
+    switch(name){
+     case 'Reanimation Protocols':{
+      const r=one(sheet,'Command',r=>r.id==='11e-necron-reanimation',[/end of your Command/i,/D3 wounds/i,/once for each unit/i,/embarked units and units in reserves skip/i],'own','end');
+      assert(r.units.includes(source));
+      break;
+     }
+     case 'Deadly Demise':case 'Feel No Pain':{
+      const demise=name==='Deadly Demise',key=demise?'demise':'fnp';
+      for(const phase of phases){
+       const r=one(sheet,phase,extra(key,phase),demise?[/is destroyed/i,/on 6/i,/within 6″/i,/mortal wounds/i]:[/each wound/i,/roll D6/i,/is not lost/i],'either');
+       assert.deepEqual(r.units,[source]);
+       if(ability.parameter)assert(r.title.includes(String(ability.parameter).replace(/["″]/g,'')),unit+' / printed '+ability.parameter);
+      }
+      break;
+     }
+     case 'Deep Strike':
+      one(sheet,'Pre-battle',extra('deep-strike','Pre-battle'),[/reserves/i]);
+      one(sheet,'Movement',extra('deep-strike','Movement'),[/Move Units step/i,/more than 8″ horizontally/i,/enemy deployment zone/i],'own');
+      one(sheet,'Movement',extra('deep-strike-rapid','Movement'),[/round two or later/i,/more than 8″/i],'opponent','end');
+      break;
+     case 'Scouts':{
+      const r=one(sheet,'Pre-battle',r=>r.id==='11e-scout-'+source,[/Strategic Reserves/i,/wholly within your deployment zone/i,/more than 8″/i]);
+      assert.deepEqual(r.units,[source]);
+      if(ability.parameter)assert(r.title.includes(String(ability.parameter).replace(/["″]/g,'')));
+      break;
+     }
+     case 'Infiltrators':
+      one(sheet,'Pre-battle',extra('infiltrators','Pre-battle'),[/all models/i,/more than 8″ horizontally/i,/enemy deployment zone and every enemy unit/i]);
+      break;
+     case 'Stealth':
+      for(const p of ['Movement','Shooting'])one(sheet,p,extra('stealth',p),[/every surviving model/i,/ranged attacks/i,/Benefit of Cover/i,/unless ignored/i],'either');
+      break;
+     case 'Lone Operative':
+      for(const p of phases)one(sheet,p,extra('lone',p),[/unattached/i,/12″ visibility/i,/enemy model/i,/indirect fire/i],'either');
+      break;
+     case 'Fights First':
+      one(sheet,'Fight',extra('fights-first','Fight'),[/every surviving model/i,/eligible/i,/player whose turn/i,/resume/i],'either');
+      break;
+     case 'Hover':
+      one(sheet,'Movement',extra('hover','Movement'),[/before rolling an Advance/i,/full maximum/i,/2″/i],'own');
+      one(sheet,'Charge',extra('hover','Charge'),[/before rolling the charge/i,/full rolled charge distance/i,/2″/i],'own');
+      assert(!sheet.some(r=>r.window==='Fight'&&r.title.endsWith(' · Hover')));
+      break;
+     case 'Super-heavy Walker':
+      one(sheet,'Movement',extra('super-heavy','Movement'),[/Normal, Advance and Fall Back/i,/non-Titanic/i,/4″/i,/Mobile/i,/dense terrain/i,/battle-shocked on 1/i],'own');
+      break;
+     case 'Leader':case 'Support':{
+      const targets=review.attachments.filter(pair=>pair.leader_id===card.id&&recordById.has(pair.attached_id));
+      assert(targets.length>0);
+      assert.equal(attachments.rosterAttachmentRole('Necrons',unit,army),name.toLowerCase());
+      for(const target of targets){
+       const body=recordById.get(target.attached_id).unit;
+       const a=make(unit,body),actor=id(a,unit),root=id(a,body);
+       const joined=roster.setInstanceAttachment(a,actor,root);
+       assert(roster.validateRosterInstances(joined));
+       assert.equal(roster.expandRoster(joined).find(s=>s.id===actor)?.attachedTo,root);
+       const healing=one(rows(joined),'Command',r=>r.id==='11e-necron-reanimation',[/as a single unit/i,/restore its lost Bodyguards/i],'own','end');
+       assert.deepEqual(healing.units,[root]);
+       pairs++;
+      }
+      break;
+     }
+     case 'ENSLAVED STAR GOD':
+      assert.throws(()=>muster.selectWarlord(army,source));
+      assert(!muster.legalWarlordCandidates(army).some(s=>s.id===source));
+      break;
+     case 'SUPREME COMMANDER':{
+      const a=make(unit,'Overlord');
+      assert.deepEqual(muster.legalWarlordCandidates(a).map(s=>s.id),[id(a,unit)]);
+      assert.equal(muster.resolvedWarlord(a)?.id,id(a,unit));
+      assert.throws(()=>muster.selectWarlord(a,id(a,'Overlord')));
+      break;
+     }
+     case 'C’TAN SHARD':
+      for(const detachment of edition.DETACHMENTS_2026.Necrons.map(d=>d.name)){
+       const a={...army,detachments2026:[detachment]};
+       assert.equal(upgrades.availableUpgrades2026(a,roster.expandRoster(a)[0]).length,0);
+      }
+      break;
+     case 'VANGUARD PROTOCOLS':{
+      const a=make(unit,'Canoptek Macrocytes','Canoptek Tomb Crawlers');
+      const geomancer=id(a,unit),body=id(a,'Canoptek Macrocytes'),retinue=id(a,'Canoptek Tomb Crawlers');
+      const joined=roster.setInstanceAttachment(a,geomancer,body);
+      const r=one(rows(joined),'Pre-battle',r=>r.id==='11e-scout-'+body,[/Vanguard Protocols/i,/Scouts 8″/i,/Strategic Reserves/i]);
+      assert.deepEqual(r.units,[body]);
+      const blocked=rows(retinues.setRetinue(joined,retinue,body));
+      assert(!blocked.some(r=>r.id==='11e-scout-'+body));
+      one(blocked,'Pre-battle',r=>r.id==='11e-vanguard-'+geomancer,[/Scouts 8″/i,/lacks Scouts/i,/cannot use either/i]);
+      break;
+     }
+     case 'CANOPTEK RETINUE':case 'CRYPTEK RETINUE':{
+      const a=make(unit,'Necron Warriors','Technomancer'),retinue=id(a,unit),body=id(a,'Necron Warriors');
+      assert.throws(()=>retinues.setRetinue(a,retinue,body));
+      const joined=retinues.setRetinue(roster.setInstanceAttachment(a,id(a,'Technomancer'),body),retinue,body);
+      assert(roster.validateRosterInstances(joined));
+      const r=one(rows(joined),'Pre-battle',r=>r.id==='11e-necron-retinue-'+retinue,[/join this Bodyguard/i,/Starting Strength becomes/i]);
+      assert.deepEqual(r.units,[retinue,body]);
+      break;
+     }
+     case 'DEPLOYMENT':{
+      const three=rows(roster.setInstanceModelCount(army,source,3));
+      one(three,'Pre-battle',extra('starsteles','Pre-battle'),[/wholly within 12″/i,/separate unit/i,/Starting Strength 1/i]);
+      assert.deepEqual(one(three,'Command',r=>r.id==='11e-necron-reanimation',[/Roll its D3 separately/i]).units,
+       [1,2,3].map(i=>source+' · Starstele '+i));
+      break;
+     }
+     case 'TRIARCHAL MENHIRS':
+      for(const p of phases)one(sheet,p,extra('menhirs',p),[/Szarekh is destroyed/i,/remaining Triarchal Menhirs are also destroyed/i]);
+      break;
+     case 'One Shot':{
+      const equipped=rows(roster.setInstanceEquipment(army,source,'Tachyon arrow and Overlord’s blade'));
+      for(const p of ['Movement','Shooting'])one(equipped,p,r=>r.title.endsWith(' · Tachyon Arrow'),[/once per battle/i,/this bearer/i]);
+      const replaced=rows(roster.setInstanceEquipment(army,source,'Voidscythe'));
+      assert(!replaced.some(r=>r.title.endsWith(' · Tachyon Arrow')));
+      break;
+     }
+     case 'Phaeron of the Stars (Aura)':case 'Phaeron of the Blades (Aura)':case 'Relentless March (Aura)':{
+      const a=make(unit,'Immortals','C’tan Shard of the Nightbringer'),mixed=rows(a),body=id(a,'Immortals'),monster=id(a,'C’tan Shard of the Nightbringer');
+      if(name.startsWith('Relentless')){
+       const r=one(mixed,'Movement',extra('march','Movement'),[/selected this battle round/i,/within 6″/i,/\+2″ Move/i]);
+       assert(r.units.includes(body)&&r.units.includes(monster));
+      }else{
+       const blades=name.includes('Blades'),key=blades?'blades':'stars';
+       for(const p of blades?['Charge','Fight']:['Movement','Shooting','Fight']){
+        const r=one(mixed,p,extra(key,p),blades?(p==='Fight'?[/melee Strength/i]:[/re-roll charge rolls/i]):[/re-roll Wound rolls of 1/i,/Snap shooting/i]);
+        assert(r.units.includes(body)&&!r.units.includes(monster));
+       }
+      }
+      break;
+     }
+     default:throw Error('Unreviewed published '+type+' '+name);
+    }
+    fields.set(type,(fields.get(type)??0)+1);
+   }catch(error){throw Error(unit+' / '+type+' / '+name+' — '+error.message);}
+  }
+ }
+ const empty=rows(catalog.newSelection('Necrons')),other=rows(catalog.addSelectionUnit(catalog.newSelection('Orks'),'Boyz'));
+ assert(![...empty,...other].some(r=>r.id==='11e-necron-reanimation'));
+ console.log(review.records.length+' published cards, '+[...fields.values()].reduce((a,b)=>a+b,0)+' core, faction and special ability fields exercised at '+review.revision+', including '+pairs+' same-faction attachment pairs.');
+ console.log(Object.fromEntries(fields));
 }finally{await app.close();}

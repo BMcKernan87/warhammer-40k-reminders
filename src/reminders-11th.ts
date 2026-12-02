@@ -405,7 +405,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
    if(canRevive)instructions.push('Resolve one wound at a time. Heal a wounded model first. Once all surviving models have full wounds, return a destroyed non-Character model with one wound. Set it in coherency with models that began the phase on the battlefield, engaging only enemies already engaged with its unit.');
    if(formations.some(f=>f.members.some(s=>s.attachedTo===f.id)))instructions.push('A surviving attached Leader or Support can restore its lost Bodyguards. A destroyed Character cannot return through this healing.');
    if(formations.some(f=>f.body.unit===CONVERGENCE_OF_DOMINION))instructions.push('After deployment, each Starstele is a separate one-model unit. Roll its D3 separately and heal only that surviving Starstele up to its 7 wounds; discard excess healing. Reanimation cannot return another destroyed Starstele.');
-   result.push({id:'11e-necron-reanimation',title:'Reanimation Protocols · D3 wounds',window:'Command',timing:'end',summary:instructions.join(' '),source:'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf#page=29',origin:'army',units:formations.map(f=>f.id)});
+   result.push({id:'11e-necron-reanimation',title:'Reanimation Protocols · D3 wounds',window:'Command',timing:'end',turn:'own',summary:instructions.join(' '),source:'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf#page=29',origin:'army',units:formations.map(f=>f.id)});
   }
   for(const r of staticRows){
    const rule=DETACHMENT_RULES.find(x=>x.id===r.id||r.id.startsWith(x.id+'-')&&x.enhancements);

@@ -3,6 +3,11 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - src/necron-datasheet-reminders-2026.ts
+      - src/necron-muster-legality.ts
+      - src/necron-retinues.ts
+      - src/reminders-11th.ts
+      - scripts/import-wahapedia-11e.mjs
       - scripts/check-necron-card-effects.mjs
       - .github/workflows/published-necron-abilities.yml
 permissions:

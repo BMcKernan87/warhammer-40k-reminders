@@ -190,12 +190,19 @@ export function naturalScoutReminders(army:ArmySelection):GeneratedReminder[]{
   for(const formation of necronFormationRoots(army)){
     const distance=printedScouts[formation.body.unit];
     if(!distance)continue;
-    const allScout=formation.members.every(s=>printedScouts[s.unit]===distance||
-      (s.unit==='Geomancer'&&s.attachedTo===formation.id&&formation.body.unit==='Canoptek Macrocytes'));
-    if(!allScout)continue;
+    const geomancer=formation.body.unit==='Canoptek Macrocytes'
+      ?formation.members.find(model=>model.unit==='Geomancer'&&model.attachedTo===formation.id):undefined;
+    const withoutScouts=formation.members.filter(model=>printedScouts[model.unit]!==distance&&model!==geomancer);
+    const grant=geomancer?'Vanguard Protocols grants '+geomancer.id+' Scouts 8″ when attached to these Macrocytes during Declare Battle Formations. ':'';
+    if(withoutScouts.length){
+      if(geomancer)out.push({id:'11e-vanguard-'+geomancer.id,title:geomancer.id+' · Vanguard Protocols',window:'Pre-battle',timing:'during',
+        summary:grant+'Every model must have Scouts. '+withoutScouts.map(model=>model.id).join(', ')+' lacks Scouts, so this formation cannot use either Scouts deployment option.',
+        source:necronSource(geomancer.unit),origin:'unit',units:[formation.id]});
+      continue;
+    }
     out.push({id:'11e-scout-'+formation.id,title:formation.id+' · Scouts '+distance+'″',window:'Pre-battle',timing:'during',
-      summary:'Resolve Pre-battle Abilities. From Strategic Reserves, you may set up wholly within your deployment zone. If already wholly within that zone, you may Scout up to '+distance+'″, finishing more than 8″ horizontally from every enemy unit.',
-      source:necronSource(formation.body.unit),origin:'unit',units:[formation.id]});
+      summary:grant+'Resolve Pre-battle Abilities. From Strategic Reserves, you may set up wholly within your deployment zone. If already wholly within that zone, you may Scout up to '+distance+'″, finishing more than 8″ horizontally from every enemy unit.',
+      source:necronSource(geomancer?.unit??formation.body.unit),origin:'unit',units:[formation.id]});
   }
   return out;
 }
@@ -453,8 +460,8 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
   }else if(deepStrike.has(s.unit)&&f?.id===s.id)emit('deep-strike','Deep Strike · formation restriction','Movement','All surviving models must have Deep Strike before this formation can use its special ingress placement.');
   const invulnerable=printedNecronInvulnerableSave(s.unit);
   if(invulnerable)for(const window of attackWindows)emit('invulnerable',invulnerable+'+ invulnerable save',window,(window==='Movement'?'When a permitted enemy attack occurs, including Fire Overwatch, use the normal save sequence. ':'')+'When resolving a save for a model from this datasheet, an unmodified 1 inflicts damage. Otherwise, a result of '+invulnerable+'+ before AP prevents the damage, as does a sufficient modified armour save. Only the models with this save use it.','during',[s.id],'either');
-  if(fnp[s.unit])for(const window of PHASES)emit('fnp','Feel No Pain '+fnp[s.unit]+'+',window,'For each wound this model would lose, roll D6; on '+fnp[s.unit]+'+ it is not lost. Apply only to models with this ability.');
-  if(demise[s.unit])for(const window of PHASES)emit('demise','Deadly Demise '+demise[s.unit],window,'When '+(s.unit==='The Silent King'?'Szarekh (not a Menhir)':'this model')+' is destroyed, after any emergency disembarkation and fight-on-death, roll D6. On 6 each unit within 6″ suffers '+demise[s.unit]+' mortal wounds; roll separately for each unit if random.');
+  if(fnp[s.unit])for(const window of PHASES)emit('fnp','Feel No Pain '+fnp[s.unit]+'+',window,'For each wound this model would lose, roll D6; on '+fnp[s.unit]+'+ it is not lost. Apply only to models with this ability.','during',[s.id],'either');
+  if(demise[s.unit])for(const window of PHASES)emit('demise','Deadly Demise '+demise[s.unit],window,'When '+(s.unit==='The Silent King'?'Szarekh (not a Menhir)':'this model')+' is destroyed, after any emergency disembarkation and fight-on-death, roll D6. On 6 each unit within 6″ suffers '+demise[s.unit]+' mortal wounds. Roll separately for each unit if random.','during',[s.id],'either');
   if(damaged[s.unit]){
    const threshold=damaged[s.unit];
    for(const window of combat)if(s.unit!=='Tesseract Vault'||window==='Shooting')emit('damaged','Damaged profile',window,'While '+(s.unit==='The Silent King'?'Szarekh':'this model')+' has 1–'+threshold+' wounds remaining: '+(s.unit==='Tesseract Vault'?'when selected to shoot in your Shooting phase, select at most one C’tan Powers weapon rather than two.':s.unit==='The Silent King'?'halve Szarekh’s weapon Attacks and subtract 1 from this unit’s Hit rolls.':'subtract 1 from this model’s Hit rolls.'),'during',[s.id],s.unit==='Tesseract Vault'?'own':undefined);
@@ -467,24 +474,31 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    emit('fortification-fallback','Fortification','Movement','When an enemy is engaged only with friendly Fortifications, being battle-shocked does not force Desperate Escape tests on Fall Back. Models moving over enemies must still test.');
    emit('fortification-shooting','Fortification','Shooting','You can target an enemy engaged only with your Fortifications. Subtract 1 from ranged Hit rolls against it unless the attack uses a Pistol or equivalent Close-quarters weapon.');
   }
-  if(s.unit==='Seraptek Heavy Construct')emit('super-heavy','Super-heavy Walker','Movement','Normal, Advance and Fall Back moves may pass through non-Titanic models and terrain sections up to 4″ tall. Optionally gain Mobile for that move; if chosen, roll D6 after moving and become battle-shocked on 1.');
+  if(s.unit==='Seraptek Heavy Construct')emit('super-heavy','Super-heavy Walker','Movement','Normal, Advance and Fall Back moves may pass through non-Titanic models and terrain sections up to 4″ tall. Before moving, you may gain Mobile to cross dense terrain horizontally for this move. If chosen, roll D6 after moving and become battle-shocked on 1.','during',[s.id],'own');
   if(s.unit==='Trazyn the Infinite'&&f?.leading.some(m=>m.id===s.id))emit('ancient-collector','Ancient Collector','Command','End of your Command phase: while the originally attached Trazyn survives, including after the original Bodyguard is destroyed, if this formation is within range of an objective you control, retain that objective until the opponent exceeds your Level of Control at the end of a phase.','end',[...new Set([s.id,...f.members.map(m=>m.id)])]);
-  if(s.unit==='Hexmark Destroyer')for(const window of rangedWindows)emit('lone','Lone Operative',window,'If unattached, enemy models outside 12″ cannot see or target this unit with indirect fire, including when resolving permitted reactions such as Fire Overwatch.');
-  if(s.unit==='Illuminor Szeras'&&roster.some(m=>m.id!==s.id))for(const window of rangedWindows)emit('illuminor','Illuminor',window,'While within 3″ of another friendly Necron unit, Szeras gains Lone Operative (12″ visibility and indirect fire restriction), including against permitted reactions such as Fire Overwatch.');
+  if(s.unit==='Hexmark Destroyer'||s.unit==='Illuminor Szeras'||s.unit==='Nekrosor Ammentar'){
+   const native=s.unit==='Hexmark Destroyer',szeras=s.unit==='Illuminor Szeras';
+   const screens=native?[]:formations.filter(root=>root.id!==f?.id&&(szeras||root.members.some(model=>isDestroyerModel(army,model))));
+   if(native||screens.length){
+    const key=native?'lone':szeras?'illuminor':'disciples',title=native?'Lone Operative':szeras?'Illuminor':'Protective Disciples';
+    const condition=native?'While unattached, ':('While unattached and within 3″ of another friendly '+(szeras?'Necron':'Destroyer Cult')+' unit, ');
+    for(const window of PHASES)emit(key,title,window,condition+'this model has Lone Operative. Apply its 12″ visibility limit whenever a rule requires an enemy model to see it. An enemy model outside 12″ also cannot target it with an indirect fire weapon.'+(window==='Movement'?' Apply this to permitted reactions such as Fire Overwatch.':''),'during',[s.id],'either');
+   }
+  }
   if(s.unit==='Nekrosor Ammentar'){
-   emit('fights-first','Fights First','Fight','If every surviving model in this unit has Fights First, resolve it in the Fights First step when eligible.');
-   if(roster.some(m=>m.id!==s.id&&isDestroyerModel(army,m)))for(const window of rangedWindows)emit('disciples','Protective Disciples',window,'While within 3″ of another friendly Destroyer Cult unit, gain Lone Operative (12″ visibility and indirect fire restriction), including against permitted reactions such as Fire Overwatch.');
+   emit('fights-first','Fights First','Fight','When eligible, if every surviving model in this unit has Fights First, alternate Fights First selections starting with the player whose turn it is. If a Fights First unit becomes eligible during remaining combats, resume Fights First selections.','during',[s.id],'either');
    const hunters=formations.filter(root=>root.members.some(m=>m.unit==='Deathmarks')&&!root.members.some(m=>necronKeywords.MONSTER.has(m.unit)||necronKeywords.TITANIC.has(m.unit))).map(root=>root.id);
    if(hunters.length)emit('nekrosor-hunters','Infectious Murder-madness · Hyperspace Hunters','Movement','When an enemy arrives from reserves in the opponent’s Movement phase, Deathmarks making normal Hyperspace Hunters attacks while within 6″ of the surviving Nekrosor gain Sustained Hits 1 against the closest eligible enemy: each Critical Hit scores one additional hit. Each Deathmarks unit must meet the aura and target conditions separately. Snap shooting, including Fire Overwatch, cannot score Critical Hits and gains no extra hits from this aura.','during',hunters,'opponent','https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf');
   }
   if(s.unit==='C’tan Shard of the Deceiver')emit('grand-illusion','Grand Illusion','Pre-battle','After both armies deploy, select up to three friendly Necron formations to redeploy; they can enter Strategic Reserves regardless of the normal reserve quantity limit.','end',formations.map(m=>m.id));
-  if(s.unit==='C’tan Shard of the Deceiver'||s.unit==='Flayed Ones')for(const window of rangedWindows)emit('stealth','Stealth',window,'When every surviving model in the unit has Stealth, ranged attacks against it grant the Benefit of Cover, unless ignored. This also applies to permitted Movement-phase attacks, including Fire Overwatch.');
+  if(s.unit==='C’tan Shard of the Deceiver'||s.unit==='Flayed Ones')for(const window of rangedWindows)emit('stealth','Stealth',window,'When every surviving model in the unit has Stealth, ranged attacks against it grant the Benefit of Cover, unless ignored. This also applies to permitted Movement-phase attacks, including Fire Overwatch.','during',[s.id],'either');
   if(s.unit==='Flayed Ones')emit('infiltrators','Infiltrators','Pre-battle','During deployment, if all models have this ability, deploy more than 8″ horizontally from the enemy deployment zone and every enemy unit.','start');
   if(s.unit==='Night Scythe'){
    // The current card retains "Reinforcements step" wording. Core 09.02/20.04
    // resolves reserve arrivals as ingress moves in the Move Units step.
    emit('quantum-invader','Quantum Invader','Movement','In the Move Units step of your first, second or third Movement phase, this model may make an ingress move regardless of mission rules.','during',[s.id],'own');
-   emit('hover','Hover','Movement','Before making a Normal, Advance or Fall Back move, you may take to the skies. Hover preserves the full maximum move distance.','during',[s.id],'own');
+   emit('hover','Hover','Movement','Before moving, declare whether to take to the skies for a Normal, Advance or Fall Back move. Declare before rolling an Advance. Hover preserves the full maximum move distance without the usual 2″ reduction.','during',[s.id],'own');
+   emit('hover','Hover','Charge','Before rolling the charge, you may declare that this model takes to the skies. Hover keeps the full rolled charge distance without the usual 2″ reduction. Apply normal charge eligibility and end-position requirements.','during',[s.id],'own');
    if(army.detachments2026?.includes('Starshatter Arsenal'))emit('hover-reposition','Hover · Reactive Reposition','Shooting','If Reactive Reposition grants this model a Normal move after the enemy shoots it, it may take to the skies without reducing that move’s maximum distance by 2″.','during',[s.id],'opponent');
   }
   if(s.unit==='Ophydian Destroyers'&&(s.models??1)>0)emit('tunnelling-ingress','Tunnelling Horrors · ingress','Movement','If Tunnelling Horrors was used at the end of your opponent’s previous turn, this unit must make an ingress move in your Movement phase, including on your first turn.','during',[s.id],'own');
