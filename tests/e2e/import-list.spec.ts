@@ -23,6 +23,32 @@ Necron Warriors (90 Points)
 Necron Warriors (90 Points)
   • 10x Necron Warrior`;
 
+const ORK_LIST = `Da Import Mob (1000 Points)
+
+Orks
+War Horde
+Incursion (1000 Points)
+
+BATTLELINE
+
+Boyz (160 Points)
+  • 2x Nob
+    ◦ 1x Big Choppa
+    ◦ 1x Kustom Choppa
+    ◦ 1x Kombi-rokkit
+  • 18x Boy
+    ◦ 16x Shoota
+    ◦ 1x Big Shoota
+    ◦ 1x Rokkit Launcha
+
+OTHER DATASHEETS
+
+Mek Gunz (150 Points)
+  • 3x Mek Gun
+    ◦ 1x Bubblechukka
+    ◦ 1x Smasha Gun
+    ◦ 1x Traktor Kannon`;
+
 test('imported list shows phase reminders and survives a reload', async ({page}) => {
   await page.goto('./');
   await page.getByLabel('Army list').fill(LIST);
@@ -45,4 +71,33 @@ test('unmatched lines are reported instead of dropped silently', async ({page}) 
   await page.getByLabel('Army list').fill('Necrons\nNecron Warriors\nGlorbo the Unreal');
   await page.getByRole('button', {name: 'Import list'}).click();
   await expect(page.getByRole('status').filter({hasText: 'Not matched: Glorbo the Unreal'})).toBeVisible();
+});
+
+test('an imported Ork list retains legal mob sizes, model wargear and matching phase profiles', async ({page}) => {
+  await page.goto('./');
+  await page.getByLabel('Army list').fill(ORK_LIST);
+  await page.getByRole('button', {name: 'Import list'}).click();
+  const status = page.getByRole('status').filter({hasText: 'Imported 2 units for Orks'});
+  await expect(status).toBeVisible();
+  await expect(status).not.toContainText('Not applied');
+  await expect(page.getByLabel('Models for squad Boyz#1')).toHaveValue('20');
+  await expect(page.getByLabel('Models for squad Mek Gunz#1')).toHaveValue('3');
+  const boyFirearms = page.getByRole('region', {name: 'Squad Boyz#1'}).getByLabel(/Boy \d+ · Firearm for Boyz#1/);
+  await expect(boyFirearms).toHaveCount(18);
+  expect(await boyFirearms.evaluateAll(selects => selects.map(select => (select as HTMLSelectElement).value).filter(value => value === 'Big Shoota'))).toHaveLength(1);
+  expect(await boyFirearms.evaluateAll(selects => selects.map(select => (select as HTMLSelectElement).value).filter(value => value === 'Rokkit Launcha'))).toHaveLength(1);
+  const mekGuns = page.getByRole('region', {name: 'Squad Mek Gunz#1'}).getByLabel(/Main gun for Mek Gunz#1/);
+  expect(await mekGuns.evaluateAll(selects => selects.map(select => (select as HTMLSelectElement).value).sort())).toEqual(['Bubblechukka', 'Smasha Gun', 'Traktor Kannon']);
+
+  await page.reload();
+  await expect(page.getByLabel('Models for squad Boyz#1')).toHaveValue('20');
+  await page.getByRole('button', {name: 'Play reminders'}).click();
+  await page.getByLabel('Show phase').selectOption('Shooting');
+  const panel = page.getByRole('heading', {name: 'Phase reminders', exact: true}).locator('..');
+  const boyProfiles = panel.locator('.check').filter({has: page.getByText('Boyz#1 · Ranged weapon profiles', {exact: true})});
+  await expect(boyProfiles).toContainText('Big Shoota');
+  await expect(boyProfiles).toContainText('Rokkit Launcha');
+  const mekProfiles = panel.locator('.check').filter({has: page.getByText('Mek Gunz#1 · Ranged weapon profiles', {exact: true})});
+  await expect(mekProfiles).toContainText('Bubblechukka');
+  await expect(mekProfiles).toContainText('Traktor Kannon');
 });

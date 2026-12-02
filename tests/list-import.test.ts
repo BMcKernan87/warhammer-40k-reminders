@@ -5,6 +5,7 @@ import {expandRoster} from '../src/roster-instances';
 import {grouped11thReminders} from '../src/reminders-11th';
 import {rosterFindings} from '../src/roster-findings';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {knightWeaponCount} from '../src/knight-loadouts';
 
 const GW_APP = `Dynasty Strike (2000 Points)
 
@@ -66,6 +67,40 @@ Immortals x2
 Canoptek Scarabs
 Glorbo the Unreal`;
 
+const ORK_GW_APP = `Da Import Mob (1000 Points)
+
+Orks
+War Horde
+Incursion (1000 Points)
+
+BATTLELINE
+
+Boyz (160 Points)
+  • 2x Nob
+    ◦ 1x Big Choppa
+    ◦ 1x Kustom Choppa
+    ◦ 1x Kombi-rokkit
+  • 18x Boy
+    ◦ 16x Shoota
+    ◦ 1x Big Shoota
+    ◦ 1x Rokkit Launcha
+
+OTHER DATASHEETS
+
+Mek Gunz (150 Points)
+  • 3x Mek Gun
+    ◦ 1x Bubblechukka
+    ◦ 1x Smasha Gun
+    ◦ 1x Traktor Kannon`;
+
+const ORK_NEW_RECRUIT = `+++++++++++++++++++++++++++++++++++++++++++++++
++ FACTION KEYWORD: Xenos - Orks
++ DETACHMENT: War Horde
++ TOTAL ARMY POINTS: 1000pts
+++++++++++++++++++++++++++++++++++++++++++++++
+
+Unit1: 20x Boyz (160 pts): 16x Shoota, 1x Big Shoota, 1x Rokkit Launcha, 1x Big Choppa, 1x Kustom Choppa, 1x Kombi-rokkit`;
+
 const count = (army: ReturnType<typeof importList>['army'], unit: string) => expandRoster(army).filter(x => x.unit === unit).length;
 
 describe('list import', () => {
@@ -107,6 +142,37 @@ describe('list import', () => {
   it('produces phase reminders for the imported army', () => {
     const groups = grouped11thReminders(importList(GW_APP).army);
     expect(groups.some(g => g.reminders.length > 0)).toBe(true);
+  });
+
+  it('reconstructs Ork model quantities and model-specific wargear from an app export', () => {
+    const {army, unrecognized, skipped} = importList(ORK_GW_APP);
+    const boyz = expandRoster(army).find(x => x.unit === 'Boyz')!;
+    const guns = expandRoster(army).find(x => x.unit === 'Mek Gunz')!;
+    expect(boyz.models).toBe(20);
+    expect(knightWeaponCount(boyz, 'Shoota')).toBe(16);
+    expect(knightWeaponCount(boyz, 'Big Shoota')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Rokkit Launcha')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Big Choppa')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Kombi-rokkit')).toBe(1);
+    expect(guns.models).toBe(3);
+    expect(knightWeaponCount(guns, 'Bubblechukka')).toBe(1);
+    expect(knightWeaponCount(guns, 'Smasha Gun')).toBe(1);
+    expect(knightWeaponCount(guns, 'Traktor Kannon')).toBe(1);
+    expect(unrecognized).toEqual([]);
+    expect(skipped).toEqual([]);
+    expect(validateSelection(army)).toBe(true);
+  });
+
+  it('uses the leading New Recruit model count while retaining aggregate Ork specialist weapons', () => {
+    const {army, skipped} = importList(ORK_NEW_RECRUIT);
+    const boyz = expandRoster(army).find(x => x.unit === 'Boyz')!;
+    expect(boyz.models).toBe(20);
+    expect(knightWeaponCount(boyz, 'Shoota')).toBe(16);
+    expect(knightWeaponCount(boyz, 'Big Shoota')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Rokkit Launcha')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Big Choppa')).toBe(1);
+    expect(knightWeaponCount(boyz, 'Kombi-rokkit')).toBe(1);
+    expect(skipped).toEqual([]);
   });
 
   it('preserves an editable import while identifying an illegal Detachment Point combination', () => {
