@@ -68,7 +68,7 @@ import {expandRoster} from './roster-instances';
 import {legalUnitSizes} from './unit-sizes';
 import {IMPORTED_DATASHEETS_2026} from './datasheets-2026.generated';
 import {NECRON_ENHANCEMENT_POINTS,PANTHEON_BINDINGS} from './necron-enhancement-points';
-export interface UnitProfile2026 {move:string;toughness:number;save:string;wounds:number;leadership:string;objectiveControl:number|'-'}
+export interface UnitProfile2026 {move:string;toughness:number;save:string;invulnerableSave?:number;wounds:number;leadership:string;objectiveControl:number|'-'}
 export interface Datasheet2026 {
  profile?:UnitProfile2026;
  modelProfiles?:Readonly<Record<string,UnitProfile2026>>;

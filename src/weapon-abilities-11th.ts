@@ -8,6 +8,7 @@ const devastatingTargets:Readonly<Record<string,string>>={
   'Devastating Wounds: Monster/vehicle':'against a Monster or Vehicle only, ',
   'Devastating Wounds: Psyker':'against a Psyker, ',
 };
+export const precisionAllocationText='At the start of the Allocation Order step, the attacking player may select one allocation group containing a visible enemy Character. At least one attacking model must see that Character. Use that group until these Precision attacks are resolved or the group is destroyed.';
 export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
   if(Object.hasOwn(devastatingTargets,keyword))return 'Devastating Wounds ('+devastatingTargets[keyword]+'on a critical wound, end this attack without a saving throw. Inflict the weapon’s Damage as mortal wounds on one model after resolving normal damage from the other attacks. Excess mortal wounds from that critical wound are lost)';
   if(keyword==='Lethal Hits: Non-Monster/vehicle')return snap?undefined:'Lethal Hits (against targets with neither Monster nor Vehicle, critical hits can wound automatically)';
@@ -38,7 +39,7 @@ export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
     case 'Extra Attacks': return 'Extra Attacks (select all of the model’s Extra Attacks weapons and one of its other melee weapons if available)';
     case 'Ignores Cover': return 'Ignores Cover (deny the target the Benefit of Cover)';
     case 'Pistol': return closeQuartersText('Pistol',snap);
-    case 'Precision': return 'Precision (when allocating attacks, the active player may select the allocation group containing a visible enemy Character)';
+    case 'Precision': return 'Precision ('+precisionAllocationText+')';
     case 'Torrent': return 'Torrent (hits automatically)';
     case 'Twin-Linked': return 'Twin-Linked (may re-roll the Wound roll)';
     default: return keyword;

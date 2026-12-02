@@ -1,3 +1,4 @@
+import {printedNecronInvulnerableSave} from './necron-save-allocation';
 import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -410,7 +411,6 @@ function lastingNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[],
 // datasheets are reconciled here; absence from these tables is not a coverage claim.
 const ctans=['C’tan Shard of the Deceiver','C’tan Shard of the Nightbringer','C’tan Shard of the Void Dragon','Transcendent C’tan'];
 const deepStrike=new Set([...ctans,'Nekrosor Ammentar','Hexmark Destroyer','Deathmarks','Ophydian Destroyers','Triarch Praetorians','Monolith','Obelisk','Night Scythe']);
-const invulnerable=new Set([...ctans,'Nekrosor Ammentar','Trazyn the Infinite','Chronomancer','Overlord with translocation shroud','Canoptek Wraiths','Overlord','Imotekh the Stormlord','Orikan the Diviner','Illuminor Szeras','Skorpekh Lord','Lokhust Lord','Catacomb Command Barge','The Silent King','Ghost Ark','Tesseract Vault','Annihilation Barge','Triarch Stalker','Canoptek Doomstalker','Doomsday Ark']);
 const fnp:Record<string,number>={...Object.fromEntries(ctans.map(u=>[u,5])),'Canoptek Reanimator':4,'Illuminor Szeras':4};
 const demise:Record<string,string>={...Object.fromEntries(ctans.map(u=>[u,'D6'])),'The Silent King':'D6+3','Monolith':'D6','Obelisk':'D6','Tesseract Vault':'D6+3','Ghost Ark':'D3','Night Scythe':'D3','Doomsday Ark':'D3','Canoptek Doomstalker':'D3','Catacomb Command Barge':'1','Annihilation Barge':'1','Canoptek Spyders':'1','Triarch Stalker':'D3','Doom Scythe':'D3','Seraptek Heavy Construct':'D6+2'};
 const damaged:Record<string,number>={'The Silent King':6,'Monolith':7,'Obelisk':8,'Tesseract Vault':8,'Doomsday Ark':5,'Canoptek Doomstalker':4,'Night Scythe':4,'Doom Scythe':4,'Seraptek Heavy Construct':9};
@@ -439,7 +439,8 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    emit('deep-strike','Deep Strike','Pre-battle','This formation can be declared in reserves under the normal mission limits.','start',[f.id]);
    emit('deep-strike','Deep Strike','Movement','When making a legal ingress move, every model can set up more than 8″ horizontally from all enemies, including inside the enemy deployment zone.', 'during',[f.id]);
   }else if(deepStrike.has(s.unit)&&f?.id===s.id)emit('deep-strike','Deep Strike · formation restriction','Movement','All surviving models must have Deep Strike before this formation can use its special ingress placement.');
-  if(invulnerable.has(s.unit)||s.unit==='Seraptek Heavy Construct')for(const window of attackWindows){const save=s.unit==='Seraptek Heavy Construct'?'5+':'4+';emit('invulnerable',save+' invulnerable save',window,(window==='Movement'?'When an enemy makes a permitted Movement-phase attack, including Fire Overwatch. ':'')+'For attacks allocated to models from this datasheet, choose the '+save+' invulnerable save when preferable to the modified armour save. This is not a blanket save for attached models.');}
+  const invulnerable=printedNecronInvulnerableSave(s.unit);
+  if(invulnerable)for(const window of attackWindows)emit('invulnerable',invulnerable+'+ invulnerable save',window,(window==='Movement'?'When a permitted enemy attack occurs, including Fire Overwatch, use the normal save sequence. ':'')+'When resolving a save for a model from this datasheet, an unmodified 1 inflicts damage. Otherwise, a result of '+invulnerable+'+ before AP prevents the damage, as does a sufficient modified armour save. Only the models with this save use it.','during',[s.id],'either');
   if(fnp[s.unit])for(const window of PHASES)emit('fnp','Feel No Pain '+fnp[s.unit]+'+',window,'For each wound this model would lose, roll D6; on '+fnp[s.unit]+'+ it is not lost. Apply only to models with this ability.');
   if(demise[s.unit])for(const window of PHASES)emit('demise','Deadly Demise '+demise[s.unit],window,'When '+(s.unit==='The Silent King'?'Szarekh (not a Menhir)':'this model')+' is destroyed, after any emergency disembarkation and fight-on-death, roll D6. On 6 each unit within 6″ suffers '+demise[s.unit]+' mortal wounds; roll separately for each unit if random.');
   if(damaged[s.unit]){

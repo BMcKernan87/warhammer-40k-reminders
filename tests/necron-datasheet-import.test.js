@@ -45,6 +45,7 @@ describe('normalized 11e Necron datasheet ingestion',()=>{
   s=>{delete s.datasheets[0].profile;},
   s=>{s.datasheets[0].profile.move='unknown';},
   s=>{s.datasheets[0].profile.save='3';},
+  s=>{s.datasheets[0].profile.invulnerableSave=7;},
   s=>{s.datasheets[0].profile.leadership='automatic';},
   s=>{s.datasheets[0].attachmentRole='support';s.datasheets[0].bodyguards=['Imaginary'];},
   s=>{s.datasheets.find(d=>d.unit==='Doom Scythe').profile.objectiveControl='absent';},

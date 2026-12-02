@@ -8,7 +8,7 @@ export const BASE='https://wahapedia.ru/wh40k11ed/';
 export const TABLES={
  Factions:['id','name'], Source:['id','edition','version','name','type'],
  Datasheets:['id','name','faction_id','source_id','link','is_support','loadout','transport','leader_footer','damaged_w','damaged_description'],
- Datasheets_models:['datasheet_id','line','name','m','t','sv','w','ld','oc'],
+ Datasheets_models:['datasheet_id','line','name','m','t','sv','inv_sv','inv_sv_descr','w','ld','oc'],
  Datasheets_models_cost:['datasheet_id','line','description','cost'],
  Datasheets_abilities:['datasheet_id','line','ability_id','name','description','type'],
  Abilities:['id','name','description','faction_id'],
@@ -67,7 +67,9 @@ function text(value,label){if(typeof value!=='string'||!plain(value))fail(label+
 function sortedRows(rows){return [...rows].sort((a,b)=>Number(a.line)-Number(b.line));}
 function numeric(v,label,min=0){if(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)<min)fail(label);return Number(v);}
 export function modelProfile(model,unit){
- return {move:model.m,toughness:numeric(model.t,unit+' invalid toughness',1),save:model.sv,wounds:numeric(model.w,unit+' invalid wounds',1),leadership:model.ld,objectiveControl:model.oc==='-'?'-':numeric(model.oc,unit+' invalid OC')};
+ if(!/^(-|[2-6])$/.test(model.inv_sv)||model.inv_sv_descr)fail(unit+' invalid or conditional invulnerable save; review the model card');
+ const invulnerable=model.inv_sv==='-'?{}:{invulnerableSave:Number(model.inv_sv)};
+ return {move:model.m,toughness:numeric(model.t,unit+' invalid toughness',1),save:model.sv,...invulnerable,wounds:numeric(model.w,unit+' invalid wounds',1),leadership:model.ld,objectiveControl:model.oc==='-'?'-':numeric(model.oc,unit+' invalid OC')};
 }
 export function rosterMetadata(tables,unit,id,battleOnlyModels=[]){
  const composition=sortedRows(tables.Datasheets_unit_composition.filter(r=>r.datasheet_id===id)).map(row=>{

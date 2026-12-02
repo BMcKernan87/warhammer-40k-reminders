@@ -46,7 +46,8 @@ function composition(d){
  }
 }
 function profile(v,label){
- keys(v,['move','toughness','save','wounds','leadership','objectiveControl'],label);
+ keys(v,['move','toughness','save','invulnerableSave','wounds','leadership','objectiveControl'],label);
+ if(v.invulnerableSave!==undefined&&(!integer(v.invulnerableSave,2)||v.invulnerableSave>6))fail(label+' invalid invulnerable save');
  if(!string(v.move)||!(/^[1-9]\d*"$/.test(v.move)||v.move==='-')||!string(v.save)||!(/^[1-9]\d*\+$/.test(v.save))||
    !string(v.leadership)||!(/^[1-9]\d*\+$/.test(v.leadership))||!integer(v.toughness)||!integer(v.wounds)||(!integer(v.objectiveControl,0)&&v.objectiveControl!=='-'))fail(label+' invalid profile');
 }
