@@ -1,6 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {canUseUnnaturalAggression,necronBattleFormations} from './necron-battle-units';
+import {canUseUnnaturalAggression,handRetaliation,necronBattleFormations} from './necron-battle-units';
 import {hasNecronRangedWeapon,necronKeywords} from './necron-wargear';
 import type {RosterInstance} from './roster-instances';
 import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
@@ -44,7 +44,7 @@ export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterI
  cold('cold-fervour-shooting','Shooting','own',f=>f.members,'Your Shooting phase.');
  cold('cold-fervour','Fight','either',f=>f.members,'Either Fight phase.');
  cold('cold-fervour-movement','Movement','opponent',f=>f.members.some(m=>necronKeywords.TITANIC.has(m.unit))?[]:f.members,'During permitted Fire Overwatch or Hyperspace Hunters attacks. This effect does not grant an attack.');
- cold('cold-fervour-return','Shooting','opponent',f=>f.members.filter(m=>m.unit==='Hexmark Destroyer'),'When Multi-threat Eliminator permits this Hexmark to fire at the attacking enemy.');
+ cold('cold-fervour-return','Shooting','opponent',f=>handRetaliation(army,f)?f.members:f.members.filter(m=>m.unit==='Hexmark Destroyer'),formations.some(f=>handRetaliation(army,f))?'Apply this only to return fire allowed by Nanosaturation or Multi-threat Eliminator. Nanosaturation uses snap shooting against the attacker.':'When Multi-threat Eliminator permits this Hexmark to fire at the attacking enemy.');
 
  for(const window of ['Shooting','Fight'] as const){
   const own=window==='Shooting'?'own':'either';

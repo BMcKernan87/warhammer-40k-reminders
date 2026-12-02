@@ -38,3 +38,9 @@ export function canUseUnnaturalAggression(army:ArmySelection,formation:ArmyForma
  const has=(keyword:string)=>formation.members.some(m=>necronKeywords[keyword]?.has(m.unit));
  return !has('MONSTER')&&!has('VEHICLE')&&canDeclareCharge(has);
 }
+
+// Hand of the Dynasty can be paired with a two-point detachment. Nanosaturation
+// gives the targeted Warriors or Immortals formation snap shots, including its attached models.
+export function handRetaliation(army:ArmySelection,formation:ArmyFormation):boolean{
+ return army.detachments2026?.includes('Hand of the Dynasty')===true&&formation.members.some(m=>m.unit==='Immortals'||m.unit==='Necron Warriors');
+}

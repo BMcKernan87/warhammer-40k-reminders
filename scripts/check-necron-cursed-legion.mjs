@@ -7,7 +7,9 @@ const normalize=text=>text.toLowerCase().replace(/<[^>]+>/g,' ').replace(/&(?:nb
 const review=JSON.parse(await readFile(reviewPath,'utf8'));
 const cover=normalize(await readFile(coverPath,'utf8'));
 const pages=(await readFile(pagesPath,'utf8')).split('\f').map(normalize);
-const pack=pages.find(p=>p.includes('unnatural aggression')&&p.includes('spreading madness')&&p.includes('methodical murder'));
+const compact=s=>s.normalize('NFKD').replace(/[^a-z0-9]/g,'');
+const pack=pages.find(p=>compact(p).includes('unnaturalaggression')&&compact(p).includes('spreadingmadness'));
+if(!pack)console.log('PDF page identification',pages.map((p,i)=>[i+1,p.split(' ').slice(0,5).join(' '),['unnatural','aggression','spreading','methodical','butchery'].filter(w=>compact(p).includes(w))]));
 assert(pack,'missing Cursed Legion Stratagem page');
 console.log('Printed Cursed Legion activations on PDF page '+(pages.indexOf(pack)+1));
 assert.equal(review.edition,11);
@@ -43,7 +45,7 @@ try{
  for(const s of published){
   const name=normalize(s.name),[sourceEffect,sheetEffect]=expectations[name];
   assert.match(normalize(s.description),sourceEffect,name+' source');
-  assert(pack.includes(name),name+' must be printed in the faction pack');
+  assert(compact(pack).includes(compact(name)),name+' must be printed in the faction pack');
   const cards=rows.filter(r=>r.sourceRuleId===s.id);
   assert(cards.length,name+' missing from the sheet');
   for(const row of cards){

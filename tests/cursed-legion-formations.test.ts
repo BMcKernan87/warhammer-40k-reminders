@@ -46,6 +46,9 @@ describe('Cursed Legion weapons and Charge reactions',()=>{
   expect(cold(a,'-movement')).toMatchObject({window:'Movement',turn:'opponent'});
   expect(cold(a,'-movement')!.units).not.toContain(id('Monolith'));
   expect(cold(army('Skorpekh Destroyers','Immortals'),'-return')).toBeUndefined();
+  const both={...a,detachments2026:['Cursed Legion','Hand of the Dynasty']};
+  expect(cold(both,'-return')!.units).toEqual([id('Hexmark Destroyer'),id('Immortals')]);
+  expect(cold(both,'-return')!.summary).toContain('Nanosaturation uses snap shooting against the attacker');
  });
 
  it('identifies a later advance-and-charge use without offering a second expenditure on the printed sheet',()=>{
