@@ -15,8 +15,11 @@ const traits=new Map(NATIVE_AGENT_SHEETS.map(s=>[normal(s.unit),new Set([...(s.k
 const kw=(s:RosterInstance,k:string)=>traits.get(normal(s.unit))?.has(k)===true;
 const hasDet=(army:ArmySelection,d:string)=>army.faction==='Imperial Agents'&&!!army.detachments2026?.includes(d);
 const extremis=(unit:string)=>AGENT_UPGRADES.find(o=>o.detachment===veiled&&o.units.some(u=>normal(u)===normal(unit)));
+export function agentExtremisUpgrade(army:ArmySelection,unit:string){
+ return hasDet(army,veiled)?extremis(unit):undefined;
+}
 export function agentExtremisPoints(army:ArmySelection,unit:string):number{
- return hasDet(army,veiled)?extremis(unit)?.points??0:0;
+ return agentExtremisUpgrade(army,unit)?.points??0;
 }
 export function eligibleAgentUpgrades(army:ArmySelection,unit:string){
  const row=traits.get(normal(unit));
