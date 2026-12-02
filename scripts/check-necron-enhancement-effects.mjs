@@ -51,7 +51,8 @@ const configs={
  'Reletavistic Tether':['Transcendent C’tan','Charge',/within 8.*declare a charge/,/within 8″.*cannot declare a charge/],
 };
 const plain=text=>text.replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim().toLowerCase();
-const key=s=>plain(s).replace(/ \(aura\)| upgrade$/g,'').replace(/[’‘]/g,"'");
+// The September faction pack and October Field Manual use Prelocational; the December CSV omits its initial P.
+const key=s=>plain(s).replace(/ \(aura\)| upgrade$/g,'').replace(/[’‘]/g,"'").replace(/^relocational optimiser$/,'prelocational optimiser');
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [fixtures,catalog,roster,upgrades,points,reminders,legality]=await Promise.all([
