@@ -56,12 +56,40 @@ const traits={
  'Cogbound Alliance':[/6.*\+1 bs.*heavy.*d3 wounds/,'Shooting','Skitarii Rangers',/within 6″.*ranged bs by 1 and gains heavy/],
  'Driven from Their Lairs':[/bondsman ability.*ranged attacks.*ignores cover/,'Movement','Armiger Helverin',/fire overwatch.*ignores cover.*until the start of your next command phase/],
 };
+const enhancementTests={
+ 'acquisitor-at-arms':[/defensive line.*no enemy units.*objective control characteristic/,'Fight','either',/no enemy.*current oc.*printed oc is 10/,'Armiger Helverin'],
+ 'bringer of justice':[/attacks characteristic.*by 2.*add 1 to the hit roll/,'Fight','either',/adds 2.*melee weapons.*adds 1 to its melee hit rolls/],
+ 'blessed plate':[/toughness|\+1 t/,'Movement','either',/t13 \(printed 12 \+ 1\)/],
+ 'magos questoris':[/sacristan pledge.*additional 2|sacristan pledge.*\+2/,'Command','own',/within 3″.*d3\+2/,'Knight Paladin'],
+ "mentor's pride":[/two or more armiger.*re.roll a hit roll of 1/,'Fight','either',/at least two armigers.*re.roll hit rolls of 1/,'Armiger Helverin'],
+ 'gyro-optimised actuators':[/has mobile/,'Charge','either',/mobile keyword.*dense terrain.*heroic intervention/],
+ 'bearer of the iron chalice':[/other imperial knights model.*12.*d3.*3 lost wounds/,'Movement','own',/another visible knight within 12″.*d3 wounds.*3 while honoured/,'Knight Castellan'],
+ 'herald of triumph':[/ends a charge move.*enemy unit within engagement range.*battle.shock test/,'Charge','either',/battle.shock test at −1.*heroic intervention/],
+ "hunter's eye":[/ranged weapons.*ignores cover/,'Shooting','own',/ranged weapons gain ignores cover/],
+ 'bearer of the evanescent ion':[/other imperial knights model.*12.*next movement phase.*stealth/,'Movement','own',/another visible knight within 12″.*stealth.*next movement phase/,'Knight Castellan'],
+ 'knight of the opus machina (aura)':[/adeptus mechanicus.*6.*melee attacks.*ws.*ap/,'Fight','either',/mechanicus units within 6″.*melee ws and ap by 1/,'Skitarii Rangers'],
+ 'ancestral overbleed':[/fire overwatch.*heroic intervention.*-1 cp/,'Charge','opponent',/leap to defend costs 0cp.*into the fray costs 1cp/],
+ 'archeotech autoloaders':[/re.roll rolls to determine the a of a weapon/,'Shooting','own',/equipped weapons with random attacks include.*volcano lance/],
+ 'fables of nightmare':[/two or more armiger.*melee weapons.*precision/,'Fight','either',/two or more armigers.*precision on their melee weapons/,'Armiger Helverin'],
+ 'wyrmslayer divination':[/shooting phase.*expended.*fly.*re.roll the hit roll/,'Shooting','own',/expend.*re.roll its hit rolls against units that can fly/],
+ "purgation's hand":[/defensive line.*re.roll a hit roll of 1.*re.roll a wound roll of 1/,'Fight','either',/defensive line.*melee hit and wound rolls of 1/],
+ 'augury halo':[/ranged attack.*defensive line.*ignores cover/,'Shooting','own',/defensive line.*ranged attacks gain ignores cover/],
+ 'pennant of silvered fury':[/selected to fight.*expended.*sustained hits 2/,'Fight','either',/selected to fight.*expend.*sustained hits 2/],
+ 'tales of heroism':[/two or more armiger.*ignore any or all modifiers/,'Fight','either',/at least two armigers.*ignore any hit or wound modifiers/,'Armiger Helverin'],
+ 'mysterious guardian':[/once per battle.*opponent.s turn.*deep strike.*next movement phase/,'Movement','own',/must arrive by ingress.*first turn.*more than 8″.*next shooting phase/],
+ "bearer of the judicant's helm":[/other imperial knights model.*within 12.*ignores cover/,'Shooting','own',/another visible knight within 12″.*ignores cover/,'Knight Castellan'],
+ 'crushing condemnation':[/enemy units were destroyed.*six d6.*4\+.*mortal wound/,'Fight','either',/destroys at least one enemy unit.*visible enemy within 12″.*six d6.*4\+/],
+ 'martial tuition':[/two or more armiger.*once per turn.*counter.offensive.*0cp/,'Fight','opponent',/at least two armigers.*0cp.*opponent.s fight step.*must fight next/,'Armiger Helverin'],
+ "bearer of the lancer's sigil":[/other imperial knights model.*within 12.*re.roll charge rolls/,'Charge','own',/another visible knight within 12″.*re.roll its charge rolls/,'Knight Castellan'],
+ 'vengeful tread':[/once per turn.*crushing impact.*0cp/,'Charge','own',/once per turn.*crushing impact for 0cp/],
+ 'sanctuary':[/5\+ invulnerable save/,'Movement','either',/5\+ invulnerable save.*reaction fire/],
+};
 const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/[‑–]/g,'-').replace(/\s+/g,' ').replace(/\s+:/g,':').trim().toLowerCase();
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
- const [catalog,roster,sheets,legality,upgrades,edition]=await Promise.all(['catalog','roster-instances','reminders-11th','roster-findings','upgrades-2026','edition-2026'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
- const errors=[],seen=new Set(),primary=new Set(),stages=new Set();
+ const [catalog,roster,sheets,legality,upgrades,edition,pricing]=await Promise.all(['catalog','roster-instances','reminders-11th','roster-findings','upgrades-2026','edition-2026','datasheets-2026'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
+ const errors=[],seen=new Set(),primary=new Set(),stages=new Set(),comparedEnhancements=new Set();
  const detachments=tables.Detachments.filter(d=>d.faction_id==='QI'&&!d.type);
  for(const det of detachments){
   const selected=edition.DETACHMENTS_2026['Imperial Knights'].find(d=>plain(d.name)===plain(det.name));
@@ -90,6 +118,21 @@ try{
     stages.add(p.id+' '+phase);
    }
   }
+  const clean={...a,upgrades2026:{}},start=pricing.rosterCost2026(clean).total;
+  for(const item of tables.Enhancements.filter(p=>p.detachment_id===det.id)){
+   const key=plain(item.name),spec=enhancementTests[key];
+   if(!spec){errors.push('Unclassified enhancement '+item.name);continue}
+   comparedEnhancements.add(key);
+   if(!spec[0].test(plain(item.description)))errors.push(item.name+' printed enhancement: '+plain(item.description));
+   const offers=roster.expandRoster(clean).flatMap(model=>upgrades.availableUpgrades2026(clean,model).filter(o=>plain(o.name)===key).map(o=>({model,name:o.name})));
+   const choice=offers.find(o=>o.model.unit==='Knight Paladin')??offers[0];
+   if(!choice){errors.push('No legal purchase for '+item.name);continue}
+   const bought=upgrades.selectUpgrade2026(clean,choice.model.id,choice.name),undone=upgrades.selectUpgrade2026(bought,choice.model.id,null);
+   const who=spec[4]?spec[4]+'#1':choice.model.id;
+   const applied=r=>r.title.startsWith(choice.model.id+' · '+choice.name)&&r.window===spec[1]&&r.turn===spec[2]&&r.units?.includes(who)&&spec[3].test(plain(r.summary));
+   if(!sheets.generate11thReminders(bought).some(applied)||sheets.generate11thReminders(undone).some(applied))errors.push(item.name+' incorrect purchase or removal on '+who+' '+spec[1]);
+   if(pricing.rosterCost2026(bought).total-start!==Number(item.cost)||pricing.rosterCost2026(undone).total!==start||legality.rosterFindings(bought).some(f=>f.severity==='error'))errors.push(item.name+' illegal purchase or incorrect printed cost '+item.cost);
+  }
   for(const printed of tables.Detachment_abilities.filter(p=>p.detachment_id===det.id)){
    const name=printed.name.replace(/[’‘]/g,"'"),spec=traits[name],description=plain(printed.description);
    primary.add(name);
@@ -100,6 +143,7 @@ try{
  }
  assert.deepEqual([...seen].sort(),Object.keys(tests).sort());
  assert.deepEqual([...primary].sort(),Object.keys(traits).sort());
+ assert.deepEqual([...comparedEnhancements].sort(),Object.keys(enhancementTests).sort());
  assert.deepEqual(errors,[]);
- console.log(detachments.length+' legal Imperial Knight detachment armies matched '+seen.size+' published Stratagems in '+stages.size+' phase/turn windows and '+primary.size+' primary rules. Export '+tables.Last_update[0].last_update+'; Stratagems SHA-256 '+hashes.Stratagems+'; Detachment_abilities SHA-256 '+hashes.Detachment_abilities+'.');
+ console.log(detachments.length+' legal Imperial Knight detachment armies matched '+seen.size+' published Stratagems in '+stages.size+' phase/turn windows and '+primary.size+' primary rules, plus '+comparedEnhancements.size+' legal priced enhancement purchases with phase, effect, recipient and removal. Export '+tables.Last_update[0].last_update+'; Stratagems SHA-256 '+hashes.Stratagems+'; Detachment_abilities SHA-256 '+hashes.Detachment_abilities+'; Enhancements SHA-256 '+hashes.Enhancements+'.');
 }finally{await app.close();}
