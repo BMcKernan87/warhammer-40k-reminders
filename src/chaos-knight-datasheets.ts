@@ -116,7 +116,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
         const melee=equippedWeaponText(squad,stats,'Fight',false);
         const options=[ranged&&'Shoot: '+ranged,melee&&'Fight: '+melee].filter(Boolean);
         if(options.length)add('Animalistic Rage · equipped attacks',when,
-          'Only after this War Dog is destroyed before being selected to attack in this phase. Choose one eligible attack against its destroyer before Deadly Demise. Use normal Hit rolls for shooting. '+options.join(' '));
+          'Only after this War Dog is destroyed before being selected to attack in this phase. Before Deadly Demise choose to shoot or fight. Only the unit that destroyed this War Dog can be targeted, and only if eligible. Shooting uses normal Hit rolls. '+options.join(' '));
       }
     }
     if(dreadblades&&hasKeyword(squad,'TITANIC'))add('Super-heavy Walker',move,walkerText);
