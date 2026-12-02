@@ -6,6 +6,7 @@ import {grouped11thReminders} from '../src/reminders-11th';
 import {rosterFindings} from '../src/roster-findings';
 import {rosterCost2026} from '../src/datasheets-2026';
 import {knightWeaponCount} from '../src/knight-loadouts';
+import {spaceMarineModelLoadouts} from '../src/space-marines-loadouts';
 
 const GW_APP = `Dynasty Strike (2000 Points)
 
@@ -202,6 +203,47 @@ Overlord
     expect(b.army.warlordId).toBe('The Silent King#1');expect(b.skipped).toContain('Warlord Overlord#1');
     const c=importList('Necrons\nOverlord\n • Warlord\nTechnomancer\n • Warlord');
     expect(c.army.warlordId).toBeUndefined();expect(c.skipped.join()).toMatch(/Multiple Warlords/);
+  });
+
+  it('prices equal-sized Headtaker formations by their declared Hunting Wolves at each copy tier',()=>{
+    const mixed='Wolf Guard Headtakers\n  • 3x Wolf Guard Headtaker\n  • 3x Hunting Wolf';
+    const full='Wolf Guard Headtakers\n  • 6x Wolf Guard Headtaker';
+    const {army,skipped}=importList(['Space Wolves',mixed,full,mixed].join('\n'));
+    expect(skipped).toEqual([]);
+    expect(rosterCost2026(army).entries.map(e=>[e.models,e.points])).toEqual([[6,115],[6,170],[6,125]]);
+    expect(expandRoster(army).map(s=>spaceMarineModelLoadouts(s,'Space Wolves').filter(m=>m.model==='Hunting Wolf').length)).toEqual([3,0,3]);
+    expect(validateSelection(army)).toBe(true);
+  });
+
+  it('selects the actual Chapter Ancient and the Sergeant’s paid launcher without changing another bearer',()=>{
+    const {army,skipped}=importList(`Space Marines
+Victrix Honour Guard
+  • 1x Chapter Ancient
+  • 2x Victrix Honour Guard
+Desolation Squad
+  • 1x Desolation Sergeant
+    ◦ 1x Vengor launcher
+  • 4x Desolation Marine
+    ◦ 4x Superkrak rocket launcher`);
+    expect(skipped).toEqual([]);
+    const [guard,marines]=expandRoster(army).map(s=>spaceMarineModelLoadouts(s));
+    expect(guard.filter(m=>m.model==='Chapter Ancient'&&m.items.includes('Banner of Macragge'))).toHaveLength(1);
+    expect(marines.filter(m=>m.model==='Desolation Sergeant'&&m.items.includes('Vengor Launcher'))).toHaveLength(1);
+    expect(marines.filter(m=>m.items.includes('Superkrak Rocket Launcher'))).toHaveLength(4);
+    expect(rosterCost2026(army).entries[1]).toMatchObject({points:145,wargearPoints:5});
+    expect(validateSelection(army)).toBe(true);
+  });
+
+  it('keeps an explicitly assigned Sergeant weapon off the ordinary Intercessors',()=>{
+    const group='Space Marines\nIntercessor Squad\n  • 1x Intercessor Sergeant\n    ◦ 1x Power fist\n  • 4x Intercessor\n    ◦ 4x Bolt rifle';
+    const valid=importList(group);
+    expect(valid.skipped).toEqual([]);
+    const physical=spaceMarineModelLoadouts(expandRoster(valid.army)[0]);
+    expect(physical.find(m=>m.model==='Intercessor Sergeant')?.items).toContain('Power Fist');
+    expect(physical.filter(m=>m.model==='Intercessor').every(m=>!m.items.includes('Power Fist'))).toBe(true);
+    const wrong=importList(group.replace('1x Power fist','1x Bolt rifle').replace('4x Bolt rifle','1x Power fist'));
+    expect(wrong.skipped).toContain('Weapon quantities or bearers for Intercessor Squad#1');
+    expect(validateSelection(wrong.army)).toBe(true);
   });
 
   it('reads a plain pasted list and reports names it cannot match', () => {

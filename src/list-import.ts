@@ -5,6 +5,10 @@ import {equipmentOption} from './equipment';
 import {DATASHEETS_2026} from './datasheets-2026';
 import {selectRosterWarlord} from './roster-warlord';
 import {NECRON_LOADOUTS,slotLimit} from './necron-wargear';
+import {countedDetail,groupListedModels,itemKey,modelKey,normalize,singular,type Detail} from './list-import-models';
+import {isSpaceMarineFaction} from './space-marines-factions';
+import {importMarineGear,marineImportRoles} from './list-import-marines';
+export {normalize} from './list-import-models';
 import {modelLoadoutUnits,type ModelLoadout} from './necron-model-loadouts';
 import {knightLoadoutFor,validKnightGear} from './knight-loadouts';
 import {equippedItems} from './knight-gear-options';
@@ -24,13 +28,7 @@ export interface ImportResult {
   skipped: string[];
 }
 
-export function normalize(text: string): string {
-  return text.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[’‘`´]/g, "'").toLowerCase()
-    .replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-}
 const contains = (haystack: string, needle: string) => needle.length > 0 && (' ' + haystack + ' ').includes(' ' + needle + ' ');
-const singular = (name: string) => name.split(' ').map(word => word.length > 3 ? word
-  .replace(/ies$/, 'y').replace(/(ch|sh|ss|x|z)es$/, '$1').replace(/(?<!s)s$/, '') : word).join(' ');
 
 const FACTION_ALIASES: Partial<Record<Faction, string[]>> = {
   'T’au Empire': ['tau empire', 'tau'],
@@ -91,19 +89,13 @@ function parseLine(raw: string): Parsed {
   return {header: hasPoints || !bulleted, name: line.trim(), copies: Math.min(Math.max(copies, 1), 30), models, extras};
 }
 
-interface Detail { text: string; indent: number }
-const countedDetail = (text: string) => {
-  const hit = text.trim().match(/^(\d+)\s*[x×]\s*(.+)$/i);
-  return hit ? {count: Number(hit[1]), name: hit[2].trim()} : {count: 1, name: text.trim()};
-};
 const bulletIndent = (raw: string) => raw.match(/^(\s*)[•◦▪●·*+\-–>]/)?.[1].length ?? 1000;
-const itemKey=(s:string)=>singular(normalize(s));
-const modelKey=(s:string)=>itemKey(s.replace(/\s+models?$/i,'')).replace(/\b(gun|boy|nob)z\b/g,'$1');
 
-function modelRoles(army: ArmySelection, unit: string): Set<string> {
+function modelRoles(army: ArmySelection, unit: string, models?:number): Set<string> {
   const card = DATASHEETS_2026.find(c => c.faction === army.faction && c.unit === unit);
   return new Set([unit, ...(card?.composition ?? []).map(row => row.model),
-    ...Object.values(card?.compositionBySize ?? {}).flatMap(row => Object.keys(row))].map(modelKey));
+    ...Object.values(card?.compositionBySize ?? {}).flatMap(row => Object.keys(row)),
+    ...(isSpaceMarineFaction(army.faction)?marineImportRoles(unit,army.faction,models):[])].map(modelKey));
 }
 
 function importedModelCount(roles: ReadonlySet<string>, stated: number | undefined, details: readonly Detail[]): number | undefined {
@@ -143,19 +135,10 @@ function importNecronGear(army:ArmySelection,squad:RosterInstance,details:readon
   if(!sheet)return army;
   const primaries=sheet.primary??[],slots=sheet.slots??[];
   if(modelLoadoutUnits.has(squad.unit)){
-    const groups:{size:number;indent:number;items:Detail[]}[]=[],loose:Detail[]=[];
-    let group:(typeof groups)[number]|undefined;
-    for(const detail of details){
-      const {name,count}=countedDetail(detail.text);
-      if(roles.has(modelKey(name))){
-        group={size:count,indent:detail.indent,items:[]};
-        groups.push(group);
-      }else if(group&&detail.indent>group.indent)group.items.push(detail);
-      else{group=undefined;loose.push(detail);}
-    }
+    const {groups,loose}=groupListedModels(details,roles);
     const options=[...primaries,...slots.flatMap(slot=>slot.choices)];
     if(!Object.keys(countsForChoices(options,details)).length)return army;
-    if(!groups.length)groups.push({size:models,indent:0,items:loose});
+    if(!groups.length)groups.push({name:squad.unit,size:models,items:loose});
     else if(Object.keys(countsForChoices(options,loose)).length){
       throw Error('Model assignments for '+squad.unit+' combine grouped and unassigned equipment');
     }
@@ -319,7 +302,7 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
 
   army = autoAttachUnambiguousInstances(army);
   for (const entry of pending) {
-    const roles = modelRoles(army, entry.unit);
+    const roles = modelRoles(army, entry.unit, entry.models);
     const desiredModels = importedModelCount(roles, entry.models, entry.details);
     if (desiredModels !== undefined) for (const sid of entry.ids) {
       try { army = setInstanceModelCount(army, sid, desiredModels); }
@@ -343,6 +326,16 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
         const squad=expandRoster(army).find(s=>s.id===sid)!;
         try{army=importNecronGear(army,squad,entry.details,roles);}
         catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
+      }
+      continue;
+    }
+    if(isSpaceMarineFaction(faction)){
+      for(const sid of entry.ids){
+        const squad=expandRoster(army).find(s=>s.id===sid)!;
+        try{
+          const gear=importMarineGear(army,squad,entry.details,roles);
+          if(Object.keys(gear).length)army={...army,instances:expandRoster(army).map(s=>s.id===sid?{...s,knightGear:gear}:s)};
+        }catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
       }
       continue;
     }
