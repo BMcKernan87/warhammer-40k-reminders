@@ -57,7 +57,7 @@ test('switching factions and importing another list keep the original named army
  const third='Orks\nWar Horde\nWarboss\n  • Warlord';
  await paste.fill(third);
  await importList.click();
- await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('Warboss#1');
+ await expect(page.getByText('Warlord: Warboss#1',{exact:true})).toBeVisible();
  const thirdId=await saved.inputValue();
  expect(thirdId).not.toBe(orkId);
  await paste.fill(third);
@@ -71,7 +71,7 @@ test('switching factions and importing another list keep the original named army
  await saved.selectOption('default');
  await expect(saved.locator('option:checked')).toHaveText('Tournament dynasty · Necrons');
  await expect(faction).toHaveValue('Necrons');
- await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('Overlord#1');
+ await expect(page.getByText('Warlord: Overlord#1',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Play reminders'}).click();
  await page.getByLabel('Show completed reminders').check();
  await expect(page.locator('#check-11e-core-cp')).toBeChecked();
