@@ -122,3 +122,19 @@ test('desktop 2,000-point Arkifane/Cabal army saves Font formation, personal Tou
  await expect(wellspring).toContainText('Legionaries#1');await expect(wellspring).toContainText('Chosen#1');
  await verifyPrint(page,info);
 });
+
+test('a pasted Pactbound Chaos Lord keeps the matching marked bodyguard and its paid pact reminder on the saved sheet',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');await page.getByLabel('Army list').fill(['Chaos Space Marines','Pactbound Zealots','Chaos Lord',
+  '  • Enhancement: Eye of Tzeentch','  • Mark of Chaos: Tzeentch','Legionaries','  • Mark of Tzeentch',
+  'Legionaries','  • Mark of Khorne'].join('\n'));
+ await page.getByRole('button',{name:'Import list',exact:true}).click();await page.reload();
+ await expect(field(page,'Chaos allegiance for squad','Chaos Lord')).toHaveValue('Tzeentch');
+ await expect(field(page,'Chaos allegiance for squad','Legionaries',2)).toHaveValue('Khorne');
+ await expect(field(page,'Attach squad','Chaos Lord')).toHaveValue('Legionaries#1');
+ await expect(field(page,'11th upgrade for squad','Chaos Lord')).toHaveValue('Eye of Tzeentch');
+ await page.getByRole('button',{name:'Play reminders'}).click();await page.getByLabel('Show phase').selectOption('Fight');
+ const card=phaseCard(page,'Eye of Tzeentch');
+ await expect(card).toContainText('8+');await expect(card).toContainText('Legionaries#1');await expect(card).not.toContainText('Legionaries#2');
+ await page.emulateMedia({media:'print'});await verifyPrint(page,info);
+});

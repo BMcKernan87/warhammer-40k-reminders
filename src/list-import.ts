@@ -1,12 +1,12 @@
 import {CATALOG,newSelection,addSelectionUnit,type ArmySelection,type Faction} from './catalog';
 import {DETACHMENTS_2026,type BattleSize2026} from './edition-2026';
-import {importedCharacterPromotion,importedMandatoryAbility,UPGRADE_FIELD} from './list-import-muster';
+import {importCsmMarks,importedCharacterPromotion,importedMandatoryAbility,isImportedMarkField,UPGRADE_FIELD} from './list-import-muster';
 import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {equipmentOption} from './equipment';
 import {DATASHEETS_2026} from './datasheets-2026';
 import {selectRosterWarlord} from './roster-warlord';
 import {NECRON_LOADOUTS,slotLimit} from './necron-wargear';
-import {countedDetail,groupListedModels,itemKey,modelKey,normalize,singular,type Detail} from './list-import-models';
+import {countedDetail,enhancementLabelKey,groupListedModels,itemKey,modelKey,normalize,singular,type Detail} from './list-import-models';
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {importModelEquipment,marineImportRoles} from './list-import-model-equipment';
 export {normalize} from './list-import-models';
@@ -294,7 +294,7 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       continue;
     }
     const detailText=raw.replace(BULLET, '').trim();
-    if (current && (/^warlord$/i.test(detailText) || UPGRADE_FIELD.test(detailText))) {
+    if (current && (/^warlord$/i.test(detailText) || UPGRADE_FIELD.test(detailText) || isImportedMarkField(detailText))) {
       current.details.push({text:detailText,indent:bulletIndent(raw)});
       continue;
     }
@@ -314,6 +314,9 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
     current?.details.push({text: raw.replace(BULLET, '').trim(), indent: bulletIndent(raw)});
   }
 
+  if(faction==='Chaos Space Marines'){
+    for(const entry of pending)army=importCsmMarks(army,entry.ids,entry.details.map(d=>d.text.replace(POINTS,'').trim()),skipped);
+  }
   army = autoAttachUnambiguousInstances(army);
   for (const entry of pending) {
     const roles = modelRoles(army, entry.unit, entry.models);
@@ -370,11 +373,12 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       const named = detail.replace(UPGRADE_FIELD,'');
       const suffix = named.match(/\(([^()]*)\)\s*$/);
       const source = suffix && (DETACHMENTS_2026[faction] ?? []).find(d => normalize(d.name) === normalize(suffix[1]));
-      const n = normalize(source && suffix ? named.slice(0, suffix.index) : named);
+      const label = source && suffix ? named.slice(0, suffix.index) : named;
+      const n = normalize(label),printed = enhancementLabelKey(label);
       if (mandatory && (!source || source.name === mandatory.detachment) && mandatory.names.some(name=>normalize(name)===n)) continue;
       const options = source ? upgrades.filter(u => u.detachment === source.name || u.equivalentDetachments?.includes(source.name)) : upgrades;
       const exact = options.find(u => n === normalize(u.name));
-      const matches = options.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
+      const matches = options.filter(u => contains(n, normalize(u.name)) || printed === enhancementLabelKey(u.baseName ?? u.name));
       const upgrade = exact ?? (matches.length === 1 ? matches[0] : undefined);
       if (!upgrade && matches.length > 1) {
         skipped.push(detail + ' on ' + entry.unit + ' needs a detachment name');

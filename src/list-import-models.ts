@@ -3,6 +3,13 @@ export function normalize(text:string):string {
     .replace(/'/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
 
+// Printed manual cards sometimes omit the article or include their rules tags.
+// Darkflight Pursuit's October card specifically spells the Upgrade tag "Upgarde".
+export function enhancementLabelKey(name:string):string{
+ const stripped=name.replace(/\s*\((?:aura|upgrade|upgarde)\)/gi,'').replace(/^\s*the\s+/i,'');
+ return normalize(stripped).replace(/^relocational optimiser$/,'prelocational optimiser');
+}
+
 export const singular=(name:string)=>name.split(' ').map(word=>word.length>3?word
   .replace(/ies$/,'y').replace(/(ch|sh|ss|x|z)es$/,'$1').replace(/(?<!s)s$/,''):word).join(' ');
 export const itemKey=(s:string)=>singular(normalize(s));
