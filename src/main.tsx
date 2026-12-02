@@ -61,7 +61,7 @@ import {currentFactionUrl} from './sources';
 import {equipmentOption,selectedEquipment,setEquipment} from './equipment';
 import {NECRON_LEADERS,eligibleBodyguards,attachLeader} from './attachments';
 import {NECRON_ENHANCEMENTS,eligibleEnhancementBearers,assignEnhancement} from './enhancements';
-import {PROFILE_KEY,initialStore,updateProfile,createProfile,deleteProfile,type ProfileStore} from './profiles';
+import {PROFILE_KEY,initialStore,updateProfile,createProfile,deleteProfile,openProfileRoster,type ProfileStore} from './profiles';
 import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {RosterPoints} from './RosterPoints';
 import {verifiedUnitSizes2026} from './datasheets-2026';
@@ -133,7 +133,12 @@ function App(){
  const editArmy=(edit:(army:ArmySelection)=>ArmySelection)=>{
    try{setArmy(edit);setError('');}catch(cause){setError(cause instanceof Error?cause.message:'Invalid roster change');}
  };
- const resetEditor=()=>{setSelectedUnit('');setSelectedCount(1);setError('');};
+ const resetEditor=()=>{setSelectedUnit('');setSelectedCount(1);setError('');setMessage('');};
+ const openRoster=(next:ArmySelection)=>{
+   const opened=openProfileRoster(profiles,next,crypto.randomUUID(),saved.retained.length);
+   setProfiles(opened);
+   resetEditor();
+ };
  const knightEditor=['Blood Angels','Dark Angels','Black Templars','Space Wolves','Space Marines','Aeldari','Drukhari','Chaos Space Marines','Tyranids','T’au Empire','Adeptus Mechanicus','Adepta Sororitas','Grey Knights','Death Guard','Thousand Sons','Emperor’s Children','Astra Militarum','Imperial Knights','Chaos Knights','Chaos Daemons','Imperial Agents','Adeptus Custodes','Orks','Leagues of Votann','Genestealer Cults','World Eaters'].includes(army.faction);
  const individualEditor=army.faction==='Necrons'||knightEditor;
  const nativeAvailable=isSpaceMarineFaction(army.faction)?spaceMarineMusterUnits(army):army.faction==='Aeldari'?aeldariMusterUnits(army):army.faction==='Drukhari'?drukhariMusterUnits(army):army.faction==='Chaos Space Marines'?csmMusterUnits(army):army.faction==='Tyranids'?tyranidMusterUnits(army):army.faction==='T’au Empire'?tauMusterUnits(army):army.faction==='Adeptus Mechanicus'?mechanicusMusterUnits(army):army.faction==='Adepta Sororitas'?sororitasMusterUnits(army):army.faction==='Grey Knights'?greyKnightsMusterUnits(army):army.faction==='Death Guard'?deathGuardMusterUnits(army):army.faction==='Thousand Sons'?thousandSonsMusterUnits(army):army.faction==='Emperor’s Children'?emperorsChildrenMusterUnits(army):army.faction==='Astra Militarum'?astraMusterUnits(army):army.faction==='World Eaters'?worldEatersMusterUnits(army):army.faction==='Genestealer Cults'?gscMusterUnits(army):army.faction==='Imperial Agents'?ASSIGNED_AGENT_UNITS:army.faction==='Chaos Daemons'?daemonMusterUnits(army):army.faction==='Chaos Knights'?chaosKnightMusterUnits(army):army.faction==='Imperial Knights'?knightMusterUnits(army):CATALOG[army.faction].units;
@@ -148,7 +153,7 @@ function App(){
    <label>Army <select aria-label="Saved army" value={profile.id} onChange={e=>{const id=e.target.value;setProfiles(s=>({...s,activeId:id}));resetEditor();}}>
      {profiles.profiles.map(p=><option key={p.id} value={p.id}>{p.name} · {p.army.faction}</option>)}
    </select></label>
-   <button className="secondary" disabled={profiles.profiles.length>=100} onClick={()=>{
+   <button className="secondary" disabled={profiles.profiles.length+saved.retained.length>=100} onClick={()=>{
      const name=window.prompt('Name your new army'); if(!name?.trim())return;
      const id=crypto.randomUUID(); setProfiles(s=>createProfile(s,id,name));resetEditor();
    }}>New army</button>
@@ -160,13 +165,13 @@ function App(){
      if(window.confirm('Delete this saved army?')){setProfiles(s=>deleteProfile(s,profile.id));resetEditor();}
    }}>Delete</button>
  </div></section>
- <ImportPanel onImport={(imported,text)=>{const invalid=rosterFindings(imported).some(f=>f.severity==='error');setProfiles(s=>updateProfile(s,profile.id,{army:imported,completed:[]}));setMode('Edit');setMessage(text+(invalid?' Review the roster errors below before battle.':''));setError('');resetEditor();}}/>
+ <ImportPanel onImport={(imported,text)=>{const invalid=rosterFindings(imported).some(f=>f.severity==='error');openRoster(imported);setMode('Edit');setMessage(text+(invalid?' Review the roster errors below before battle.':''));}}/>
  {message&&<p role="status" className="panel">{message}</p>}
  <section className="panel"><div className="actions">
    <button className={mode==='Edit'?'':'secondary'} onClick={()=>setMode('Edit')}>Edit army</button>
    <button className={mode==='Play'?'':'secondary'} onClick={()=>setMode('Play')}>Play reminders</button>
  </div></section>
- {mode==='Edit'&&<section className="panel"><h2>Build your army</h2><div className="unit-form"><label>Faction <select aria-label="Army faction" value={army.faction} onChange={e=>{const faction=e.target.value as CatalogFaction;setArmy(newSelection(faction));setSelectedUnit('');}}>{(Object.keys(CATALOG) as CatalogFaction[]).map(f=><option key={f}>{f}</option>)}</select></label></div><section aria-label="2026 detachment planner"><h3>Detachments</h3><label>Battle size <select aria-label="2026 battle size" value={army.battleSize2026||'Strike Force'} onChange={e=>editArmy(s=>changeBattleSize(s,e.target.value as BattleSize2026))}>{(Object.keys(BATTLE_SIZES_2026) as BattleSize2026[]).map(size=><option key={size} value={size}>{size} ({BATTLE_SIZES_2026[size].points} points)</option>)}</select></label>{DETACHMENTS_2026[army.faction]?<><p>Detachment Points: {detachmentBudget(army.faction,army.detachments2026||[],army.battleSize2026||'Strike Force').spent} / {detachmentBudget(army.faction,army.detachments2026||[],army.battleSize2026||'Strike Force').limit}</p>{DETACHMENTS_2026[army.faction]!.map(det=>{
+ {mode==='Edit'&&<section className="panel"><h2>Build your army</h2><div className="unit-form"><label>Faction <select aria-label="Army faction" value={army.faction} onChange={e=>{try{openRoster(newSelection(e.target.value as CatalogFaction));}catch(cause){setError(cause instanceof Error?cause.message:'Could not open this army');}}}>{(Object.keys(CATALOG) as CatalogFaction[]).map(f=><option key={f}>{f}</option>)}</select></label></div><section aria-label="2026 detachment planner"><h3>Detachments</h3><label>Battle size <select aria-label="2026 battle size" value={army.battleSize2026||'Strike Force'} onChange={e=>editArmy(s=>changeBattleSize(s,e.target.value as BattleSize2026))}>{(Object.keys(BATTLE_SIZES_2026) as BattleSize2026[]).map(size=><option key={size} value={size}>{size} ({BATTLE_SIZES_2026[size].points} points)</option>)}</select></label>{DETACHMENTS_2026[army.faction]?<><p>Detachment Points: {detachmentBudget(army.faction,army.detachments2026||[],army.battleSize2026||'Strike Force').spent} / {detachmentBudget(army.faction,army.detachments2026||[],army.battleSize2026||'Strike Force').limit}</p>{DETACHMENTS_2026[army.faction]!.map(det=>{
    const selected=army.detachments2026??[];
    const checked=selected.includes(det.name);
    const next=checked?selected.filter(name=>name!==det.name):[...selected,det.name];
