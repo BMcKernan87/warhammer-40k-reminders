@@ -66,7 +66,7 @@ import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {RosterPoints} from './RosterPoints';
 import {verifiedUnitSizes2026} from './datasheets-2026';
 import {openSavedArmies,storeSavedArmies} from './saved-armies';
-import {changeBattleSize,changeDetachments} from './roster-battle-size';
+import {changeBattleSize,changeDetachments,detachmentChoiceReason} from './roster-battle-size';
 import {importList} from './list-import';
 import './style.css';
 
@@ -170,7 +170,7 @@ function App(){
    const selected=army.detachments2026??[];
    const checked=selected.includes(det.name);
    const next=checked?selected.filter(name=>name!==det.name):[...selected,det.name];
-   const reason=checked?undefined:detachmentBudget(army.faction,next,army.battleSize2026??'Strike Force').reason;
+   const reason=checked?undefined:detachmentChoiceReason(army,next);
    return <label key={det.name} style={{display:'block'}} title={reason}>
     <input type="checkbox" checked={checked} disabled={!!reason} aria-description={reason} onChange={()=>editArmy(s=>changeDetachments(s,next))}/> {det.name==='Skysword Spearhead'?'Skyshroud Spearhead':det.name} — {det.dp} DP · {[det.disposition,...(det.additionalDispositions??[])].join(', ')}{det.tag?' · '+det.tag:''}
    </label>;

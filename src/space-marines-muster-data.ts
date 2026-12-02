@@ -25,6 +25,10 @@ export function spaceMarineChapters(army:ArmySelection):Set<SpaceMarineChapter>{
   ...(army.detachments2026??[]).flatMap(d=>detachmentChapters[normal(d)]?[detachmentChapters[normal(d)]]:[]),
  ]);
 }
+export function spaceMarineChapterConflict(army:ArmySelection):string|undefined{
+ const chapters=spaceMarineChapters(army);
+ if(chapters.size>1)return 'Choose one Chapter. The current units and detachments require '+[...chapters].join(' and ')+'. Deathwatch Support permits eligible Deathwatch allies.';
+}
 export function spaceMarineChapter(army:ArmySelection):SpaceMarineChapter|undefined{
  const selected=spaceMarineChapters(army);return selected.size===1?[...selected][0]:undefined;
 }

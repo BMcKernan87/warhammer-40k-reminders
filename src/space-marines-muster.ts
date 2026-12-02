@@ -4,7 +4,7 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder} from './generated-reminders';
 import type {RosterFinding} from './roster-findings';
 import {spaceMarineSheet,isNativeSpaceMarine,spaceMarineAgentName} from './space-marines-data';
-import {spaceMarineChapters,spaceMarineChapter,spaceMarineHasDetachment,spaceMarineMusterUnits} from './space-marines-muster-data';
+import {spaceMarineChapterConflict,spaceMarineChapter,spaceMarineHasDetachment,spaceMarineMusterUnits} from './space-marines-muster-data';
 import {spaceMarineKeywords,spaceMarinePhysicalModels} from './space-marines-keywords';
 import {spaceMarineAttachmentRole} from './space-marines-attachments';
 import {spaceMarineDedicatedSatisfied,spaceMarineMinimumPodPassengerPoints} from './space-marines-transports';
@@ -49,8 +49,8 @@ export function spaceMarineMusterFindings(army:ArmySelection):RosterFinding[]{
  const roster=expandRoster(army);if(!isSpaceMarineFaction(army.faction)||!roster.length)return [];
  const findings:RosterFinding[]=[...assignedAgentFindings(army)],cost=rosterCost2026(army),maximum=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points;
  for(const plan of chapterSplitPlans(army))if(!plan.valid)findings.push({code:'space-marines-split-composition',severity:'error',message:plan.issue!});
- const chapters=spaceMarineChapters(army);
- if(chapters.size>1)findings.push({code:'space-marines-chapter-conflict',severity:'error',message:'Space Marine Chapters permits only one Chapter. Current units or chapter detachments require '+[...chapters].join(', ')+'. Deathwatch Support is the specific exception for Deathwatch allies.'});
+ const chapterConflict=spaceMarineChapterConflict(army);
+ if(chapterConflict)findings.push({code:'space-marines-chapter-conflict',severity:'error',message:chapterConflict});
  for(const [unit,count] of Object.entries(army.units)){
   const limit=spaceMarineUnitLimit(army,unit);
   if(!limit)findings.push({code:'space-marines-ineligible',severity:'error',unit,message:unit+' is unavailable for this Chapter, detachment or battle size. A Deathwatch army cannot include Scout Squad, Terminator Squad or Terminator Assault Squad.'});

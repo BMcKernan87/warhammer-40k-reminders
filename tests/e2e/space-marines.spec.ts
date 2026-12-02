@@ -132,3 +132,20 @@ for(const plan of [SM_IRON_HANDS_ARMY,SM_RAVEN_GUARD_ARMY,SM_IMPERIAL_FISTS_ARMY
   await expect(field(page,'11th upgrade for squad','Invader ATVs#1')).toHaveValue('Chogorian Huntmaster');await expect(field(page,'11th upgrade for squad','Land Speeder#1')).toHaveValue('Chogorian Huntmaster');
  }
 });
+
+test('a saved Calgar roster explains incompatible chapter detachments and keeps its legal choice',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');await page.getByLabel('Army faction',{exact:true}).selectOption('Space Marines');
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Marneus Calgar');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ const salamanders=page.getByRole('checkbox',{name:/^Forgefather’s Seekers/});
+ await expect(salamanders).toBeDisabled();
+ await expect(salamanders).toHaveAccessibleDescription(/ULTRAMARINES.*SALAMANDERS/);
+ const blade=page.getByRole('checkbox',{name:/^Blade of Ultramar/});
+ await blade.check();await page.reload();await expect(blade).toBeChecked();
+ await expect(page.getByRole('region',{name:'Roster validation findings'})).not.toContainText('one Chapter');
+ await page.getByRole('button',{name:'Play reminders'}).click();await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText('Space Marine Chapters',{exact:true}).locator('..')).toContainText('ULTRAMARINES');
+ await verifyPrint(page,info);
+});
