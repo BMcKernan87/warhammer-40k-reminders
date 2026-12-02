@@ -69,7 +69,7 @@ export function ReminderSheet({profile, onCompleted}: Props) {
         <p key={item.label}><strong>{item.label}</strong> · {item.description}</p>)}
       <button className="secondary" onClick={() => window.print()}>Print reminders</button>
     </section>
-    <section className="panel"><h2>Phase reminders</h2>
+    <section className="panel" aria-label="Phase reminders"><h2>Phase reminders</h2>
       <div className="unit-form"><label>Show phase <select value={phase} onChange={event => setPhase(event.target.value as typeof phase)}>
         <option value="all">All phases</option>
         {groups.map(group => <option key={group.window}>{group.window}</option>)}
