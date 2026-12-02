@@ -162,7 +162,7 @@ import {agentDetachmentReminders} from './imperial-agent-detachments';
 import {assignedAgentHasRanged,assignedAgentReminders} from './knight-assigned-agents';
 import {imperialKnightDatasheetReminders,knightHasRangedWeapon} from './imperial-knight-datasheets';
 import {ghostArkPassengers,necronFormationRoots} from './necron-retinues';
-import {CONVERGENCE_OF_DOMINION,necronBattleFormations} from './necron-battle-units';
+import {CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleFormations} from './necron-battle-units';
 import {verifiedUnitSizes2026} from './datasheets-2026';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {canoptekHypercryptReminders} from './necron-canoptek-hypercrypt';
@@ -463,27 +463,38 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
 
  result.push(...cursedLegionReminders(_army,roster));
  if(_army.faction==='Necrons'&&_army.detachments2026?.includes('Pantheon of Woe')){
-  const source='https://wahapedia.ru/wh40k11ed/factions/necrons/';
+  const source='https://wahapedia.ru/wh40k11ed/factions/necrons/#Pantheon-of-Woe';
   const monsters=roster.filter(s=>necronKeywords.MONSTER.has(s.unit));
   const formations=necronBattleFormations(_army,roster);
   const others=formations.filter(f=>!f.members.some(s=>necronKeywords.MONSTER.has(s.unit)));
   const emit=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',units?:string[],turn?:GeneratedReminder['turn'])=>result.push({id:'11e-necron-pantheon-'+id,title,window,timing,...(turn?{turn}:{}),summary,source,origin:'detachment',units:units??(id.startsWith('mass-')||id.startsWith('entropy-')?others.map(f=>f.id):formations.map(f=>f.id))});
   if(monsters.length){
    for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const){
-    emit('cosmic-'+window.toLowerCase(),'Cosmic Distortion · Distortion Fields',window,'At phase start, each Monster may suffer 3 mortal wounds to extend its 6″ aura to 9″ for this phase. Enemies within the aura unravel; attacks targeting them improve AP by 1.','start',monsters.map(s=>s.id));
+    emit('cosmic-'+window.toLowerCase(),'Cosmic Distortion · Distortion Fields',window,'At the start of the phase, decide separately for each Monster whether it suffers 3 mortal wounds to extend its own Distortion Field from 6″ to 9″ until phase end. Check whether the enemy unit is within a surviving field when an attack targets it.','start',monsters.map(s=>s.id),'either');
     emit('cascade-'+window.toLowerCase(),'Disharmonisation Cascade · 1CP',window,'Either turn: immediately after a friendly Monster model is destroyed, before Deadly Demise, use this on that model; this phase its Deadly Demise triggers on 3+ rather than 6.','during',monsters.map(s=>s.id));
    }
-   emit('erosion','Molecular Erosion · 1CP','Command','Either Command phase: select a Monster and a visible unravelling enemy. Enemy takes Battle-shock at −1; if failed, suffer D3+1 mortal wounds. Once per battle round.','during',monsters.map(s=>s.id));
-   emit('melding','Phase Melding · 1CP','Movement','Opponent’s turn: when an unravelling enemy selects Fall Back, target an engaged friendly Necron unit. All enemy models take Desperate Escape tests; subtract 1 if battle-shocked.');
-   if(others.length)for(const window of ['Shooting','Fight'] as const)emit('mass-'+window.toLowerCase(),'Mass Transmogrification · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'After a friendly Monster destroys an enemy that was unravelling at phase start, activate Reanimation for a non-Monster Necron unit within 6″ of that Monster. Once per turn.');
+   const fieldSources=monsters.map(m=>m.id).join(', ');
+   const fieldAttacks=(id:string,window:ReminderWindow,turn:GeneratedReminder['turn'],units:string[],trigger:string)=>{
+    if(units.length)emit('field-attacks-'+id,'Attacks against unravelling units',window,trigger+' Improve the attack’s AP by 1 if the enemy target is currently within 6″ of a surviving Distortion Field, or within 9″ of a field extended this phase. Measure from '+fieldSources+' to the target. The attacker can be outside every field. Overlapping fields apply the improvement only once.','during',units,turn);
+   };
+   const guns=formations.filter(f=>f.members.some(hasNecronRangedWeapon));
+   fieldAttacks('shoot','Shooting','own',guns.map(f=>f.id),'When a friendly model makes a ranged attack.');
+   fieldAttacks('fight','Fight','either',formations.map(f=>f.id),'When a friendly model makes a melee attack.');
+   fieldAttacks('move','Movement','opponent',guns.filter(f=>!f.members.some(m=>necronKeywords.TITANIC.has(m.unit))).map(f=>f.id),'During permitted Fire Overwatch or Hyperspace Hunters attacks.');
+   const responders=guns.filter(f=>f.members.some(m=>m.unit==='Hexmark Destroyer')||handRetaliation(_army,f));
+   const hand=responders.some(f=>handRetaliation(_army,f));
+   fieldAttacks('return','Shooting','opponent',responders.map(f=>f.id),hand?'During return fire permitted by Nanosaturation or Multi-threat Eliminator.':'During Multi-threat Eliminator return fire.');
+   emit('erosion','Molecular Erosion · 1CP','Command','Select one Monster, then an enemy unit visible to that Monster and currently unravelling in any friendly Distortion Field. The enemy takes a Battle-shock test at −1 and suffers D3+1 mortal wounds if it fails. Once per battle round.','during',monsters.map(s=>s.id));
+   emit('melding','Phase Melding · 1CP','Movement','When an unravelling enemy is selected to Fall Back, choose a friendly Necron unit within Engagement Range of that same enemy. Every model in the falling-back unit takes a Desperate Escape test. Subtract 1 from each test if that enemy unit is Battle-shocked.');
+   if(others.length)for(const window of ['Shooting','Fight'] as const)emit('mass-'+window.toLowerCase(),'Mass Transmogrification · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Immediately after a friendly Monster destroys an enemy that was unravelling at the start of this phase, activate Reanimation Protocols for one non-Monster Necron unit now within 6″ of the destroying Monster. The enemy can have left its original field before it was destroyed. Once per turn.');
    for(const m of monsters){
     const bound=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',turn?:GeneratedReminder['turn'])=>emit(id+'-'+m.id,m.id+' · '+title,window,summary,timing,[m.id],turn);
-    if(m.unit==='C’tan Shard of the Deceiver')for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)bound('singularity-'+window.toLowerCase(),'Singularity Matrix',window,'Once per turn, when the opponent targets their unit within 12″ of the living bearer with a Stratagem, you may increase that use’s CP cost by 1.');
+    if(m.unit==='C’tan Shard of the Deceiver')for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)bound('singularity-'+window.toLowerCase(),'Singularity Matrix',window,'Once per turn, when the opponent targets their unit within 12″ of the living bearer with a Stratagem, you may increase that use’s CP cost by 1.','during','either');
     if(m.unit==='C’tan Shard of the Nightbringer'){
      bound('goad-advance','Quantum Goad · Advance','Movement','This shard may Advance and still declare a charge later in your turn. Check its other charge restrictions separately.','during','own');
      bound('goad','Quantum Goad','Charge','May charge after Advancing. Check other restrictions before selecting charge targets.','during','own');
     }
-    if(m.unit==='C’tan Shard of the Void Dragon')bound('damper','Animus Damper','Shooting','Once per turn at the start of opponent’s Shooting phase, select a visible enemy Vehicle. It takes a Leadership test; its attacks suffer −1 Hit this phase, and −1 Wound if it fails.','start');
+    if(m.unit==='C’tan Shard of the Void Dragon')bound('damper','Animus Damper','Shooting','Once per turn at the start of opponent’s Shooting phase, select a visible enemy Vehicle. It takes a Leadership test; its attacks suffer −1 Hit this phase, and −1 Wound if it fails.','start','opponent');
     if(m.unit==='Transcendent C’tan'){
      bound('tether','Reletavistic Tether','Movement','When using this binding with Transdimensional Displacement for an ingress or Advance move in your turn, the shard can finish more than 6″ horizontally from all enemies. If it finishes within 8″ of any enemy it cannot declare a charge for the rest of this turn.','during','own');
      bound('tether-charge','Reletavistic Tether · charge restriction','Charge','If this shard used its binding and ended that move within 8″ of any enemy, it cannot declare a charge this turn. If it finished more than 8″ from every enemy, apply its normal charge eligibility, including any restriction from Advancing.','during','own');
@@ -492,9 +503,9 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   }
   for(const window of ['Shooting','Fight'] as const){
    const attackers=others.filter(f=>window==='Fight'||f.members.some(hasNecronRangedWeapon)).map(f=>f.id);
-   if(attackers.length)emit('entropy-'+window.toLowerCase(),'Entrophasic Aura Targeting · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Choose a non-Monster unit not yet selected to shoot or fight. Re-roll Hit rolls of 1 this phase, and Wound rolls of 1 against unravelling targets.','during',attackers);
+   if(attackers.length)emit('entropy-'+window.toLowerCase(),'Entrophasic Aura Targeting · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Choose a non-Monster unit not yet selected to shoot or fight. Re-roll Hit rolls of 1 this phase.'+(monsters.length?' Also re-roll Wound rolls of 1 against targets currently unravelling in a friendly Distortion Field.':''),'during',attackers);
   }
-  if(roster.length)emit('chrono','Chronodistortion · 1CP','Fight','Immediately after enemy targeting, select the targeted Necron unit. This phase, destroyed models that have not fought roll a D6 (+1 if attacker unravelling); on 4+ fight after attacker resolves its attacks, then remove.');
+  if(roster.length)emit('chrono','Chronodistortion · 1CP','Fight','Immediately after enemy targeting, choose the targeted Necron unit. Until phase end, roll a D6 each time one of its models is destroyed before it has fought.'+(monsters.length?' Add 1 if the attacking unit is currently unravelling.':'')+' On 4+, keep the model in play to fight after the attacker has resolved its attacks, then remove it.');
  }
  result.push(...scoutSetupReminders(_army));
  result.push(...necronDatasheetReminders2026(_army));

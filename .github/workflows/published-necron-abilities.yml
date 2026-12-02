@@ -7,6 +7,11 @@ on:
       - src/necron-cursed-legion.ts
       - src/necron-battle-units.ts
       - scripts/check-necron-cursed-legion.mjs
+      - scripts/check-necron-detachment-stratagems.mjs
+      - tests/fixtures/necron-detachment-armies.ts
+      - src/necron-canoptek-hypercrypt.ts
+      - src/necron-persistent-stratagems.ts
+      - src/stratagem-windows.ts
       - src/formation-flight.ts
       - src/necron-muster-legality.ts
       - src/necron-retinues.ts
@@ -46,3 +51,5 @@ jobs:
           pdftotext -raw -f 1 -l 1 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/necron-edition.txt"
           pdftotext -raw -f 1 -l 18 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/cursed-legion.txt"
           node scripts/check-necron-cursed-legion.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-edition.txt" "$RUNNER_TEMP/cursed-legion.txt"
+      - name: Exercise published Stratagem effects on twelve legal detachment armies
+        run: node scripts/check-necron-detachment-stratagems.mjs "$RUNNER_TEMP/necron-review/review.json"
