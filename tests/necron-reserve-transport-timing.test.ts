@@ -36,6 +36,30 @@ describe('Necron compulsory reserves and Night Scythe arrival',()=>{
   expect(aircraft.every(r=>r.units?.join()==='Doom Scythe#1')).toBe(true);
  });
 
+ it('charges a reserved Ghost Ark and its sole legal occupant together, with independent deployment if another passenger exists',()=>{
+  const base=army('Doom Scythe','Doom Scythe','Ghost Ark','Royal Warden','Immortals');
+  const a={...setInstanceAttachment(base,'Royal Warden#1',null),battleSize2026:'Incursion' as const,detachments2026:['Hand of the Dynasty']};
+  const incursion=declaration(a)!;
+  expect(incursion.units).toEqual(['Immortals#1']);
+  expect(incursion.summary).toContain('Ghost Ark#1 (550 points)');
+  expect(incursion.summary).toContain('Royal Warden#1 (550 points)');
+  const other=army('Doom Scythe','Doom Scythe','Ghost Ark','Royal Warden','Necron Warriors','Immortals');
+  const second={...setInstanceAttachment(other,'Royal Warden#1',null),battleSize2026:'Incursion' as const,detachments2026:['Hand of the Dynasty']};
+  expect(declaration(second)!.units).toEqual(['Royal Warden#1','Necron Warriors#1','Immortals#1']);
+  expect(declaration(second)!.summary).toContain('Ghost Ark#1 (550 points)');
+  const strike=generate11thReminders({...a,battleSize2026:'Strike Force'}).find(r=>r.id==='11e-necron-reserve-declaration');
+  expect(strike?.units).toContain('Ghost Ark#1');
+  expect(strike?.units).toContain('Royal Warden#1');
+ });
+
+ it('keeps the declaration when every possible optional formation is excluded',()=>{
+  const a=army('Doom Scythe','Doom Scythe','Ghost Ark','Necron Warriors','Royal Warden');
+  const joined={...setInstanceAttachment(a,'Royal Warden#1','Necron Warriors#1'),battleSize2026:'Incursion' as const,detachments2026:['Hand of the Dynasty']};
+  expect(declaration(joined)).toMatchObject({units:[],window:'Pre-battle',summary:expect.stringContaining('Ghost Ark#1 (635 points)')});
+  expect(declaration(joined)!.summary).toContain('No additional formation');
+  const arrival=generate11thReminders(joined).find(r=>r.id==='11e-necron-reserve-arrival');
+  expect(arrival?.units).toContain('Necron Warriors#1');
+ });
  it('describes Quantum Invader only in its own Movement ingress window and only while its source survives',()=>{
   const a=army('Night Scythe','Night Scythe','Doom Scythe');
   const rows=generate11thReminders(a).filter(r=>r.title.endsWith(' · Quantum Invader'));

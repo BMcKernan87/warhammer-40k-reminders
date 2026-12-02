@@ -91,16 +91,31 @@ describe('occupied Drop Pod reserve accounting',()=>{
   expect(spaceMarineMinimumReservePoints(army)).toBe(610);
  });
 
- it('keeps actual potential Pod passengers in the reserve candidate list and states only a minimum',()=>{
+ it('shows the minimum and withholds optional declarations when two occupied Pods exceed the allowance',()=>{
   const army=impossiblePods(),formations=spaceMarineFormations(army).map(g=>({id:g.root.id,body:g.root,members:g.members}));
   const reminder=formationDeploymentReminders(army,formations,unit=>SM_SHEETS.find(s=>s.unit===unit)!.keywords!).find(r=>r.title==='Declare Strategic Reserves')!;
-  expect(reminder.units).toEqual([id('Hellblaster Squad'),id('Hellblaster Squad',2)]);
+  expect(reminder.units).toEqual([]);
+  expect(reminder.summary).toContain('No additional formation');
   expect(reminder.summary).toContain('At least 550 points of passengers');
   expect(reminder.summary).toContain('minimum starting reserve cost 670 points');
   expect(reminder.summary).toContain('Declare the actual passengers');
   expect(reminder.summary).toContain('380 points remain for their passengers and other reserves');
  });
 
+ it('charges other Pod passengers to an optional tank and charges a reserved passenger only once',()=>{
+  const army=build('Drop Pod','Impulsor',['Scout Squad',5],['Hellblaster Squad',10],'Land Raider Redeemer');
+  const formations=spaceMarineFormations(army).map(g=>({id:g.root.id,body:g.root,members:g.members}));
+  const get=(a:ArmySelection)=>formationDeploymentReminders(a,formations,unit=>SM_SHEETS.find(s=>s.unit===unit)!.keywords!).find(r=>r.title==='Declare Strategic Reserves')!;
+  const tank=rosterCost2026(army).entries.find(e=>e.unit==='Land Raider Redeemer')!.points!;
+  expect(tank+60).toBeLessThanOrEqual(500);
+  expect(tank+60+230).toBeGreaterThan(500);
+  const declaration=get(army);
+  expect(declaration.units).not.toContain(id('Land Raider Redeemer'));
+  expect(declaration.summary).toContain(id('Land Raider Redeemer')+' ('+(tank+60+230)+' points)');
+  expect(declaration.units).toContain(id('Hellblaster Squad'));
+  expect(declaration.units).toContain(id('Scout Squad'));
+  expect(get({...army,battleSize2026:'Strike Force'}).units).toContain(id('Land Raider Redeemer'));
+ });
  it('does not force passengers in ground Dedicated Transports into reserves',()=>{
   const army=build('Rhino','Impulsor',['Scout Squad',5],['Hellblaster Squad',10]);
   expect(spaceMarineDedicatedSatisfied(army)).toBe(true);

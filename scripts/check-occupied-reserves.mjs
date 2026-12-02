@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createServer} from 'vite';
+
+const [reviewPath,corePath,podPath]=process.argv.slice(2);
+const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const review=JSON.parse(await readFile(reviewPath,'utf8'));
+assert.equal(review.edition,11);
+const ark=review.records.find(c=>c.unit==='Ghost Ark');
+assert.match(clean(ark.transport),/10necronwarriormodelsand1necronsinfantrycharactermodel/);
+const pod=clean(await readFile(podPath,'utf8'));
+assert(pod.includes('11thedition')&&pod.includes('thisunitmuststartthebattleinstrategicreserves'));
+assert.match(pod,/12adeptusastartesinfantrymodels.{0,75}gravisjumppackterminatormodels/);
+const pages=(await readFile(corePath,'utf8')).split('\f').map(clean);
+const page=(...fragments)=>{
+ const i=pages.findIndex(p=>fragments.every(s=>p.includes(clean(s))));
+ assert(i>=0,'Core transport/reserve wording changed: '+fragments.join(', '));return i+1;
+};
+const capacity=page('18.01','for the whole unit','embarked within each friendly','without an embarked unit is destroyed');
+const limit=page('20.01','including those embarked','cannot exceed 50','points limit');
+
+const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
+try{
+ const [catalog,roster,sheet,prices]=await Promise.all(['catalog','roster-instances','reminders-11th','datasheets-2026'].map(n=>server.ssrLoadModule('/src/'+n+'.ts')));
+ const build=(faction,units,det)=>roster.individualArmy({...catalog.newSelection(faction),units,battleSize2026:'Incursion',detachments2026:[det]});
+ let necrons=build('Necrons',{'Doom Scythe':2,'Ghost Ark':1,'Royal Warden':1,'Necron Warriors':1},'Hand of the Dynasty');
+ necrons=roster.setInstanceAttachment(necrons,'Royal Warden#1','Necron Warriors#1');
+ const declare=army=>sheet.generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves');
+ const row=declare(necrons);
+ assert.deepEqual(row?.units,[]);
+ assert(row.summary.includes('Ghost Ark#1 (635 points)'));
+ assert(declare({...necrons,battleSize2026:'Strike Force'}).units.includes('Ghost Ark#1'));
+ let marines=build('Space Marines',{'Drop Pod':1,Impulsor:1,'Scout Squad':1,'Hellblaster Squad':1,'Land Raider Redeemer':1},'Phobos Shadow Force');
+ marines=roster.setInstanceModelCount(marines,'Hellblaster Squad#1',10);
+ const marine=declare(marines);
+ const tank=prices.rosterCost2026(marines).entries.find(x=>x.unit==='Land Raider Redeemer').points;
+ assert(marine.units.includes('Hellblaster Squad#1')&&!marine.units.includes('Land Raider Redeemer#1'));
+ assert(marine.summary.includes('Land Raider Redeemer#1 ('+(tank+230+60)+' points)'));
+ console.log('Publisher core pp. '+capacity+' and '+limit+', current 11e Drop Pod and Ghost Ark ('+review.revision+', Datasheets SHA-256 '+review.hashes.Datasheets+'). Five optional reserve and cargo decisions compared on the generated Incursion and Strike Force sheets.');
+}finally{await server.close();}

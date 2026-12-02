@@ -56,3 +56,16 @@ export function minimumTransportAssignmentCost<T,P>(vehicles:readonly T[],passen
  }
  return total;
 }
+
+export interface ReserveTransport {id:string;points:number;compulsory:boolean;passengers:ReadonlySet<string>}
+
+/** Minimum passenger and optional-carrier cost in addition to the selected
+ * formation and compulsory carriers. Matches distinct occupants across the roster. */
+export function additionalReserveCost(carriers:readonly ReserveTransport[],passengerCosts:ReadonlyMap<string,number>,selected:string):number|null{
+ return minimumTransportAssignmentCost(carriers,[...passengerCosts.keys()],(c,id)=>c.passengers.has(id),(c,id)=>{
+  // If the selected passenger boards a ground transport, the transport must
+  // also start in reserves. The selected passenger itself is already paid.
+  if(id===selected)return c.compulsory?0:c.points;
+  return c.compulsory||c.id===selected?passengerCosts.get(id)!:0;
+ });
+}
