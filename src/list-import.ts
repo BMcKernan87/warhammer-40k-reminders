@@ -1,5 +1,6 @@
 import {CATALOG,newSelection,addSelectionUnit,type ArmySelection,type Faction} from './catalog';
 import {DETACHMENTS_2026,type BattleSize2026} from './edition-2026';
+import {importedCharacterPromotion,importedMandatoryAbility,UPGRADE_FIELD} from './list-import-muster';
 import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {equipmentOption} from './equipment';
 import {DATASHEETS_2026} from './datasheets-2026';
@@ -292,8 +293,9 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       pending.push(current);
       continue;
     }
-    if (current && /^(?:warlord$|enhancements?\s*:)/i.test(raw.replace(BULLET, '').trim())) {
-      current.details.push({text:raw.replace(BULLET, '').trim(),indent:bulletIndent(raw)});
+    const detailText=raw.replace(BULLET, '').trim();
+    if (current && (/^warlord$/i.test(detailText) || UPGRADE_FIELD.test(detailText))) {
+      current.details.push({text:detailText,indent:bulletIndent(raw)});
       continue;
     }
     if (parsed.header && index <= factionLine) continue;
@@ -358,12 +360,18 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
     const details=entry.details.map(({text})=>text.replace(POINTS,'').trim()).filter(Boolean);
     const id = entry.ids[0];
     if (!id) continue;
-    const upgrades = eligibleUpgrades2026(army, entry.unit, id);
+    const promoted = importedCharacterPromotion(army, id);
+    const ordinary = eligibleUpgrades2026(army, entry.unit, id);
+    const promotionOnly = promoted ? eligibleUpgrades2026(promoted, entry.unit, id)
+      .filter(option => !ordinary.some(base => base.name === option.name && base.detachment === option.detachment)) : [];
+    const upgrades = [...ordinary, ...promotionOnly];
+    const mandatory = importedMandatoryAbility(army, entry.unit);
     for (const detail of details) {
-      const named = detail.replace(/^enhancements?\s*:\s*/i,'');
+      const named = detail.replace(UPGRADE_FIELD,'');
       const suffix = named.match(/\(([^()]*)\)\s*$/);
       const source = suffix && (DETACHMENTS_2026[faction] ?? []).find(d => normalize(d.name) === normalize(suffix[1]));
       const n = normalize(source && suffix ? named.slice(0, suffix.index) : named);
+      if (mandatory && (!source || source.name === mandatory.detachment) && mandatory.names.some(name=>normalize(name)===n)) continue;
       const options = source ? upgrades.filter(u => u.detachment === source.name) : upgrades;
       const exact = options.find(u => n === normalize(u.name));
       const matches = options.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
@@ -379,10 +387,10 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
           continue;
         }
         if (assigned === upgrade.name) continue;
-        try { army = selectUpgrade2026(army, id, upgrade.name); } catch { skipped.push(upgrade.name + ' on ' + entry.unit); }
+        try { army = selectUpgrade2026(promotionOnly.includes(upgrade) && promoted ? promoted : army, id, upgrade.name); } catch { skipped.push(upgrade.name + ' on ' + entry.unit); }
         continue;
       }
-      if (/^enhancements?\s*:/i.test(detail)) skipped.push(detail + ' on ' + entry.unit);
+      if (UPGRADE_FIELD.test(detail)) skipped.push(detail + ' on ' + entry.unit);
     }
   }
   // Some enhancements grant a new attachment role. Resolve any now-unambiguous
@@ -399,7 +407,15 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
   }
   if(warlords.size===1){
     const id=[...warlords][0];
-    try{army=selectRosterWarlord(army,id);}catch{skipped.push('Warlord '+id);}
+    try {
+      army=selectRosterWarlord(army,id);
+    } catch {
+      // Keep a promotion only when the Warlord declaration also succeeds.
+      const promoted=importedCharacterPromotion(army,id);
+      if(promoted){
+        try { army=selectRosterWarlord(promoted,id); } catch { skipped.push('Warlord '+id); }
+      }else skipped.push('Warlord '+id);
+    }
   }else if(warlords.size>1){
     army=selectRosterWarlord(army,null);
     skipped.push('Multiple Warlords: '+[...warlords].join(', '));
