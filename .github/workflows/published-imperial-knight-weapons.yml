@@ -5,6 +5,8 @@ on:
     paths:
       - src/imperial-knight-weapon-data.generated.ts
       - src/imperial-knight-datasheets.ts
+      - src/imperial-knight-detachments.ts
+      - scripts/check-imperial-knight-detachments.mjs
       - src/knight-card-rules.ts
       - src/knight-loadouts.ts
       - scripts/check-knight-weapon-effects.mjs
@@ -30,3 +32,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Exercise legal loadouts, optional arms and the emergency pilot through the phase sheet
         run: node scripts/check-knight-weapon-effects.mjs --imperial
+      - name: Compare every published Imperial Knight detachment and Stratagem on legal armies
+        run: node scripts/check-imperial-knight-detachments.mjs
