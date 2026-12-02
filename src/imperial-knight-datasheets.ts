@@ -4,9 +4,11 @@ import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {knightWeaponCount} from './imperial-knight-loadouts';
+import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
 import {equippedWeaponText} from './knight-card-rules';
 
+const titanic=new Set(IMPERIAL_KNIGHT_SHEETS.filter(card=>card.keywords?.includes('TITANIC')).map(card=>card.unit));
 export function knightHasRangedWeapon(squad:RosterInstance):boolean{
   return KNIGHT_CARD_STATS[squad.unit]?.weapons.some(w=>w.phase==='Shooting'&&knightWeaponCount(squad,w.name)>0)??false;
 }
@@ -70,11 +72,12 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
   const formations=eligible.filter(s=>!knightJoinedBodyguard(army,s));
   for(const s of eligible){
     const stats=KNIGHT_CARD_STATS[s.unit];
+    const thundercharge=s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')>0&&knightWeaponCount(s,'Bellatus reaper chainsword')>0;
     const body=knightJoinedBodyguard(army,s);
     const root=body??s;
     const formation=[root,...eligible.filter(member=>knightJoinedBodyguard(army,member)?.id===root.id)];
-    const emit=(name:string,window:ReminderWindow,summary:string,timing:Timing='during',targets:string[]=[s.id],source=stats.source)=>{
-      output.push({id:['11e-knight-card',s.id,name,window].join(':'),title:s.id+' · '+name,window,timing,summary,units:targets,source,origin:'unit'});
+    const emit=(name:string,window:ReminderWindow,summary:string,timing:Timing='during',targets:string[]=[s.id],source=stats.source,turn?:GeneratedReminder['turn'])=>{
+      output.push({id:['11e-knight-card',s.id,name,window].join(':'),title:s.id+' · '+name,window,timing,turn,summary,units:targets,source,origin:'unit'});
     };
     const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing)};
     for(const r of personal[s.unit]??[])rule(r);
@@ -87,22 +90,28 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       for(const window of windows)emit('Invulnerable save',window,'When an eligible '+(stats.rangedSave?'ranged ':'')+'attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.'+(window==='Movement'?' Applies to incoming shooting reactions.':''));
     }
     if(stats.demise)for(const window of PHASES)emit('Deadly Demise '+stats.demise,window,'When this model is destroyed, after any emergency disembarkation roll D6. On a 6 every unit within 6″ suffers '+stats.demise+' mortal wounds. Roll random damage separately per unit.');
-    if(stats.damage)for(const window of ['Command','Shooting','Fight'] as const)emit('Damaged',window,'At 1–'+stats.damage.threshold+' wounds remaining, subtract '+stats.damage.oc+' from this model’s OC and subtract 1 from its Hit rolls.');
+    if(stats.damage)for(const window of PHASES)emit('Damaged',window,'At 1–'+stats.damage.threshold+' wounds remaining, subtract '+stats.damage.oc+' from this model’s OC and subtract 1 from its Hit rolls.'+(window==='Movement'?' Fire Overwatch uses unmodified Hit rolls.':''),'during',[s.id],stats.source,'either');
     for(const window of ['Movement','Shooting','Fight'] as const){
       const snap=window==='Movement';
-      if(snap&&stats.demise&&!s.unit.startsWith('Armiger '))continue;
+      if(snap&&titanic.has(s.unit))continue;
       const phase=window==='Fight'?'Fight':'Shooting';
-      const descriptions=equippedWeaponText(s,stats,phase,snap);
-      if(descriptions.length)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,(snap?'When firing Overwatch at the end of the opponent’s Movement phase: ':'')+descriptions,snap?'end':'during');
+      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{thundercharge});
+      if(descriptions.length)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,(snap?'When firing Overwatch at the end of the opponent’s Movement phase: ':'')+descriptions,snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
     }
-    if(s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')&&knightWeaponCount(s,'Bellatus reaper chainsword'))emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');
+    if(thundercharge)emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');
     if((s.unit==='Knight Castellan'||s.unit==='Knight Valiant')&&armigers.length)for(const window of movingAndShooting)emit('Ion Aegis (Aura)',window,'An Armiger within 6″ of this model gains cover against ranged attacks. Eligible models: '+armigers.join(', ')+'.','during',armigers);
     if(s.unit==='Knight Defender'){
       const targets=eligible.filter(t=>t.id!==s.id&&!/^(?:Skitarii|Tech-priest)/.test(t.unit)).map(t=>t.id);
       if(targets.length)for(const window of movingAndShooting)emit('Selfless Protector',window,'If at least one attacking model cannot fully see the Imperial Knights model because of this Defender, that target model gets cover and a 4+ invulnerable save against that ranged attack. Eligible models: '+targets.join(', ')+'.','during',targets);
     }
     if(s.unit==='Canis Rex'){
-      const pilot=KNIGHT_CARD_STATS['Sir Hekhtur'].source;
+      const pilotStats=KNIGHT_CARD_STATS['Sir Hekhtur'],pilot=pilotStats.source;
+      for(const window of ['Movement','Shooting','Fight'] as const){
+        const snap=window==='Movement',phase=window==='Fight'?'Fight':'Shooting';
+        const profiles=equippedWeaponText(s,pilotStats,phase,snap,()=>1);
+        const timing=snap?'After a legal Fire Overwatch selection at the end of enemy Movement, use snap shooting. ':'';
+        emit('Sir Hekhtur · '+(phase==='Fight'?'melee':'ranged')+' weapon profiles',window,'Only while Sir Hekhtur is alive on foot after Canis Rex was destroyed. '+timing+profiles,snap?'end':'during',[s.id],pilot,snap?'opponent':phase==='Fight'?'either':'own');
+      }
       for(const window of PHASES)emit('Sir Hekhtur · emergency disembarkation',window,'If Canis Rex is destroyed, the pilot must make an Emergency Disembarkation. The unit counts as destroyed only when Sir Hekhtur is also destroyed. While the pilot is on foot, only your Core Stratagems may target him.','during',[s.id],pilot);
       for(const window of movingAndShooting)emit('Sir Hekhtur · Lone Operative',window,'If the pilot has disembarked and is alive, enemy models outside 12″ cannot see him or target him with indirect shooting. His pistol can be used for close-quarters shooting.','during',[s.id],pilot);
     }

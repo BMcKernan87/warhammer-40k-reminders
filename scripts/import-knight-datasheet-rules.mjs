@@ -53,7 +53,7 @@ for(const sheet of sheets.filter(s=>s.faction_id===(gsc?'GC':orks?'ORK':custodes
   const weaponName=w=>w.name.split(/\s+[–—-]\s+/)[0];
   const weapons=weaponRows.map(w=>({
     name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',abilities:w.description?w.description.split(/,\s*/):[],
-    ...(chaos?{statline:printedWeaponStatline(w,sheet.name)}:{}),
+    ...((chaos||faction==='Imperial Knights')?{statline:printedWeaponStatline(w,sheet.name)}:{}),
     ...(weaponRows.some(other=>other!==w&&other.type===w.type&&((w.line&&other.line===w.line)||(other.name!==w.name&&weaponName(w)===weaponName(other))))?{mode:true}:{})
   }));
   if(out[sheet.name])throw Error('Duplicate Knight datasheet: '+sheet.name);
