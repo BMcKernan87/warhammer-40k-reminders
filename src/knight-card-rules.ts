@@ -22,8 +22,8 @@ function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean,re
   });
 }
 
-interface RangedBonuses {rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
-export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:RangedBonuses={}):string {
+interface WeaponBonuses {improvesMeleeSkill?:boolean;rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
+export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:WeaponBonuses={}):string {
   const descriptions:string[]=[];
   for(const profile of stats.weapons){
     if(profile.phase!==phase)continue;
@@ -37,6 +37,8 @@ export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:
     }
     if(profile.statline){
       let line=profile.statline;
+      if(phase==='Fight'&&bonuses.improvesMeleeSkill)line=line.replace(/\bWS (\d)\+/,(_,value:string)=>
+        'WS '+Math.max(2,Number(value)-1)+'+ (Knight Diabolus, printed '+value+'+)');
       const bonus=bonuses.rangeBonus;
       if(phase==='Shooting'&&bonus)line=line.replace(/^(\d+)″/,(_,base:string)=>{
         const range=Number(base)+bonus.inches;

@@ -102,7 +102,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     if(stats.damage)for(const when of everyPhase)add('Damaged',when,'At 1–'+stats.damage.threshold+' wounds remaining, subtract '+stats.damage.oc+' from this model’s Objective Control and 1 from its Hit rolls.');
     const chosen=army.upgrades2026?.[id]??army.upgrades2026?.[unit];
     const upgrade=!dreadblades&&chosen&&eligibleChaosKnightUpgrades(army,unit,id).some(u=>u.name===chosen)?chosen:undefined;
-    const bonuses={rangeBonus:upgrade==='Soul-Spoor Auspicator'?{name:upgrade,inches:6}:undefined,ignoresCover:upgrade==='Snarling Rivalry',
+    const bonuses={improvesMeleeSkill:upgrade==='Knight Diabolus',rangeBonus:upgrade==='Soul-Spoor Auspicator'?{name:upgrade,inches:6}:undefined,ignoresCover:upgrade==='Snarling Rivalry',
       assault:upgrade==='Loping Predator'||upgrade==='Bestial Aspect'||upgrade==='Blade of Celerity'};
     for(const when of [shoot,fight,snap]){
       if(when===snap&&hasKeyword(squad,'TITANIC'))continue;
@@ -113,7 +113,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     if(!dreadblades&&hasKeyword(squad,'WAR DOG')&&army.detachments2026?.includes('Houndpack Lance')){
       for(const when of [incoming,fight]){
         const ranged=equippedWeaponText(squad,stats,'Shooting',false,knightWeaponCount,{...bonuses,reaction:true});
-        const melee=equippedWeaponText(squad,stats,'Fight',false);
+        const melee=equippedWeaponText(squad,stats,'Fight',false,knightWeaponCount,bonuses);
         const options=[ranged&&'Shoot: '+ranged,melee&&'Fight: '+melee].filter(Boolean);
         if(options.length)add('Animalistic Rage · equipped attacks',when,
           'Only after this War Dog is destroyed before being selected to attack in this phase. Before Deadly Demise choose to shoot or fight. Only the unit that destroyed this War Dog can be targeted, and only if eligible. Shooting uses normal Hit rolls. '+options.join(' '));
