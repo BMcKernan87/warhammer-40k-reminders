@@ -11,7 +11,7 @@ import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
-import {hasNecronRangedWeapon,hasNumericNecronMove,necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
+import {hasNecronRangedWeapon,hasNumericNecronMove,hasRepairableNecronModel,necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
 
 // Stable IDs keep previously saved references to the first squad working.
 const existingIds:Record<string,string>={
@@ -113,12 +113,14 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   if(rule.id==='hard-wired')text='Against the closest eligible enemy, re-roll Hit rolls of 1; if that enemy is within range of an opponent-controlled objective, re-roll any Hit roll instead. Both conditions are required for full re-rolls (FAQ).';
   if(rule.id==='doom-scythe')return 'When this model targets an enemy unit with its heavy death ray, the opponent chooses. If it stands firm, successful unmodified ranged Hit rolls of 5+ against that unit score Critical Hits for the rest of the phase. If it ducks for cover, its models subtract 1 from all attack Hit rolls until the start of your next Shooting phase.';
   if(rule.id==='trazyn')return 'At the start of your Command phase, while Trazyn is on the battlefield, you may destroy one eligible friendly host on the battlefield. Ignore its destruction triggers. Place Trazyn in its position at full wounds. If the host was leading an attached unit, Trazyn now leads that unit.';
+  if(rule.id==='tech-heal')return 'At the end of your Movement phase, choose one surviving friendly Necron model within 6″ of this Technomancer. Restore up to D3 lost wounds to that model. Measure to the chosen model, including an attached Character or retinue model. Each model can be selected only once per turn across all Technomancers. This repair cannot return destroyed models.'+(roster.some(s=>s.unit==='The Silent King')?' For The Silent King, choose Szarekh or one surviving Triarchal Menhir individually.':'');
   if(rule.id==='ghost-repair')return 'Once per turn for this Ark, immediately after an enemy unit finishes its attacks, choose one friendly Warriors formation within 3″ that lost wounds to those attacks. Activate its Reanimation Protocols. Each Warriors formation can benefit from Repair Barge only once per turn across all Arks.';
   if(rule.id==='hex-hits')return 'Whenever this Hexmark uses Fire Overwatch, its snap shots hit on unmodified 2+; hits are not critical hits and Hit rolls cannot be re-rolled.';
   if(rule.id==='hex-overwatch')return 'Once per turn across your army, one unit with Inescapable Death may use Fire Overwatch for 0 CP, even if you already used it on a different unit this phase.';
   if(rule.id==='hex-return')return 'Once per turn across your army: after an enemy finishes ranged attacks that targeted a friendly Necron unit within 3″ of this Hexmark model, one eligible Hexmark within 3″ of that friendly target may shoot the attacker only, if it is an eligible target. This is normal reactive shooting with the enmitic disintegrator pistols, not snap shooting; apply Ignores Cover. Do not use Inescapable Death’s 2+ snap-shot rule or other phase-locked rules.';
   if(rule.id==='doomsday-still')return 'Your Movement phase: if this model remains stationary, its doomsday cannon gains Devastating Wounds until turn end.';
   if(rule.id==='timesplinter-mantle')text='This formation has Stealth (Benefit of Cover against ranged attacks if every model has Stealth); incoming melee attacks suffer −1 to Hit.';
+  if(rule.id==='cover')return 'During ranged attack allocation, a friendly or enemy model that this Starstele prevents from being fully visible to every model in the attacking unit has the Benefit of Cover against that attack, unless the weapon ignores cover.';
   if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1. The aura starts at 3″; both effects apply when their respective conditions occur.';
   if(rule.id==='atomic')text='Increase the range of Mechanical Augmentation by 3″ for the rest of the battle, up to 12″.';
   if(rule.id==='orb')text+=' Across your army, you can resurrect at most one unit each turn. A given unit can benefit from an Orb only once that turn.';
@@ -139,6 +141,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
 type Formation=ReturnType<typeof necronFormationRoots>[number];
 // These cards say "this unit" or "a model in this unit". The distinction matters
 // when a support or retinue joins. An ability explicitly naming its model stays personal.
+const nearbyArmyEffects=new Set(['reanimation-beam','macro-projector','gloom','nullstone']);
 const unitEffects=new Set([
   'chronometron','timesplinter-mantle','warden','will','shroud','crawlers','legion',
   'wraith-form','implacable-eradication','guardian','whirling','plasmacyte','hard-wired',
@@ -156,7 +159,10 @@ function isDestroyerModel(army:ArmySelection,s:RosterInstance):boolean{
 // Roster eligibility is known; range, remaining models and other battlefield conditions remain in the text.
 function datasheetTargets(ruleId:string,bearer:RosterInstance,formations:Formation[],army:ArmySelection):string[]|undefined{
   const withMember=(test:(s:RosterInstance)=>boolean)=>formations.filter(f=>f.members.some(test)).map(f=>f.id);
+  if(nearbyArmyEffects.has(ruleId))return formations.map(f=>f.id);
   switch(ruleId){
+    case 'tech-heal':
+      return formations.flatMap(f=>f.members.filter(model=>hasRepairableNecronModel(model.unit)).map(model=>model.id));
     case 'invasion':
       return necronTransportFormations(army,formations.flatMap(f=>f.members)).filter(f=>f.members.some(s=>necronKeywords.INFANTRY.has(s.unit))).map(f=>f.id);
     case 'monolith': case 'nodes':
@@ -253,13 +259,15 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
         let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster);
         if(!summary)continue;
+        if(rule.id==='chronometron'&&formation?.members.some(m=>m.unit==='Overlord with translocation shroud'))
+          summary+=' Translocation Shroud allows every model in this formation to cross models and terrain horizontally during that Normal move. Keep the 5″ limit and finish clear of other models and their bases.';
         const snapAttack=window==='Movement'&&snapAttackAbilities.has(rule.id);
         const movementDefence=window==='Movement'&&movementDefences.has(rule.id);
         if(snapAttack&&rule.id==='crawlers')summary='Against an enemy within 12″, models in this unit can ignore Wound roll modifiers. Snap shots already use unmodified Hit rolls irrespective of Ballistic Skill.';
         if(snapAttack&&rule.id==='hatred')summary='Against an enemy below half-strength, this Lord can re-roll its Wound rolls. Snap shooting prevents Hit re-rolls.';
         if(snapAttack&&rule.id==='doom-scythe')summary='When the heavy death ray targets an enemy, the opponent must choose. Standing firm cannot turn snap shots into Critical Hits. Ducking for cover gives the enemy’s attacks −1 to Hit until the start of your next Shooting phase.';
         if(movementDefence&&rule.id==='harassment')summary='While a non-Monster, non-Vehicle enemy unit is within 3″ of this surviving Macrocytes unit, subtract 1 from that enemy’s attack Hit rolls, including normal reactive shooting. Snap shooting, including Fire Overwatch, ignores this Hit modifier.';
-        if(movementDefence)summary=(rule.id==='harassment'?'When an enemy makes a permitted normal reaction attack during Movement. ':rule.id==='szeras'?'When a Battleline formation makes or receives out-of-phase attacks, including Fire Overwatch. ':'When an enemy attacks in the Movement phase, including Fire Overwatch at the end of your Movement phase. ')+summary;
+        if(movementDefence)summary=(rule.id==='cover'?'When either player allocates a permitted ranged attack during Movement, including Fire Overwatch. ':rule.id==='harassment'?'When an enemy makes a permitted normal reaction attack during Movement. ':rule.id==='szeras'?'When a Battleline formation makes or receives out-of-phase attacks, including Fire Overwatch. ':'When an enemy attacks in the Movement phase, including Fire Overwatch at the end of your Movement phase. ')+summary;
         if(rule.scope==='leading')summary+=' The original Leader or Support source must survive; its while-leading ability continues after the original Bodyguard is destroyed. If an attack destroys that source, retain the effect until the attacking unit finishes its attacks.';
         if(retainedBody)summary+=' The surviving joined retinue is still part of the original '+squad.unit+' Bodyguard unit. This unit ability ends when its last Bodyguard model is destroyed; if an attack destroys that model, retain the effect until the attacking unit finishes its attacks.';
         const overwatch=window==='Movement'&&(weapon||snapAttack||['sentinel','hex-hits','hex-overwatch','tachyon'].includes(rule.id));
@@ -268,7 +276,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         // previous purchase-wide completion onto its individual source rows.
         const id=squad.unit===CONVERGENCE_OF_DOMINION||ids.has(base)?base+'-'+squad.id+'-'+window:base;
         ids.add(id);
-        const candidates=targets?' Eligible '+(rule.id==='trazyn'?'models':'formations')+': '+targets.join(', ')+'.':
+        const candidates=nearbyArmyEffects.has(rule.id)?'':targets?' Eligible '+(rule.id==='trazyn'||rule.id==='tech-heal'?'models':'formations')+': '+targets.join(', ')+'.':
           joined?' While joined: '+joined.members.map(m=>m.id).join(', ')+'.':'';
         const chargeReaction=rule.id==='skorpekh-lord'||rule.id==='charge-reroll';
         const ownMove=rule.id==='wraith-form'||rule.id==='praetorian-fallback';
@@ -276,7 +284,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
           turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove?'own':rule.turn,
-          previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'?{window,units:[squad.id]}:undefined,units:affected};
+          previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
         if(chargeReaction)output.push({...reminder,id:id+'-heroic-intervention',turn:'opponent',timing:'end',
           summary:'When this unit uses Heroic Intervention at the end of the enemy Charge phase. '+(rule.id==='charge-reroll'?'You may re-roll its Charge roll.':summary)+candidates});
