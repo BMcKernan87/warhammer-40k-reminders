@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
+import {checkNecronDatasheetEffects} from './check-necron-datasheet-effects.mjs';
 
 const review=JSON.parse(await readFile(process.argv[2],'utf8'));
 assert.equal(review.edition,11);
@@ -189,4 +190,5 @@ try{
  assert(![...empty,...other].some(r=>r.id==='11e-necron-reanimation'));
  console.log(review.records.length+' published cards, '+[...fields.values()].reduce((a,b)=>a+b,0)+' core, faction and special ability fields exercised at '+review.revision+', including '+pairs+' same-faction attachment pairs.');
  console.log(Object.fromEntries(fields));
+ checkNecronDatasheetEffects(review,{catalog,roster,sheets,retinues});
 }finally{await app.close();}
