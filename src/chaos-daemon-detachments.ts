@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -231,7 +232,9 @@ export function daemonArmyReminders(army:ArmySelection,roster:readonly RosterIns
    for(const w of ['Shooting','Charge'] as const)act('cowl','Murderer’s Cowl',w,'own','during','This Khorne unit may shoot and charge even after Advancing this turn.',of('khorne').filter(s=>w==='Charge'||hasWeapon(s,'ranged')));
    for(const w of attack)act('puppetry','Penumbral Puppetry',w,'either','during','This Tzeentch unit has Stealth. Melee attacks targeting it subtract 1 from their hit rolls.',of('tzeentch'));
    for(const w of attack)act('gloam-rot','Gloam Rot',w,'either','during','When an incoming attack’s Strength exceeds this Nurgle unit’s Toughness, subtract 1 from the wound roll.',of('nurgle'));
-   for(const w of ['Movement','Charge'] as const)act('caress','Shadow’s Caress',w,'own','during','Enemy models cannot select this Slaanesh unit as a snap shooting target.',of('slaanesh'));
+   const hidden=relevant.filter(f=>f.some(s=>forGod(s,'slaanesh')));
+   act('caress','Shadow’s Caress','Movement','own','end',snapTargetProtection.overwatch,hidden.flat());
+   act('caress','Shadow’s Caress','Shooting','own','during',snapTargetProtection.returnFire,hidden.filter(f=>f.some(s=>hasWeapon(s,'ranged'))).flat());
   }
   for(const strat of DAEMON_STRATAGEMS.filter(s=>s.detachment===det.name)){
    const cue=strats[normal(strat.name)];

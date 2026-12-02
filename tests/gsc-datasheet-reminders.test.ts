@@ -90,7 +90,8 @@ it('distinguishes Sanctus rifle and blade, normal reactive shooting, and shared 
  expect(named(rows,'Psychic Spoor · prey').filter(r=>r.turn==='opponent')).toMatchObject([{units:[rifle.id],summary:expect.stringContaining('re-roll Wound rolls')}]);
  expect(named(rows,'Heroic Fusillade').filter(r=>r.window==='Movement')).toHaveLength(1);
  expect(named(rows,'Hypersensory Abilities')[0].summary).toMatch(/8″.*as in its Shooting phase.*D6″.*cannot embark/);
- expect(named(rows,'Cloaked Assassin')).toHaveLength(2);
+ expect(named(rows,'Cloaked Assassin').filter(r=>r.window==='Movement').flatMap(r=>r.units)).toEqual([knife.id,rifle.id]);
+ expect(named(rows,'Cloaked Assassin').filter(r=>r.window==='Shooting')).toMatchObject([{turn:'own',units:[rifle.id],summary:expect.stringContaining('Nanosaturation')}]);
 });
 it('keeps Cult Ambush restoration and available gun scores separate from redeploy and ingress',()=>{
  const rows=sheet(army(model('Nexos',{attachedTo:'Neophyte Hybrids#1'}),model(neos),model('Primus',{attachedTo:'Neophyte Hybrids#1'}),model('Atalan Jackals')));

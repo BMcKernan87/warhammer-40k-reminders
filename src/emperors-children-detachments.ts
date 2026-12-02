@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -205,7 +206,10 @@ export function emperorsChildrenDetachmentReminders(army:ArmySelection,roster:re
    }break;
    case '000010952003':attack('The upgraded Terminator unit’s attacks have Sustained Hits 1.');break;
    case '000010002003':cue('Fight','either','start','Once per battle activate Fights First for every model in the bearer’s formation through phase end.',unit);break;
-   case '000010960003':cue('Movement','own','end','Enemy units cannot target this formation with snap shooting attacks.',unit);break;
+   case '000010960003':
+    cue('Movement','own','end','This formation is protected against snap shooting. '+snapTargetProtection.overwatch,unit);
+    if(form.ranged)cue('Shooting','own','during',snapTargetProtection.returnFire,unit);
+    break;
    case '000010956003':if(form.ranged)cue('Shooting','own','during','Improve the AP of all ranged attacks by the bearer’s formation by 1.',unit);break;
    case '000009998003':cue('Fight','either','during','When a melee attack against this formation has Strength greater than its Toughness, subtract 1 from the Wound roll.',unit);break;
    case '000010654003':cue('Movement','own','during','Add 1″ to the bearer’s Move. The Lord Exultant can also lead Flawless Blades.');break;

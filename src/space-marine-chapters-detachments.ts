@@ -1,3 +1,4 @@
+import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -275,7 +276,9 @@ export function chapterUpgradeReminders(army:ArmySelection,roster:readonly Roste
     row('action-move','Movement','own','during','When this Infantry bearer’s formation is selected to Advance or Fall Back, that particular move does not prevent it from starting an action.');
     row('action','Shooting','own','during','A qualifying Advance or Fall Back by this formation does not prevent it from starting an otherwise legal action. Other action restrictions still apply; this enhancement does not grant shooting while performing the action.');break;
    case '000009835003':
-    for(const phase of phases)row('snap-protection',phase,'either','during','While '+model+' survives, enemy units cannot target its whole actual formation with snap shooting attacks. This does not prevent attacks made using normal shooting.');break;
+    row('snap-protection','Movement','own','end','While '+model+' survives, its formation is protected. '+snapTargetProtection.overwatch);
+    if(ranged(f))row('snap-protection','Shooting','own','during','While '+model+' survives, its formation is protected. '+snapTargetProtection.returnFire);
+    break;
    case '000009835004':break; // Original-bearer destruction trigger is emitted above.
    case '000009835005':
     row('activate','Command','own','during','Once per battle, per army, use Unto Death in your Command phase. If used, this bearer’s formation may re-roll Advance rolls and Charge rolls until the end of the turn. Record the use and the actual recipient formation.');break;

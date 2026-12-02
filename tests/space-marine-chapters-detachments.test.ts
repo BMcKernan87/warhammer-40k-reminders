@@ -353,8 +353,8 @@ describe('chapter timing, source casualties and current core mechanics',()=>{
  });
  it('blocks every snap-shooting window while Blazing Icon survives, without blocking normal shooting',()=>{
   const a=equip(force('Blood Angels',['Angelic Inheritors'],'Captain'),'Captain','Blazing Icon');
-  expect(by(a,'000009835003').map(r=>[r.window,r.turn])).toEqual(phases.map(p=>[p,'either']));
-  expect(summary(a,'000009835003')).toContain('does not prevent attacks made using normal shooting');
+  expect(by(a,'000009835003').map(r=>[r.window,r.turn,r.timing])).toEqual([['Movement','own','end'],['Shooting','own','during']]);
+  expect(summary(a,'000009835003')).toContain('normal return fire still resolves');
   expect(by(a,'000009835003',[])).toEqual([]);
  });
  it('measures Howlmaw from the actual bearer and preserves redeploy limits',()=>{

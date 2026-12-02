@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {verifyPrint} from './printed-phases';
 
 const neo='Neophyte Hybrids',pures='Purestrain Genestealers',acolytes='Acolyte Hybrids With Hand Flamers';
 async function add(page:Page,unit:string){
@@ -80,4 +81,26 @@ test('desktop 2,000-point Final Day retains the chosen Tyrant cannon and enhance
  await expect(pod).toContainText('Winged Hive Tyrant#1');
  await expect(pod).not.toContainText('Raveners#1');
  await expect(pod).not.toContainText('Benefictus#1');
+});
+
+test('only the rifle Sanctus prints protection from return fire, while both models retain Overwatch protection',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');await begin(page,'Xenocult Masses','Strike Force');
+ await add(page,'Sanctus');await add(page,'Sanctus');
+ const weapon=page.getByLabel('Assassin weapons for Sanctus#2',{exact:true});
+ await weapon.selectOption('Cult sniper rifle + Close combat weapon');await page.reload();
+ await expect(weapon).toHaveValue('Cult sniper rifle + Close combat weapon');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ const title=(copy:number)=>'Sanctus#'+copy+' · Cloaked Assassin';
+ await page.getByLabel('Show phase').selectOption('Movement');
+ for(const copy of [1,2])await expect(sheet.getByText(title(copy),{exact:true}).locator('..')).toContainText('Fire Overwatch');
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ await expect(sheet.getByText(title(1),{exact:true})).toHaveCount(0);
+ await expect(sheet.getByText(title(2),{exact:true}).locator('..')).toContainText('Nanosaturation');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText(title(1),{exact:true})).toHaveCount(1);
+ await expect(printed.getByText(title(2),{exact:true})).toHaveCount(2);
+ await verifyPrint(page,info);
 });

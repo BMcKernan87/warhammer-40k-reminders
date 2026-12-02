@@ -1,6 +1,8 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {CUSTODES_SHEETS,custodesKeywords} from './adeptus-custodes-data';
+import {snapTargetProtection} from './snap-shooting';
+import {eligibleCustodesPassengers} from './custodes-transports';
+import {custodesKeywords} from './adeptus-custodes-data';
 import {custodesHasRangedWeapon} from './custodes-loadouts';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -71,7 +73,7 @@ const favoured={
 export function custodesDetachmentReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Adeptus Custodes')return [];
  const members=roster.filter(s=>own(s));
- const sheets=new Map(CUSTODES_SHEETS.map(s=>[norm(s.unit),s]));
+ const original=expandRoster(army);
  const keywords=new Map(members.map(s=>[s.id,custodesKeywords(army,s)]));
  const kw=(s:RosterInstance,k:string)=>keywords.get(s.id)?.has(k)===true;
  const grouped=new Map<string,RosterInstance[]>();
@@ -168,6 +170,27 @@ export function custodesDetachmentReminders(army:ArmySelection,roster:readonly R
     add(strat.id+'-'+bearer.id,title,window,window==='Shooting'?'opponent':window==='Movement'?'own':'either',window==='Fight'?'end':'during',ability+': '+effects[strat.id],[bearer]);
    }
   }else for(const w of strat.windows)add(strat.id,title,w.phase,w.turn,strat.timing,effects[strat.id],visible);
+  if(strat.id==='000011270003'){
+   const protection='If this formation used Golden Light of the Moiraides on its ingress move, its protection lasts until the start of your next turn. ';
+   const effect='Golden Light of the Moiraides · ingress protection';
+   add(strat.id+'-overwatch',effect,'Movement','own','end',protection+snapTargetProtection.overwatch,visible);
+   add(strat.id+'-return',effect,'Shooting','own','during',protection+snapTargetProtection.returnFire+' Other eligible attacks target it at −1 to Hit.',visible.filter(s=>canShoot.some(t=>t.id===s.id)));
+   for(const [phase,turn] of [['Movement','opponent'],['Shooting','opponent'],['Fight','either']] as const)
+    add(strat.id+'-defence',effect,phase,turn,'during',protection+'Apply −1 to Hit when an enemy attacks this formation.',visible);
+  }
+ }
+ // Combat Deployment lasts through the turn once the actual passengers
+ // disembark, including when the original transport has since been destroyed.
+ for(const carrier of original.filter(s=>selected(army,s)==='Combat Deployment'&&eligibleCustodesUpgrades(army,s.unit).some(u=>u.id==='000011265003'))){
+  const passengers=new Set(eligibleCustodesPassengers(army,carrier,original).map(s=>s.id));
+  const escorts=new Set(original.filter(s=>s.attachedTo&&passengers.has(s.attachedTo)).map(s=>s.id));
+  const recipients=forms.filter(f=>passengers.has(f.root.id)||f.group.some(s=>escorts.has(s.id)));
+  const title=carrier.id+' · Combat Deployment',key='000011265003-'+carrier.id;
+  if(members.some(s=>s.id===carrier.id))add(key,title,'Movement','own','during','When a friendly Custodes formation disembarks from this upgraded transport, it can re-roll Charge rolls and is protected from enemy snap shooting until end of turn.',eligibleCustodesPassengers(army,carrier,roster));
+  const condition='Only if this formation disembarked from '+carrier.id+' this turn. ';
+  add(key+'-snap',title,'Movement','own','end',condition+snapTargetProtection.overwatch,recipients.map(f=>f.root));
+  add(key,title,'Shooting','own','during',condition+snapTargetProtection.returnFire,recipients.filter(f=>some(f,ranged)).map(f=>f.root));
+  add(key,title,'Charge','either','during',condition+'Re-roll the Charge roll if this unit can legally charge.',recipients.map(f=>f.root));
  }
  for(const bearer of members){
   const name=selected(army,bearer);
@@ -192,11 +215,6 @@ export function custodesDetachmentReminders(army:ArmySelection,roster:readonly R
    case '000010992003':case '000011237003':for(const phase of phases)emit(phase,'either','during','The bearer has Feel No Pain 5+, including against mortal wounds.');break;
    case '000011241003':emit('Fight','either','during','The bearer may also use Emperor’s Light with Extra Attacks: 3 attacks, WS 2+, Strength 5, AP −2, Damage 2.');break;
    case '000008926003':emit('Movement','own','during','Choose a visible enemy within 12″ of this unit. It takes Battle-shock at −1.',[form.root]);break;
-   case '000011265003':{
-    const passengers=roots(f=>f.group.every(s=>isGold(s)&&kw(s,'INFANTRY')&&!kw(s,'JUMP PACK'))&&f.group.reduce((sum,s)=>sum+(s.models??sheets.get(norm(s.unit))?.sizes[0]??1),0)<=8);
-    emit('Movement','own','during','When a friendly Custodes unit disembarks from this upgraded transport, it can re-roll Charge rolls and cannot be targeted by enemy snap shooting until end of turn.',passengers);
-    break;
-   }
    case '000011269003':emit('Fight','either','during','The bearer’s melee attacks gain Cleave 1.');break;
    case '000011257003':emit('Shooting','own','during','The bearer has a 12″ orb with 3 attacks at BS 2+, Strength 1, AP 0, Damage 1, Anti-non-Monster/Vehicle 2+ and Devastating Wounds. After this unit shoots, choose an enemy hit by the orb. Its attacks suffer −1 to Hit until your next turn.');break;
    case '000011253003':for(const phase of attacks)emit(phase,'either','during','Attacks targeting the bearer’s unit suffer −1 to Hit.',[form.root]);break;
