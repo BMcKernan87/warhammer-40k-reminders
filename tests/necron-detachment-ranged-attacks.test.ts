@@ -33,7 +33,7 @@ describe('Detachment buffs for units or models with ranged weapons', () => {
     expect(phases(a,'Cynosure of Eradication')).toEqual(['Fight']);
   });
   it('retains the Advance reroll on a led melee unit without granting a shooting option', () => {
-    const a=setInstanceAttachment(force('Awakened Dynasty','Overlord with translocation shroud','Lychguard'),'Overlord with translocation shroud#1','Lychguard#1');
+    const a=setInstanceAttachment(force('Awakened Dynasty','Trazyn the Infinite','Lychguard'),'Trazyn the Infinite#1','Lychguard#1');
     expect(phases(a,'Sudden Storm')).toEqual(['Movement']);
     expect(phases(a,'Command Protocols')).toEqual(['Fight']);
     expect(phases(a,'Conquering Tyrant')).toEqual([]);
