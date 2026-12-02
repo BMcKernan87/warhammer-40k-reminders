@@ -33,9 +33,9 @@ describe('11e source-checked missing phase cues',()=>{
   expect(named(army('Canoptek Reanimator'),'Feel No Pain 4+')).toHaveLength(5);
   expect(named(army('Hexmark Destroyer'),'Lone Operative')[0].summary).toContain('12″');
   expect(named(army('Illuminor Szeras'),'· Illuminor')).toHaveLength(0);
-  expect(named(army('Illuminor Szeras','Immortals'),'· Illuminor')).toHaveLength(2);
+  expect(named(army('Illuminor Szeras','Immortals'),'· Illuminor').map(r=>r.window)).toEqual(phases);
   expect(named(army('Nekrosor Ammentar','Immortals'),'Protective Disciples')).toHaveLength(0);
-  expect(named(army('Nekrosor Ammentar','Skorpekh Destroyers'),'Protective Disciples')).toHaveLength(2);
+  expect(named(army('Nekrosor Ammentar','Skorpekh Destroyers'),'Protective Disciples').map(r=>r.window)).toEqual(phases);
  });
  it('places the Silent King auras in correct phases and distinguishes Szarekh from Menhirs',()=>{
   const a=army('The Silent King');

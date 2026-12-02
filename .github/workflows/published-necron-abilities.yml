@@ -1,0 +1,30 @@
+name: Published Necron datasheet abilities
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/necron-datasheet-reminders-2026.ts
+      - src/formation-flight.ts
+      - src/necron-muster-legality.ts
+      - src/necron-retinues.ts
+      - src/reminders-11th.ts
+      - scripts/import-wahapedia-11e.mjs
+      - scripts/check-necron-card-effects.mjs
+      - .github/workflows/published-necron-abilities.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - name: Read current, versioned Necron cards
+        run: node scripts/import-wahapedia-11e.mjs "$RUNNER_TEMP/necron-review"
+      - name: Exercise card abilities through army selection and the reminder sheet
+        run: node scripts/check-necron-card-effects.mjs "$RUNNER_TEMP/necron-review/review.json"

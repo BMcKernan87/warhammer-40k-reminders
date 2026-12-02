@@ -37,7 +37,7 @@ export function formationFlightReminders(army:ArmySelection,formations:ArmyForma
   add('11e-formation-flight-'+mode,'Take to the skies','Charge',turn,timing,decision+' If you do, subtract 2″ from the maximum charge distance when selecting targets.',eligible.filter(f=>!f.hover));
   for(const f of eligible.filter(f=>f.hover)){
    const id=f.root.body.unit==='Night Scythe'&&!reactive?'11e-necron-extra-hover-'+f.root.id+'-Charge':'11e-formation-hover-'+mode+'-'+f.root.id;
-   add(id,f.root.id+' · Hover','Charge',turn,timing,decision+' Hover preserves the full maximum charge distance.',[f]);
+   add(id,f.root.id+' · Hover','Charge',turn,timing,decision+' Hover preserves the full maximum charge distance. Select charge targets using the rolled distance without the usual 2″ reduction.',[f]);
   }
  }
  if(army.faction==='Necrons'){
