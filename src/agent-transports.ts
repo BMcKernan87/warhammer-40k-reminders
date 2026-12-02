@@ -18,7 +18,8 @@ export function agentTransports(army:ArmySelection){
   const roster=expandRoster(army);
   const transportName=(s:Transport)=>isSpaceMarineFaction(army.faction)?(spaceMarineAgentName(s.unit)??''):s.unit;
   const vehicles=roster.filter(s=>Object.hasOwn(capacity,transportName(s)));
-  if(!vehicles.length)return {cues:[] as GeneratedReminder[],eligible:new Map<string,string[]>(),dedicatedSatisfied:true,required:[] as string[]};
+  const splitPassengerIds=new Map<string,Set<string>>();
+  if(!vehicles.length)return {cues:[] as GeneratedReminder[],eligible:new Map<string,string[]>(),splitPassengerIds,dedicatedSatisfied:true,required:[] as string[]};
   const required=vehicles.filter(s=>transportName(s)!==corvus);
   const sheets=new Map(DATASHEETS_2026.filter(s=>s.faction===army.faction).map(s=>[s.unit,s]));
   const sizes=(s:RosterInstance)=>s.models??sheets.get(s.unit)?.sizes[0]??1;
@@ -48,6 +49,13 @@ export function agentTransports(army:ArmySelection){
     const names=parties.filter(p=>fits(transportName(v),p)).map(p=>p.body.id);
     const split=sisters.filter(p=>fits(transportName(v),p,Math.ceil(sizes(p.body)/2),[])).map(p=>p.body.id);
     eligible.set(v.id,names);
+    const members=new Set<string>();
+    for(const party of sisters){
+      for(const member of party.members){
+        if(authority.has(member.unit)&&fits(transportName(v),party,Math.ceil(sizes(party.body)/2),[member]))members.add(member.id);
+      }
+    }
+    if(members.size)splitPassengerIds.set(v.id,members);
     if(!names.length&&!split.length)continue;
     const source=sheets.get(v.unit)?.source??core;
     const options=[names.length?'Whole formations that fit: '+names.join(', ')+'.':'',
@@ -84,5 +92,5 @@ export function agentTransports(army:ArmySelection){
     failed.add(state);
     return false;
   }
-  return {cues,eligible,dedicatedSatisfied:canFill(required,parties,[]),required:required.map(v=>v.id)};
+  return {cues,eligible,splitPassengerIds,dedicatedSatisfied:canFill(required,parties,[]),required:required.map(v=>v.id)};
 }

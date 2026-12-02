@@ -1,0 +1,31 @@
+name: Published native attachments
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/check-published-attachments.mjs
+      - scripts/check-published-manual.mjs
+      - .github/workflows/published-attachments.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/checkout@v4
+        with:
+          repository: richardsolomou/wh40k-11e-mfm
+          ref: 6eed7b100ae508c1faa76a42bf7b55ecabb59107
+          path: published-manual
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund
+      - working-directory: published-manual
+        run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Apply publisher Leader and Support permissions to actual rosters
+        run: node scripts/check-published-attachments.mjs published-manual
