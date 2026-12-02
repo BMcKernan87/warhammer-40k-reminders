@@ -29,7 +29,7 @@ export const NECRON_LOADOUTS: Readonly<Record<string, NecronLoadout>> = {
   'C’tan Shard of the Nightbringer': {wounds: 16, fixed: 'Gaze of death and scythe of the Nightbringer'},
   'C’tan Shard of the Void Dragon': {wounds: 16, fixed: 'Spear of the Void Dragon, voltaic storm and canoptek tail blades'},
   'The Silent King': {wounds: 16, fixed: 'Szarekh carries the Sceptre of Eternal Glory, Staff of Stars and Weapons of the Final Triarch. Both Menhirs have an annihilator beam and armoured bulk.'},
-  Chronomancer: {wounds: 4, fixed: 'Chronomancer’s stave'},
+  Chronomancer: {wounds: 4, fixed: 'Aeonstave'},
   Geomancer: {wounds: 4, fixed: 'Tremorglaive'},
   'Hexmark Destroyer': {wounds: 5, fixed: 'Enmitic disintegrator pistols and close combat weapon'},
   Overlord: {wounds: 6, fixed: '', primary: ['Tachyon arrow and Overlord’s blade', 'Staff of light', 'Voidscythe']},

@@ -26,7 +26,7 @@ const resolvedKeyword=(name:string)=>{
 
 const decisions=(a:ReturnType<typeof army>)=>generate11thReminders(a).filter(r=>r.title.endsWith(' · Movement and weapon choices'));
 describe('published Necron weapon profiles through the builder and sheet',()=>{
- it.each(Object.entries(necronWeaponProfiles))('%s can field every printed keyword-bearing weapon with its own profile', (unit,profiles)=>{
+ it.each(Object.entries(necronWeaponProfiles))('%s fields every current printed weapon with its legal loadout and characteristics', (unit,profiles)=>{
   const base=army(unit),id=unit+'#1',variants=[base];
   for(const primary of equipmentOption(base,unit)?.choices??[])variants.push(setInstanceEquipment(base,id,primary));
   for(const slot of NECRON_LOADOUTS[unit].slots??[])for(const option of slot.choices){
@@ -37,7 +37,7 @@ describe('published Necron weapon profiles through the builder and sheet',()=>{
   for(const profile of profiles){
    const phase=profile.phase==='Ranged'?'Shooting':'Fight';
    const title=profile.name==='Tachyon arrow'?'Tachyon Arrow':profile.abilities.includes("C'tan Power")?'Powers of the C’tan':profile.phase==='Ranged'?'Ranged weapon abilities':'Melee weapon abilities';
-   const eligible=sheets.filter(r=>r.window===phase&&r.title.endsWith(' · '+title)&&r.units?.includes(id));
+   const eligible=sheets.filter(r=>r.window===phase&&(r.title.endsWith(' · '+title)||r.title.endsWith(' · '+title.replace('abilities','profiles')))&&r.units?.includes(id));
    const effect=eligible.find(r=>(title==='Tachyon Arrow'||clean(r.summary).includes(clean(profile.name)))&&r.summary.includes(profile.statline));
    expect(effect,profile.name+' '+phase).toBeDefined();
    for(const keyword of profile.abilities)expect(effect!.summary,unit+' '+profile.name+' '+keyword).toContain(resolvedKeyword(keyword));
@@ -72,5 +72,58 @@ describe('published Necron weapon profiles through the builder and sheet',()=>{
   expect(hunter.summary).toContain('Precision (');
   expect(hunter.summary).not.toContain('Heavy (+1');
   expect(all.filter(r=>r.title.includes(' · Powers of the C’tan'))).toMatchObject([{window:'Shooting',turn:'own',summary:expect.stringContaining('18″, A 3D6, BS –, S 6, AP -2, D 1')}]);
+ });
+});
+
+// The December 1, 2026 export has 143 weapons, including 66 without weapon keywords.
+// Model-specific options checked December 2 against the current printed datasheets.
+describe('plain weapon profiles and their individual bearers',()=>{
+ const text=(a:ReturnType<typeof army>,id:string,phase:'Movement'|'Shooting'|'Fight')=>generate11thReminders(a)
+  .filter(r=>r.window===phase&&r.title.startsWith(id+' · ')&&/weapon (abilities|profiles)$/.test(r.title))
+  .map(r=>r.summary).join(' ');
+ it('replaces both Command Barge staff profiles and preserves its independently selected gun and orb',()=>{
+  let a=army('Catacomb Command Barge'),id='Catacomb Command Barge#1';
+  a=setInstanceWargear(a,id,'Resurrection orb',1);
+  expect(text(a,id,'Shooting')).toContain('Staff of light');
+  expect(text(a,id,'Fight')).toContain('Staff of light');
+  a=setInstanceWargear(a,id,'Overlord’s blade',1);
+  expect(text(a,id,'Shooting')).toContain('Gauss cannon');
+  for(const phase of ['Movement','Shooting','Fight'] as const)expect(text(a,id,phase)).not.toContain('Staff of light');
+  expect(text(a,id,'Fight')).toContain('Overlord’s blade');
+  expect(generate11thReminders(a).some(row=>row.title.includes('Resurrection Orb'))).toBe(true);
+ });
+ it('counts both Wraith gun types without equipping a third model and separates their melee choices',()=>{
+  const id='Canoptek Wraiths#1';
+  let a=army('Canoptek Wraiths');
+  expect(text(a,id,'Shooting')).toBe('');
+  a=setInstanceWeaponCounts(a,id,{'Vicious claws':1,'Whip coils':2});
+  a=setInstanceWargear(a,id,'Particle caster',1);
+  a=setInstanceWargear(a,id,'Transdimensional beamer',1);
+  for(const phase of ['Shooting','Movement'] as const){
+    expect(text(a,id,phase)).toContain('Transdimensional beamer (1 originally equipped model; apply to surviving bearers)');
+    expect(text(a,id,phase)).toContain('Particle caster (1 originally equipped model; apply to surviving bearers)');
+  }
+  expect(text(a,id,'Fight')).toMatch(/Vicious claws \(1 originally equipped model/);
+  expect(text(a,id,'Fight')).toMatch(/Whip coils \(2 originally equipped models/);
+  expect(text(setInstanceWargear(a,id,'Transdimensional beamer',0),id,'Shooting')).not.toContain('Transdimensional beamer');
+ });
+ it('keeps one-shot arrows, chosen Vault powers and Titanic reaction restrictions intact',()=>{
+  const a=army('Overlord','Tesseract Vault','Seraptek Heavy Construct');
+  expect(text(a,'Overlord#1','Shooting')).not.toMatch(/Tachyon arrow|Staff of light/i);
+  expect(text(a,'Tesseract Vault#1','Shooting')).not.toMatch(/Antimatter Meteor|Cosmic Fire|Time’s Arrow/);
+  expect(text(a,'Tesseract Vault#1','Movement')).toBe('');
+  const seraptek=setInstanceEquipment(a,'Seraptek Heavy Construct#1','Two synaptic obliterators and two transdimensional projectors');
+  expect(text(seraptek,'Seraptek Heavy Construct#1','Shooting')).toMatch(/Transdimensional projector \(2 weapons per equipped model\)/);
+  expect(text(seraptek,'Seraptek Heavy Construct#1','Shooting')).not.toContain('Singularity generator');
+  expect(text(seraptek,'Seraptek Heavy Construct#1','Movement')).toBe('');
+ });
+ it('keeps Menhir weapons on their models and fixes the Chronomancer’s builder equipment',()=>{
+  const a=army('The Silent King','Chronomancer','Convergence Of Dominion');
+  for(const phase of ['Shooting','Movement'] as const)expect(text(a,'The Silent King#1',phase)).toMatch(/Annihilator beam.*One per surviving Triarchal Menhir.*D 6/);
+  expect(text(a,'The Silent King#1','Fight')).toMatch(/Armoured bulk.*One per surviving Triarchal Menhir/);
+  expect(NECRON_LOADOUTS.Chronomancer.fixed).toBe('Aeonstave');
+  expect(text(a,'Chronomancer#1','Fight')).toContain('Aeonstave. A 3, WS 4+, S 5, AP -1, D 1');
+  expect(text(a,'Convergence Of Dominion#1','Shooting')).toContain('Transdimensional abductor');
+  expect(text(a,'Convergence Of Dominion#1','Fight')).toBe('');
  });
 });

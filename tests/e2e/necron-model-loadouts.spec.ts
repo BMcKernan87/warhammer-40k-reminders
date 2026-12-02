@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {verifyPrint} from './printed-phases';
 
 test('mobile Tomb Blade wargear persists on the intended model and prints its weapon',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -16,4 +17,36 @@ test('mobile Tomb Blade wargear persists on the intended model and prints its we
   await page.getByRole('button',{name:'Play reminders'}).click();
   await page.emulateMedia({media:'print'});
   await expect(page.locator('.print-sheet').getByText(/Weapons on those bearers: Particle beamer/).first()).toBeVisible();
+});
+
+test('Wraith models retain plain and keyword weapon profiles in the digital and printed sheet',async({page},info)=>{
+ test.setTimeout(60000);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Canoptek Wraiths');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ await page.getByRole('button',{name:'Edit equipment by model'}).click();
+ const guns='Particle caster / Transdimensional beamer for model ';
+ await page.getByLabel(guns+'2 in Canoptek Wraiths#1',{exact:true}).selectOption('Transdimensional beamer');
+ await page.getByLabel(guns+'3 in Canoptek Wraiths#1',{exact:true}).selectOption('Particle caster');
+ await page.getByLabel('Primary weapon for model 2 in Canoptek Wraiths#1',{exact:true}).selectOption('Whip coils');
+ await page.getByRole('button',{name:'Apply model loadouts'}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Edit equipment by model'}).click();
+ await expect(page.getByLabel(guns+'2 in Canoptek Wraiths#1',{exact:true})).toHaveValue('Transdimensional beamer');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+ await sheet.getByLabel('Show phase').selectOption('Shooting');
+ const shooting=sheet.locator('.check').filter({has:page.getByText('Canoptek Wraiths#1 · Ranged weapon abilities',{exact:true})});
+ await expect(shooting).toContainText('Transdimensional beamer (1 originally equipped model');
+ await expect(shooting).toContainText('12″, A 1, BS 4+, S 4, AP -2, D 3');
+ await expect(shooting).toContainText('Particle caster (1 originally equipped model');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ const fight=printed.getByText('Canoptek Wraiths#1 · Melee weapon profiles',{exact:true}).locator('..');
+ await expect(fight).toContainText('Vicious claws (2 originally equipped models');
+ await expect(fight).toContainText('Whip coils (1 originally equipped model');
+ const movement=printed.locator('section').filter({has:page.getByRole('heading',{name:'Movement',exact:true})});
+ await expect(movement).toContainText('Transdimensional beamer (1 originally equipped model');
+ await verifyPrint(page,info);
 });
