@@ -191,4 +191,38 @@ try{
  console.log(review.records.length+' published cards, '+[...fields.values()].reduce((a,b)=>a+b,0)+' core, faction and special ability fields exercised at '+review.revision+', including '+pairs+' same-faction attachment pairs.');
  console.log(Object.fromEntries(fields));
  checkNecronDatasheetEffects(review,{catalog,roster,sheets,retinues});
+ const optionsOf=unit=>review.records.find(c=>c.unit===unit).options.map(o=>o.description.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim());
+ const macroOptions=optionsOf('Canoptek Macrocytes'),crawlerOptions=optionsOf('Canoptek Tomb Crawlers');
+ assert.equal(macroOptions.length,3);
+ assert(macroOptions.some(t=>/All models.*gauss scalpel.*replaced.*tesla caster/i.test(t)));
+ assert(macroOptions.some(t=>/1 model.*gauss scalpel or tesla caster.*replaced.*atomiser beam.*nanoscarab projector/i.test(t)));
+ assert(macroOptions.some(t=>/1 model.*gauss scalpel or tesla caster.*replaced.*accelerator mandible/i.test(t)));
+ assert.equal(crawlerOptions.length,1);
+ assert.match(crawlerOptions[0],/1 model.*twin gauss reaper.*replaced.*transdimensional isolator/i);
+ // These card clauses permit two uniform ordinary guns and one of each
+ // different replacement. The Tomb Crawler pair can replace one gun.
+ let allocations=0;
+ for(const [unit,size,ordinary,replacements] of [
+  ['Canoptek Macrocytes',5,'Gauss scalpel',['Atomiser beam and nanoscarab projector','Accelerator mandible']],
+  ['Canoptek Macrocytes',5,'Tesla caster',['Atomiser beam and nanoscarab projector','Accelerator mandible']],
+  ['Canoptek Tomb Crawlers',2,'Twin gauss reaper',['Transdimensional isolator']]
+ ]){
+  let a=make(unit);
+  if(unit==='Canoptek Macrocytes')a=roster.setInstanceEquipment(a,id(a,unit),ordinary);
+  const choices=[ordinary,...replacements];
+  for(let code=0;code<choices.length**size;code++){
+   const modelRows=Array.from({length:size},(_,i)=>({primary:choices[Math.floor(code/choices.length**i)%choices.length],gear:[]}));
+   const select=()=>roster.setInstanceModelLoadouts(a,id(a,unit),modelRows);
+   if(replacements.some(choice=>modelRows.filter(row=>row.primary===choice).length>1)){assert.throws(select);continue;}
+   const built=select();
+   assert(roster.validateRosterInstances(built));
+   assert.deepEqual(roster.expandRoster(built)[0].modelLoadouts,modelRows);
+   const sheet=rows(built);
+   const attack=sheet.find(r=>r.window==='Shooting'&&r.title.startsWith(id(a,unit)+' · Ranged weapon'));
+   assert(attack&&attack.summary.includes(ordinary));
+   allocations++;
+  }
+ }
+ assert.equal(allocations,65);
+ console.log(allocations+' legal physical weapon assignments and 425 forbidden duplicate replacements checked against the two published option tables.');
 }finally{await app.close();}
