@@ -2,6 +2,7 @@ import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
+import {eligibleKnightUpgrades} from './imperial-knight-detachments';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {knightWeaponCount} from './imperial-knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
@@ -81,6 +82,11 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
   for(const s of eligible){
     const stats=KNIGHT_CARD_STATS[s.unit];
     const thundercharge=s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')>0&&knightWeaponCount(s,'Bellatus reaper chainsword')>0;
+    const chosen=army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit];
+    const enhancement=chosen&&eligibleKnightUpgrades(army,s.unit).find(o=>o.name===chosen)?.name;
+    const meleeAttackBonuses=[];
+    if(thundercharge)meleeAttackBonuses.push({name:'Thundercharge',amount:2});
+    if(enhancement==='Bringer of Justice')meleeAttackBonuses.push({name:enhancement,amount:2});
     const body=knightJoinedBodyguard(army,s);
     const root=body??s;
     const formation=[root,...eligible.filter(member=>knightJoinedBodyguard(army,member)?.id===root.id)];
@@ -99,7 +105,7 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       const snap=window==='Movement';
       if(snap&&titanic.has(s.unit))continue;
       const phase=window==='Fight'?'Fight':'Shooting';
-      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{thundercharge});
+      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{meleeAttackBonuses,ignoresCover:enhancement==='Hunter’s Eye'});
       if(descriptions.length)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,(snap?'When firing Overwatch at the end of the opponent’s Movement phase: ':'')+descriptions,snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
     }
     if(thundercharge)emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');

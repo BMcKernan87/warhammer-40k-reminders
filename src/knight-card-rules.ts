@@ -22,7 +22,7 @@ function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean,re
   });
 }
 
-interface WeaponBonuses {thundercharge?:boolean;improvesMeleeSkill?:boolean;rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
+interface WeaponBonuses {meleeAttackBonuses?:readonly {name:string;amount:number}[];improvesMeleeSkill?:boolean;rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
 export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:WeaponBonuses={}):string {
   const descriptions:string[]=[];
   for(const profile of stats.weapons){
@@ -37,7 +37,13 @@ export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:
     }
     if(profile.statline){
       let line=profile.statline;
-      if(phase==='Fight'&&bonuses.thundercharge)line=line.replace(/^A (\d+),/,(_,printed:string)=>'A '+(Number(printed)+2)+' (Thundercharge, printed '+printed+' + 2),');
+      if(phase==='Fight'&&bonuses.meleeAttackBonuses?.length){
+        const increases=bonuses.meleeAttackBonuses;
+        line=line.replace(/^A (\d+),/,(_,printed:string)=>{
+          const total=increases.reduce((attacks,bonus)=>attacks+bonus.amount,Number(printed));
+          return 'A '+total+' ('+increases.map(b=>b.name).join(' + ')+', printed '+[printed,...increases.map(b=>b.amount)].join(' + ')+'),';
+        });
+      }
       if(phase==='Fight'&&bonuses.improvesMeleeSkill)line=line.replace(/\bWS (\d)\+/,(_,value:string)=>
         'WS '+Math.max(2,Number(value)-1)+'+ (Knight Diabolus, printed '+value+'+)');
       const bonus=bonuses.rangeBonus;

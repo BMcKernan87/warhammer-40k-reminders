@@ -2,6 +2,8 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {knightJoinedBodyguard} from './leader-eligibility';
+import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
+import {knightWeaponCount} from './knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_STRATAGEMS,KNIGHT_TRAITS,KNIGHT_UPGRADES} from './imperial-knight-detachments.generated';
 
@@ -162,9 +164,18 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
   const name=strat.name.toLowerCase().replace('ofthe','of the').replace(/(^|[\s‑-])\p{L}/gu,s=>s.toUpperCase());
   for(const w of strat.windows)add(strat.id,name+' · '+strat.cp+'CP',w.phase,w.turn,strat.timing,effect.cue,groups[effect.scope]);
  }
+ if(has('Valourstrike Lance')){
+  const bearers=original.filter(s=>(army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit])==='Bearer of the Evanescent Ion'&&eligibleKnightUpgrades(army,s.unit).some(u=>u.name==='Bearer of the Evanescent Ion'));
+  for(const bearer of bearers){
+   const recipients=native.filter(s=>s.id!==bearer.id);
+   for(const phase of ['Movement','Shooting','Fight'] as const)add('ion-protection-'+bearer.id,bearer.id+' · Evanescent Ion · selected Knight',phase,phase==='Movement'?'opponent':'either','during',
+    'If another Knight was selected within 12″ and visible at the end of your Movement phase, that specific model has Stealth until the start of your next Movement phase. It receives the Benefit of Cover against ranged attacks, including permitted reactions. The effect continues if the bearer leaves.',recipients);
+  }
+ }
  for(const bearer of roster){
   const name=army.upgrades2026?.[bearer.id]??army.upgrades2026?.[bearer.unit];
   if(!name||!eligibleKnightUpgrades(army,bearer.unit).some(u=>norm(u.name)===norm(name)))continue;
+  const profile=IMPERIAL_KNIGHT_SHEETS.find(card=>card.unit===bearer.unit)?.profile;
   const self=[bearer],otherKnights=native.filter(s=>s.id!==bearer.id);
   const mentor=groups.partners.some(s=>s.id===bearer.id);
   const students=mentor&&armiger.length>=2?armiger:[];
@@ -172,23 +183,26 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
    add('upgrade-'+bearer.id+'-'+norm(name),bearer.id+' · '+name,window,turn,timing,text,targets);
   switch(norm(name)){
    case 'blessed plate':
-    for(const phase of phases)cue(phase,'either','during','The bearer has +1 Toughness.');
+    for(const phase of phases)cue(phase,'either','during','The bearer has +1 Toughness.'+(profile?' Use T'+(profile.toughness+1)+' (printed '+profile.toughness+' + 1).':''));
     break;
    case 'archeotech autoloaders':
-    for(const phase of attacks)cue(phase,phase==='Shooting'?'own':'either','during','The bearer can re-roll a roll to determine its weapon’s Attacks.');
+    for(const phase of attacks){
+     const weapons=KNIGHT_CARD_STATS[bearer.unit]?.weapons.filter(w=>w.phase===phase&&/\bA \d*D\d+/i.test(w.statline??'')&&knightWeaponCount(bearer,w.name)>0).map(w=>w.name)??[];
+     if(weapons.length)cue(phase,phase==='Shooting'?'own':'either','during','The bearer can re-roll a roll to determine its weapon’s Attacks. Equipped weapons with random Attacks include '+weapons.join(', ')+'.');
+    }
     break;
    case 'magos questoris':
-    cue('Command','own','during','When this Tech-Priest uses Sacristan Pledge on an eligible Knight within 3″, the Knight heals an additional 2 wounds.',native);
+    cue('Command','own','during','When this Tech-Priest uses Sacristan Pledge on an eligible Knight within 3″, the Knight heals an additional 2 wounds, for D3+2 in total.',native);
     break;
    case 'knight of the opus machina (aura)':
     cue('Fight','either','during','Friendly Adeptus Mechanicus units within 6″ of the bearer improve melee WS and AP by 1.',allies);
     break;
    case 'gyro-optimised actuators':
-    cue('Movement','own','during','The upgraded Armiger has the Mobile keyword and can move horizontally through dense terrain features.');
+    for(const phase of ['Movement','Charge','Fight'] as const)cue(phase,phase==='Movement'?'own':'either','during','The upgraded Armiger has the Mobile keyword and can move horizontally through dense terrain features.'+(phase==='Charge'?' This includes a permitted Heroic Intervention charge.':phase==='Fight'?' This also applies to a legal pile-in or consolidation.':''));
     break;
    case 'ancestral overbleed':
-    cue('Movement','opponent','end','Reduce the CP cost of Fire Overwatch by 1 when it targets this upgraded Armiger.');
-    cue('Charge','opponent','end','Reduce the CP cost of Heroic Intervention by 1 when it targets this upgraded Armiger.');
+    cue('Movement','opponent','end','Reduce the CP cost of Fire Overwatch by 1 when it targets this upgraded Armiger. Its normal cost becomes 0CP.');
+    cue('Charge','opponent','end','Reduce the CP cost of Heroic Intervention by 1 when it targets this upgraded Armiger. Leap to Defend costs 0CP and Into the Fray costs 1CP before other modifiers.');
     break;
    case "mentor's pride":
     for(const phase of attacks)cue(phase,phase==='Shooting'?'own':'either','during','While at least two Armigers are affected by the bearer’s Bondsman ability, those Armigers re-roll Hit rolls of 1.',students);
@@ -200,7 +214,7 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
     cue('Fight','either','during','While the bearer’s Bondsman ability affects at least two Armigers, those Armigers can ignore any Hit or Wound modifiers on their melee attacks.',students);
     break;
    case 'martial tuition':
-    cue('Fight','either','during','Once per turn while this bearer’s Bondsman ability affects at least two Armigers, one such Armiger can use Counter-offensive for 0CP.',students);
+    cue('Fight','opponent','during','Once per turn while this bearer’s Bondsman ability affects at least two Armigers, one such Armiger can use Counter-offensive for 0CP. In the opponent’s Fight step, immediately after an enemy resolves its attacks, the chosen eligible Armiger gains Fights First and must fight next.',students);
     break;
    case 'bringer of justice':
     cue('Fight','either','during','The bearer adds 2 to the Attacks characteristic of its melee weapons and adds 1 to its melee Hit rolls.');
@@ -210,10 +224,10 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
     break;
    case 'mysterious guardian':
     cue('End of opponent turn','opponent','end','Once per battle per army, if the bearer’s unit is unengaged it can enter Strategic Reserves and gain Deep Strike until your next Shooting phase.');
-    cue('Movement','own','during','After using Mysterious Guardian the unit must arrive by ingress this phase, including on your first turn.');
+    cue('Movement','own','during','After using Mysterious Guardian the unit must arrive by ingress this phase, including on your first turn. Its temporary Deep Strike permits setup more than 8″ horizontally from every enemy unit, including in the enemy deployment zone. Observe enemy setup restrictions. Deep Strike ends at the start of your next Shooting phase.');
     break;
    case 'sanctuary':
-    for(const phase of attacks)cue(phase,'either','during','The bearer has a 5+ invulnerable save against ranged and melee attacks.');
+    for(const phase of ['Movement',...attacks] as const)cue(phase,'either','during','The bearer has a 5+ invulnerable save against ranged and melee attacks, including when enemy reaction fire is allocated to this model.');
     break;
    case 'bearer of the iron chalice':
     cue('Movement','own','end','Select another visible Knight within 12″ of the bearer. Heal up to D3 wounds, or up to 3 while Honoured.',otherKnights);
@@ -228,7 +242,7 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
     cue('Charge','own','start','Choose another visible Knight within 12″ of the bearer. Re-roll its Charge rolls for this phase.',otherKnights);
     break;
    case 'herald of triumph':
-    cue('Charge','own','during','After the bearer ends a Charge move, you may expend this enhancement. Every enemy unit it engages takes a Battle-shock test at −1.');
+    cue('Charge','either','during','After the bearer ends a Charge move, you may expend this enhancement. Every enemy unit it engages takes a Battle-shock test at −1. A completed Heroic Intervention charge in the opponent’s turn also qualifies.');
     break;
    case 'wyrmslayer divination':
     cue('Shooting','own','during','When the bearer is selected to shoot, expend this enhancement to re-roll its Hit rolls against units that can Fly for this phase.');
@@ -240,7 +254,7 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
     cue('Fight','either','during','After the bearer fights and destroys at least one enemy unit, you may expend this enhancement. Pick a visible enemy within 12″ unengaged with friendly units. Roll six D6, inflicting one mortal wound for each 4+.');
     break;
    case 'acquisitor-at-arms':
-    cue('Command','own','during','While the bearer is on the defensive line and no enemy is on it, each model under its Bondsman ability adds the bearer’s OC to its own.',mentor?armiger:[]);
+    for(const phase of phases)cue(phase,'either','end','While the bearer is on the defensive line and no enemy is on it, each model under its Bondsman ability adds the bearer’s current OC to its own when checking objective control.'+(typeof profile?.objectiveControl==='number'?' The bearer’s printed OC is '+profile.objectiveControl+'. Resolve current modifiers, including active Legacy Unsullied, before adding its OC.':''),mentor?armiger:[]);
     break;
    case 'augury halo':
     cue('Shooting','own','during','While the bearer is on your defensive line, its ranged attacks gain Ignores Cover.');
