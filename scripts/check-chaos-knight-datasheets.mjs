@@ -53,7 +53,7 @@ const checks={
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
- const [catalog,roster,reminders,equipment,findings,eligibility]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
+ const [catalog,roster,reminders,equipment,findings,eligibility,muster]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility','chaos-knights-data'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
  const shared=new Map(tables.Abilities.map(a=>[a.id,a.name])),sources=new Map(tables.Source.map(s=>[s.id,s]));
  const cards=tables.Datasheets.filter(c=>c.faction_id==='QT'&&!sources.get(c.source_id)?.name.includes('Legends'));
  const errors=[],used=new Set(),inventory=new Set(),leaders={'Cultist Firebrand':'Cultist Mob','Dark Commune':'Accursed Cultists','Traitor Enforcer':'Traitor Guardsmen Squad'};
@@ -127,7 +127,7 @@ try {
   }
  }
  assert.deepEqual([...used].sort(),Object.keys(checks).sort(),'Missing published ability or outdated expected name');
- assert.deepEqual([...inventory].sort(),[...catalog.CATALOG['Chaos Knights'].units].sort());
+ assert.deepEqual([...inventory].sort(),muster.CHAOS_KNIGHT_SHEETS.map(s=>s.unit).sort());
  assert.deepEqual(errors,[]);
  console.log(inventory.size+' Chaos Knight and Damned sheets: '+named+' named effects, '+common+' core or faction rules, '+brackets+' damaged brackets and '+saveProfiles+' invulnerable saves exercised on legal rosters. Export '+tables.Last_update[0].last_update+'; Datasheets_abilities SHA-256 '+hashes.Datasheets_abilities+'.');
 }finally{await app.close();}
