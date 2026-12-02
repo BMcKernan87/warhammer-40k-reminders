@@ -4,7 +4,7 @@ import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArkPassengers,necronTransportFormations} from './necron-retinues';
-import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
+import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
 import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponStatline,weaponSummary} from './necron-weapon-cues';
@@ -93,7 +93,7 @@ const circumstances:Record<string,string>={
   'overlord':'When an attack is allocated to this model.',
   'command-shield':'When the attack’s Strength is greater than the Barge’s Toughness.',
 };
-function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstance[],extraRange=0):string{
+function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstance[],extraRange=0,toolsOfDominion=false):string{
   const signals=typeof rule.signal==='string'?[rule.signal]:rule.signal;
   const trigger=signals[0];
   const intro=circumstances[rule.id]??(trigger==='phaseStart'||trigger==='phaseEnd'?'':ACTIONS[trigger]+'.');
@@ -125,7 +125,10 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1. The aura starts at 3″; both effects apply when their respective conditions occur.';
   if(rule.id==='atomic')text='Increase the range of Mechanical Augmentation by 3″ for the rest of the battle, up to 12″.';
   if(rule.id==='orb')text+=' Across your army, you can resurrect at most one unit each turn. A given unit can benefit from an Orb only once that turn.';
-  if(rule.id==='tachyon')text+=' '+weaponStatline(printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!,extraRange)+'.';
+  if(rule.id==='tachyon'){
+    if(toolsOfDominion)text+=' Tools of Dominion grants Rapid Fire 1. On its one use, add one attack if the target is within half range.';
+    text+=' '+weaponStatline(printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!,extraRange,toolsOfDominion)+'.';
+  }
   if(rule.id==='vault'){
     const powers=necronWeaponProfiles[squad.unit].filter(p=>p.abilities.includes("C'tan Power"));
     const choices=powers.map(p=>{
@@ -233,10 +236,20 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   // not inherit dead original models' weapons, personal saves or wargear.
   const liveIds=new Set(battleRoster.map(s=>s.id));
   const retainedBodies=formations.filter(f=>!liveIds.has(f.originalBody.id)&&f.members.some(m=>m.retinueTo===f.originalBody.id)).map(f=>f.originalBody);
+  // Tools of Dominion belongs to the Bodyguard unit. A joined retinue remains part
+  // of that Bodyguard. A surviving Leader alone no longer receives its upgrade.
+  const dominionFormations=new Set(formations.filter(f=>f.originalBody.unit==='Immortals'
+    &&(liveIds.has(f.originalBody.id)||f.body.retinueTo===f.originalBody.id)
+    &&upgradeName2026(army,f.originalBody)==='Tools of Dominion'
+    &&eligibleUpgrades2026(army,'Immortals').some(option=>option.name==='Tools of Dominion')).map(f=>f.id));
   for(const squad of [...battleRoster,...retainedBodies]){
     const retainedBody=!liveIds.has(squad.id);
     const formation=formations.find(f=>f.members.some(m=>m.id===squad.id)||(retainedBody&&f.originalBody.id===squad.id));
     const extraRange=formation&&gauntletFormations.has(formation.id)?6:0;
+    const hand=!!formation&&handRetaliation(army,formation);
+    const toolsOfDominion=!!formation&&dominionFormations.has(formation.id);
+    const assault=hand||(army.detachments2026?.includes('Cryptek Conclave')&&necronKeywords.CRYPTEK.has(squad.unit))
+      ||(army.detachments2026?.includes('Starshatter Arsenal')&&!necronKeywords.TITANIC.has(squad.unit)&&(necronKeywords.VEHICLE.has(squad.unit)||necronKeywords.MOUNTED.has(squad.unit)));
     const body=formation?.leading.some(m=>m.id===squad.id)?formation.originalBody:undefined;
     for(const rule of BATTLEFIELD_RULES){
       // Include the decision in Movement as well as its consequence in Shooting.
@@ -259,9 +272,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       for(const window of windows){
         if(window==='Movement'&&rule.id.startsWith('weapons-')&&necronKeywords.TITANIC.has(squad.unit))continue;
         const weapon=rule.id.startsWith('weapons-');
-        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement',extraRange):undefined;
+        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement',extraRange,{assault,toolsOfDominion}):undefined;
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
-        let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster,extraRange);
+        let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster,extraRange,toolsOfDominion);
         if(!summary)continue;
         if((rule.id==='macro-projector'||rule.id==='macro-mandible')&&squad.modelLoadouts){
           const choice=rule.id==='macro-projector'?'Atomiser beam and nanoscarab projector':'Accelerator mandible';
@@ -292,9 +305,15 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const reminder:GeneratedReminder={id,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
-          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove?'own':rule.turn,
+          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
+        if(hand&&window==='Movement'&&(weapon||rule.id==='tachyon')){
+          output.push({...reminder,id:id+'-nanosaturation',window:'Shooting',timing:'during',turn:'opponent',
+            title:squad.id+' · Nanosaturation · '+(weapon?'weapon profiles':'Tachyon arrow'),
+            summary:'After the enemy finishes shooting this formation, Nanosaturation permits snap shots only at the visible attacker within 24″ of the unit. Each firing model still needs weapon range. '+(weapon?weaponDetails!.text:referenceText(rule,squad,battleRoster,extraRange,toolsOfDominion)),
+            units:[...new Set([squad.id,formation!.id])]});
+        }
         if(chargeReaction)output.push({...reminder,id:id+'-heroic-intervention',turn:'opponent',timing:'end',
           summary:'When this unit uses Heroic Intervention'+(formation&&canUseUnnaturalAggression(army,formation)?' or Unnatural Aggression':'')+' at the end of the enemy Charge phase. '+(rule.id==='charge-reroll'?'You may re-roll its Charge roll.':summary)+candidates});
         if(rule.id==='wraith-form'&&formation){

@@ -461,13 +461,20 @@ export function printedNecronWeapon(unit:string,phase:WeaponPhase,name:string){
   return necronWeaponProfiles[unit]?.find(p=>p.phase===type&&key(p.name)===key(name));
 }
 
-export function weaponStatline(profile:NecronWeaponProfile,extraRange=0){
-  if(!extraRange||profile.phase!=='Ranged')return profile.statline;
+export function weaponStatline(profile:NecronWeaponProfile,extraRange=0,toolsOfDominion=false){
+  if(profile.phase!=='Ranged'||(!extraRange&&!toolsOfDominion))return profile.statline;
   return profile.statline.replace(/^(\d+)″/,(_,value:string)=>{
     const range=Number(value)+extraRange;
-    const half=profile.abilities.some(a=>/^(Rapid Fire|Melta)\b/i.test(a))?', half range '+range/2+'″':'';
-    return range+'″ (including Gauntlet of Compression'+half+')';
+    const notes:string[]=[];
+    if(extraRange)notes.push('including Gauntlet of Compression');
+    if(toolsOfDominion||profile.abilities.some(a=>/^(Rapid Fire|Melta)\b/i.test(a)))notes.push('half range '+range/2+'″');
+    return range+'″ ('+notes.join(', ')+')';
   });
+}
+
+interface RangedGrants {
+  assault?:boolean;
+  toolsOfDominion?:boolean;
 }
 
 function bearerCount(squad:RosterInstance,profile:WeaponCue){
@@ -493,7 +500,7 @@ export function necronMovementWeapons(squad:RosterInstance){
   return {assault,heavy};
 }
 
-export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0){
+export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0,grants:RangedGrants={}){
   const snap=shooting===true;
   const choices=equipped(squad,profiles[squad.unit]?.[phase]??[]);
   const descriptions:string[]=[];
@@ -501,8 +508,14 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
   for(const profile of choices){
     const card=printedNecronWeapon(squad.unit,phase,profile.weapon);
     if(!card)continue;
-    const applicable=shooting==='normal reaction'?card.abilities.filter(k=>k!=='Heavy'&&k!=='Assault'):card.abilities;
+    const keywords=[...card.abilities];
+    const dominion=phase==='shoot'&&!!grants.toolsOfDominion;
+    if(phase==='shoot'&&grants.assault&&!keywords.includes('Assault'))keywords.push('Assault');
+    const printedRapid=keywords.find(k=>k.startsWith('Rapid Fire '));
+    if(dominion&&!printedRapid)keywords.push('Rapid Fire 1');
+    const applicable=shooting==='normal reaction'?keywords.filter(k=>k!=='Heavy'&&k!=='Assault'):keywords;
     const abilities=applicable.map(k=>weaponAbilityText(k,snap)).filter(Boolean);
+    if(dominion&&printedRapid&&printedRapid!=='Rapid Fire 1')abilities.push('Tools of Dominion also grants Rapid Fire 1. Choose one Rapid Fire value when selecting weapons');
     const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
     if(abilities.length)hasAbilities=true;
@@ -517,7 +530,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     });
     const individual=assigned?.length&&assigned.length<squad.modelLoadouts!.length
       ?' · '+(assigned.length===1?'model ':'models ')+assigned.join(', '):'';
-    const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange)];
+    const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange,dominion)];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
   }
   return {text:descriptions.join(' '),hasAbilities};
