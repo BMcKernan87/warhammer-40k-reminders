@@ -255,13 +255,26 @@ export async function loadExport({directory,fetcher=fetch}={}){
  const load=async name=>{
   const filename=name+'.csv';
   if(directory)return readFileSync(resolve(directory,filename),'utf8');
-  const response=await fetcher(BASE+filename,{signal:AbortSignal.timeout(30000)});
-  if(!response.ok)fail(filename+' HTTP '+response.status);
-  if(response.url&&!response.url.startsWith(BASE))fail(filename+' redirected outside 11e export');
-  return response.text();
+  for(let attempt=1;attempt<=3;attempt++){
+   let response;
+   try{
+    response=await fetcher(BASE+filename,{signal:AbortSignal.timeout(30000)});
+    if(response.url&&!response.url.startsWith(BASE))fail(filename+' redirected outside 11e export');
+    if(response.ok)return await response.text();
+    if(![408,425,429,500,502,503,504].includes(response.status)||attempt===3)fail(filename+' HTTP '+response.status);
+    await response.body?.cancel();
+   }catch(error){
+    // HTTP identity, edition and permission failures are definitive; transport and truncated-body failures can recover.
+    if(!(error instanceof TypeError||error?.name==='TimeoutError'||error?.name==='AbortError')||attempt===3)throw error;
+   }
+   await new Promise(done=>setTimeout(done,350*attempt));
+  }
  };
  const before=await load('Last_update');
- const entries=await Promise.all(Object.keys(TABLES).filter(n=>n!=='Last_update').map(async n=>[n,await load(n)]));
+ const names=Object.keys(TABLES).filter(n=>n!=='Last_update'),entries=[];
+ for(let offset=0;offset<names.length;offset+=4){
+  entries.push(...await Promise.all(names.slice(offset,offset+4).map(async name=>[name,await load(name)])));
+ }
  const after=await load('Last_update');
  if(before!==after)fail('source changed during import; retry');
  entries.push(['Last_update',before]);
