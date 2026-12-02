@@ -382,3 +382,16 @@ describe('chapter timing, source casualties and current core mechanics',()=>{
   expect(summary(a,'000009836006')).toContain('The Sanguinor is a separate eligible alternative and need not be unengaged');
  });
 });
+
+it('checks chapter access before pricing a Watch Master as a Wolf-Touched Space Wolves bearer',()=>{
+ const watch='Watch Master',saga='Saga of the Beastslayer';
+ for(const detachments of [[saga],[saga,'Deathwatch Support']]){
+  const army=force('Space Wolves',detachments,watch,'Wolf Priest','Wulfen');
+  expect(eligibleChapterUpgrades(army,watch,id(watch)).map(u=>u.name)).not.toContain('Wolf-Touched');
+  const selected=equip(army,watch,'Wolf-Touched');
+  expect(selectedChapterUpgrade(selected,squad(selected,watch))).toBeUndefined();
+  expect(rows(selected).some(r=>r.title===watch+'#1 · Wolf-Touched')).toBe(false);
+ }
+ const legal=force('Space Wolves',[saga,'Deathwatch Support'],watch,'Wolf Priest','Wulfen');
+ expect(eligibleChapterUpgrades(legal,'Wolf Priest',id('Wolf Priest')).map(u=>u.name)).toContain('Wolf-Touched');
+});
