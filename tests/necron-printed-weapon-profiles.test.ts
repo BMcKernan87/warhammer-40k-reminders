@@ -82,7 +82,7 @@ describe('plain weapon profiles and their individual bearers',()=>{
   .filter(r=>r.window===phase&&r.title.startsWith(id+' · ')&&/weapon (abilities|profiles)$/.test(r.title))
   .map(r=>r.summary).join(' ');
  it('replaces both Command Barge staff profiles and preserves its independently selected gun and orb',()=>{
-  let a=army('Catacomb Command Barge'),id='Catacomb Command Barge#1';
+  let a=army('Catacomb Command Barge','Immortals'),id='Catacomb Command Barge#1';
   a=setInstanceWargear(a,id,'Resurrection orb',1);
   expect(text(a,id,'Shooting')).toContain('Staff of light');
   expect(text(a,id,'Fight')).toContain('Staff of light');

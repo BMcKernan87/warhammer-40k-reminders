@@ -52,10 +52,11 @@ describe('Necron equipped weapon multiplicity and reactive attacks',()=>{
  it('keeps non-keyword beamer users eligible to shoot without attributing Particle caster abilities to them',()=>{
   const s=squad('Canoptek Wraiths',{models:3,wargear:{'Transdimensional beamer':3}});
   expect(hasNecronRangedWeapon(s)).toBe(true);
-  expect(weaponSummary(s,'shoot')).toBe('');
+  expect(weaponSummary(s,'shoot')).toMatch(/Transdimensional beamer \(3 originally equipped models.*12″, A 1, BS 4\+, S 4, AP -2, D 3/);
+  expect(weaponSummary(s,'shoot')).not.toMatch(/Particle caster|Devastating Wounds|Pistol/);
   const mixed={...s,wargear:{'Transdimensional beamer':2,'Particle caster':1}};
   expect(weaponSummary(mixed,'shoot')).toContain('Particle caster (1 originally equipped model');
-  expect(weaponSummary(mixed,'shoot')).not.toContain('Transdimensional beamer');
+  expect(weaponSummary(mixed,'shoot')).toMatch(/Transdimensional beamer \(2 originally equipped models/);
  });
  it('distinguishes normal Hexmark reaction from its free end-of-Movement Overwatch, including separate source identities',()=>{
   const first=squad('Hexmark Destroyer'),second={...first,id:'Hexmark Destroyer#2'},a=army(first,second);
