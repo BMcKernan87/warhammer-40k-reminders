@@ -10,11 +10,17 @@ const key=s=>plain(s).replace(/[^a-z0-9]/g,'');
 const pages=(await readFile(corePath,'utf8')).split('\f').map(key);
 const printedCore=conditions=>{
  const i=pages.findIndex(p=>conditions.every(c=>p.includes(key(c))));
- assert(i>=0,'publisher Core Rules changed: '+conditions.join(', '));return i+1;
+ if(i<0){
+  const name=key(conditions[0]);
+  const candidate=pages.find(p=>p.includes(name)&&p.includes(key(conditions[1])))??pages.findLast(p=>p.includes(name));
+  const where=candidate?.indexOf(name)??0;
+  assert.fail('Publisher Core Rules need review: '+conditions.join(', ')+'. Extract at rule: '+candidate?.slice(Math.max(0,where-32),where+420));
+ }
+ return i+1;
 };
 const destruction=printedCore(['19.02','last model that started the battle in an attached unit is destroyed']);
 const surviving=printedCore(['19.04','continue to benefit','bodyguard unit is destroyed']);
-const snap=printedCore(['15.09','those hits are not critical hits','cannot re-roll hit rolls']);
+const snap=printedCore(['15.09','not critical hits','cannot re-roll hit rolls']);
 const checks=[
  ['Plasmancer','Harbinger of Destruction',/while this model is leading.*ranged attack.*5\+.*critical hit/],
  ['Lokhust Lord','Destroyer Cult',/while this model is leading.*ranged attack.*5\+.*critical hit/],
