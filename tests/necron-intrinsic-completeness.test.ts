@@ -32,7 +32,9 @@ describe('source-reconciled intrinsic attack windows',()=>{
   }
   expect(blast.some(r=>r.window==='Fight'||r.units?.includes('body'))).toBe(false);
   const surviving=necronDatasheetReminders2026(a,expandRoster(a).filter(s=>s.id!=='chrono'));
-  expect(surviving.filter(r=>r.summary.includes('Aeonstave')).map(r=>r.units)).toEqual([['other'],['other']]);
+  const remaining=surviving.filter(r=>r.summary.includes('Aeonstave'));
+  expect(remaining.map(r=>[r.window,r.units])).toEqual([['Shooting',['other']],['Movement',['other']],['Fight',['other']]]);
+  expect(remaining.find(r=>r.window==='Fight')?.summary).not.toContain('Blast');
  });
 
  it('carries a tachyon arrow into end-of-Movement Overwatch only for its equipped Overlord',()=>{

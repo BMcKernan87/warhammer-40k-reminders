@@ -1,0 +1,27 @@
+name: Published Necron weapons
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/import-necron-weapon-profiles.mjs
+      - src/necron-weapon-profiles.generated.ts
+      - src/necron-weapon-cues.ts
+      - .github/workflows/published-necron-weapons.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Import the current edition and validate card identity
+        run: node scripts/import-wahapedia-11e.mjs "$RUNNER_TEMP/necron-review"
+      - name: Compare checked-in weapon profiles with current cards
+        run: |
+          node scripts/import-necron-weapon-profiles.mjs "$RUNNER_TEMP/necron-review/review.json"
+          git diff --exit-code -- src/necron-weapon-profiles.generated.ts

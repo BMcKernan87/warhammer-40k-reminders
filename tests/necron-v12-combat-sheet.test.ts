@@ -71,7 +71,8 @@ describe('printed weapon effects depend on the equipped weapon and shooting type
     expect(ranged[0].summary).toMatch(/Heavy.*3″.*set up this turn/);
     expect(ranged[0].summary).toMatch(/Sustained Hits 1.*1 extra hit/);
     expect(ranged[1].summary).toMatch(/Rapid Fire 6.*6 attacks within half range/);
-    expect(ranged[1].summary).not.toMatch(/Sustained Hits|Lethal Hits|Heavy \(|Gauss destructor/);
+    expect(ranged[1].summary).not.toMatch(/Sustained Hits|Lethal Hits|Heavy \(/);
+    expect(ranged[1].summary).toMatch(/Gauss destructor \(1 originally equipped model.*48″, A 1, BS 3\+, S 14, AP -4, D 6/);
     expect(named(sheet(squad('Deathmarks')),'Ranged weapon abilities').find(r=>r.window==='Movement')?.summary).toMatch(/Precision.*visible enemy Character/);
   });
   it('distinguishes the optional Lethal choice, prevented wound roll, and exact blaster bearer count',()=>{

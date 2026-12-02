@@ -6,7 +6,7 @@ import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArk
 import {CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
-import {necronMovementWeapons,printedNecronWeapon,weaponSummary} from './necron-weapon-cues';
+import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponSummary} from './necron-weapon-cues';
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
@@ -242,7 +242,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       for(const window of windows){
         if(window==='Movement'&&rule.id.startsWith('weapons-')&&necronKeywords.TITANIC.has(squad.unit))continue;
         const weapon=rule.id.startsWith('weapons-');
-        let summary=weapon?weaponSummary(squad,window==='Fight'?'fight':'shoot',window==='Movement'):referenceText(rule,squad,battleRoster);
+        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement'):undefined;
+        const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
+        let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster);
         if(!summary)continue;
         const snapAttack=window==='Movement'&&snapAttackAbilities.has(rule.id);
         const movementDefence=window==='Movement'&&movementDefences.has(rule.id);
@@ -263,7 +265,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
           joined?' While joined: '+joined.members.map(m=>m.id).join(', ')+'.':'';
         const chargeReaction=rule.id==='skorpekh-lord'||rule.id==='charge-reroll';
         const ownMove=rule.id==='wraith-form'||rule.id==='praetorian-fallback';
-        const reminder:GeneratedReminder={id,title:squad.id+' · '+rule.title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
+        const reminder:GeneratedReminder={id,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
           turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove?'own':rule.turn,
