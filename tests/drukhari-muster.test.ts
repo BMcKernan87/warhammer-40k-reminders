@@ -53,8 +53,9 @@ it('normalizes saved Reaper spelling and records both current force dispositions
  const padded={...a,detachments2026:["  reaper's wager  "]};
  expect(drukhariAllyAllowance(padded)).toBe(1000);expect(drukhariMusterUnits(padded)).not.toContain('Corsair Voidreavers');
 });
-it.each([['Spectacle of Spite','Exhibition of Slaughter'],['Covenite Coterie','Tools of Torment'],['Kabalite Cartel','Kabalite Agonysts']])('rejects the shared unique tag for %s and %s even within the DP budget',(a,b)=>{
- expect(detachmentBudget('Drukhari',[a,b],'Strike Force')).toMatchObject({spent:3,valid:false});
+it.each([['Spectacle of Spite','Exhibition of Slaughter'],['Covenite Coterie','Tools of Torment'],['Kabalite Cartel','Kabalite Agonysts']])('permits the Codex and faction-pack pair %s and %s within the Strike Force budget',(a,b)=>{
+ expect(detachmentBudget('Drukhari',[a,b],'Strike Force')).toMatchObject({spent:3,valid:true});
+ expect(detachmentBudget('Drukhari',[a,b],'Incursion')).toMatchObject({spent:3,valid:false});
 });
 it('allows three distinct one-DP detachment tags and uses current dispositions',()=>{
  const b=detachmentBudget('Drukhari',['Exhibition of Slaughter','Kabalite Agonysts','Tools of Torment'],'Strike Force');

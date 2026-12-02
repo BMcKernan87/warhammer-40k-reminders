@@ -314,7 +314,13 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
     const upgrades = eligibleUpgrades2026(army, entry.unit, id);
     for (const detail of details) {
       const n = normalize(detail.replace(/^enhancements?\s*:\s*/i,''));
-      const upgrade = upgrades.find(u => n === normalize(u.name) || contains(n, normalize(u.name)));
+      const exact = upgrades.find(u => n === normalize(u.name));
+      const matches = upgrades.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
+      const upgrade = exact ?? (matches.length === 1 ? matches[0] : undefined);
+      if (!upgrade && matches.length > 1) {
+        skipped.push(detail + ' on ' + entry.unit + ' needs a detachment name');
+        continue;
+      }
       if (upgrade) {
         try { army = selectUpgrade2026(army, id, upgrade.name); } catch { skipped.push(upgrade.name + ' on ' + entry.unit); }
         continue;

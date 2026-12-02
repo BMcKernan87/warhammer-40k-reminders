@@ -18,7 +18,7 @@ export function eligibleDrukhariUpgrades(army:ArmySelection,unit:string,id?:stri
  const detachments=drukhariSelectedDetachments(army),found=expandRoster(army).find(s=>s.unit===unit&&(!id||s.id===id));
  if(id&&!found)return [];
  const bearer=found??{id:unit,unit},tags=drukhariKeywords(army,bearer);
- return DRUKHARI_UPGRADES.filter(u=>{
+ const eligible=DRUKHARI_UPGRADES.filter(u=>{
   if(!detachments.includes(u.detachment)||!u.units.some(n=>n===unit))return false;
   if(u.repeatable)return true;
   if(!tags.has('CHARACTER')||tags.has('EPIC HERO'))return false;
@@ -27,10 +27,14 @@ export function eligibleDrukhariUpgrades(army:ArmySelection,unit:string,id?:stri
   if(!tags.has('DRUKHARI')&&!(u.detachment==='Reaper’s Wager'&&tags.has('HARLEQUINS')))return false;
   return true;
  });
+ return eligible.map(u=>({
+  ...u,baseName:u.name,
+  name:eligible.some(other=>other.id!==u.id&&other.name===u.name)?u.name+' ('+u.detachment+')':u.name,
+ }));
 }
 export function drukhariHasUpgrade(army:ArmySelection,squad:RosterInstance,name:string,detachment?:string):boolean{
  const choice=army.upgrades2026?.[squad.id]??army.upgrades2026?.[squad.unit]??squad.enhancement;
- return choice===name&&eligibleDrukhariUpgrades(army,squad.unit,squad.id).some(u=>u.name===name&&(!detachment||u.detachment===detachment));
+ return eligibleDrukhariUpgrades(army,squad.unit,squad.id).some(u=>u.name===choice&&u.baseName===name&&(!detachment||u.detachment===detachment));
 }
 function formationBearers(army:ArmySelection,squad:RosterInstance,roster:readonly RosterInstance[]){
  return drukhariFormations(army,roster).find(f=>f.members.some(m=>m.id===squad.id))?.members??[squad];

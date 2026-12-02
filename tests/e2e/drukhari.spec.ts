@@ -154,3 +154,42 @@ test('desktop 2,000-point Reaper’s Wager saves two attached Harlequin cargoes,
  await expect(skyweavers).toContainText('1 × Skyweaver haywire cannon');await expect(skyweavers).toContainText('1 × Shuriken cannon');
  await verifyPrint(page,info);
 });
+
+test('keeps the purchased Periapt when a second legal detachment offers a different printed version',async({page},info)=>{
+ const codex='Spectacle of Spite',pack='Exhibition of Slaughter',name='Periapt of Torments';
+ const choice=(source:string)=>name+' ('+source+')';
+ await page.goto('./');await page.getByLabel('Army faction',{exact:true}).selectOption('Drukhari');
+ const option=(det:string)=>page.getByRole('checkbox',{name:new RegExp('^'+det+' ')});
+ await option(codex).check();
+ for(const unit of ['Succubus','Wyches']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await field(page,'Attach squad','Succubus#1').selectOption('Wyches#1');
+ const enhancement=field(page,'11th upgrade for squad','Succubus#1');
+ await enhancement.selectOption(name);
+ const total=page.getByText(/Recorded 11th-edition total:/);
+ const starting=Number((await total.innerText()).match(/(\d+) points/)![1]);
+ await option(pack).check();
+ await expect(enhancement).toHaveValue(choice(codex));
+ await expect(enhancement.locator('option',{hasText:choice(pack)})).toHaveText(choice(pack)+' (+20 pts)');
+ await expect(enhancement.locator('option',{hasText:choice(codex)})).toHaveText(choice(codex)+' (+25 pts)');
+ await enhancement.selectOption(choice(pack));
+ await expect(total).toHaveText('Recorded 11th-edition total: '+(starting-5)+' points');
+ await page.reload();
+ await expect(enhancement).toHaveValue(choice(pack));
+ await expect(field(page,'Attach squad','Succubus#1')).toHaveValue('Wyches#1');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Movement');
+ const title=choice(pack)+' · Succubus#1';
+ await expect(phaseCard(page,title)).toContainText('all snap shooting');
+ await expect(phaseCard(page,choice(codex)+' · Succubus#1')).toHaveCount(0);
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ await expect(phaseCard(page,title)).toContainText('Nanosaturation');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title).filter({hasText:'Fire Overwatch'})).toContainText('Wyches#1');
+ await expect(printCard(page,title).filter({hasText:'normal return fire'})).toContainText('Wyches#1');
+ await expect(printCard(page,'Combat Drugs')).toBeVisible();
+ await expect(printCard(page,'Exacting Cruelty')).toBeVisible();
+ await verifyPrint(page,info);
+});

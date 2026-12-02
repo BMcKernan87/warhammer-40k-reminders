@@ -1,6 +1,6 @@
 // Generated from the November 23 11e export and October MFM v1.6.
 export const VOTANN_DETACHMENTS=[
-  {"name":"Hearthband","dp":3,"disposition":"Priority Assets","additionalDispositions":["Reconnaissance"]},
+  {"name":"Hearthband","dp":3,"disposition":"Priority Assets","tag":"Hearthband","additionalDispositions":["Reconnaissance"]},
   {"name":"Needgaârd Oathband","dp":2,"disposition":"Purge the Foe"},
   {"name":"Persecution Prospect","dp":2,"disposition":"Disruption"},
   {"name":"Dêlve Assault Shift","dp":2,"disposition":"Purge the Foe"},
@@ -9,7 +9,7 @@ export const VOTANN_DETACHMENTS=[
   {"name":"Mercenary Oathband","dp":2,"disposition":"Take and Hold"},
   {"name":"Armoured Trailblazers","dp":1,"disposition":"Disruption"},
   {"name":"Farseekers","dp":1,"disposition":"Reconnaissance"},
-  {"name":"Hearthguard Covenant","dp":1,"disposition":"Priority Assets"}
+  {"name":"Hearthguard Covenant","dp":1,"disposition":"Priority Assets","tag":"Hearthband"}
 ] as const;
 export const VOTANN_UPGRADES=[
   {"id":"000010451002","name":"Fârstrydr Node","detachment":"Hearthfyre Arsenal","points":20,"repeatable":false,"units":["Brôkhyr Iron-master","Memnyr Strategist"]},

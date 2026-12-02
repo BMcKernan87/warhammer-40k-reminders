@@ -1,5 +1,5 @@
 import {currentNecronDetachment} from './necron-detachment-names';
-import {spaceMarineAvailableDetachments,spaceMarineDetachmentGroups} from './space-marines-detachment-data';
+import {spaceMarineAvailableDetachments} from './space-marines-detachment-data';
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {SM_DETACHMENTS} from './space-marines-detachments.generated';
 import {currentSpaceMarineDetachment} from './space-marines-upgrades';
@@ -29,7 +29,7 @@ import {VOTANN_DETACHMENTS} from './votann-detachments.generated';
 import type {Faction} from './catalog';
 import {DAEMON_DETACHMENTS} from './chaos-daemon-detachments.generated';
 export type ForceDisposition='Take and Hold'|'Disruption'|'Purge the Foe'|'Priority Assets'|'Reconnaissance';
-export interface Detachment2026 {name:string;disposition:ForceDisposition;dp:1|2|3;additionalDispositions?:readonly ForceDisposition[]}
+export interface Detachment2026 {name:string;disposition:ForceDisposition;dp:1|2|3;tag?:string;additionalDispositions?:readonly ForceDisposition[]}
 export const EDITION_2026_SOURCE='https://www.warhammer-community.com/en-gb/articles/fchkklcq/new40k-download-new-xenos-faction-packs-today/';
 export const DETACHMENTS_2026:Partial<Record<Faction,readonly Detachment2026[]>>={
  'Space Marines':SM_DETACHMENTS,
@@ -58,27 +58,27 @@ export const DETACHMENTS_2026:Partial<Record<Faction,readonly Detachment2026[]>>
  "Imperial Knights":[
   {name:"Dominus Foebreakers",disposition:"Priority Assets",dp:1},
   {name:"Questor Forgepact",disposition:"Disruption",dp:1},
-  {name:"Throne-bonded Outriders",disposition:"Reconnaissance",dp:1},
+  {name:"Throne-bonded Outriders",tag:"Armigers",disposition:"Reconnaissance",dp:1},
   {name:"Freeblade Company",disposition:"Priority Assets",additionalDispositions:["Purge the Foe"],dp:3},
   {name:"Gate Warden Lance",disposition:"Take and Hold",dp:2},
   {name:"Questoris Companions",disposition:"Take and Hold",additionalDispositions:["Reconnaissance"],dp:3},
-  {name:"Spearhead-at-arms",disposition:"Reconnaissance",dp:2},
+  {name:"Spearhead-at-arms",tag:"Armigers",disposition:"Reconnaissance",dp:2},
   {name:"Valourstrike Lance",disposition:"Purge the Foe",dp:2},
  ],
  "Adeptus Custodes":[
-  {name:"Aquilan Shield",disposition:"Take and Hold",dp:1},
+  {name:"Aquilan Shield",tag:"Shield Host",disposition:"Take and Hold",dp:1},
   {name:"Auric Champions",disposition:"Purge the Foe",dp:1},
-  {name:"Dread Host",disposition:"Purge the Foe",dp:1},
-  {name:"Emissaries Imperatus",disposition:"Priority Assets",dp:1},
-  {name:"Emperor’s Chosen",disposition:"Priority Assets",dp:1},
+  {name:"Dread Host",tag:"Shield Host",disposition:"Purge the Foe",dp:1},
+  {name:"Emissaries Imperatus",tag:"Shield Host",disposition:"Priority Assets",dp:1},
+  {name:"Emperor’s Chosen",tag:"Shield Host",disposition:"Priority Assets",dp:1},
   {name:"Grav-Assault Force",disposition:"Reconnaissance",dp:1},
   {name:"Guardians of the Throne",disposition:"Priority Assets",additionalDispositions:["Purge the Foe"],dp:3},
   {name:"Honoured Companions",disposition:"Take and Hold",dp:1},
   {name:"Lions of the Emperor",disposition:"Disruption",dp:1},
   {name:"Might of the Moritoi",disposition:"Take and Hold",dp:1},
   {name:"Null Maiden Vigil",disposition:"Disruption",dp:1},
-  {name:"Shadowkeepers",disposition:"Purge the Foe",dp:1},
-  {name:"Solar Watch",disposition:"Reconnaissance",dp:1},
+  {name:"Shadowkeepers",tag:"Shield Host",disposition:"Purge the Foe",dp:1},
+  {name:"Solar Watch",tag:"Shield Host",disposition:"Reconnaissance",dp:1},
  ],
  "Imperial Agents":[
   {name:"Imperialis Fleet",disposition:"Reconnaissance",dp:2},
@@ -99,15 +99,15 @@ export const DETACHMENTS_2026:Partial<Record<Faction,readonly Detachment2026[]>>
  'Adepta Sororitas':SORORITAS_DETACHMENTS,
  'Grey Knights':GK_DETACHMENTS,
  Necrons:[
- {name:'Hand of the Dynasty',disposition:'Take and Hold',dp:1},
+ {name:'Hand of the Dynasty',tag:"Dynasty",disposition:'Take and Hold',dp:1},
  {name:'Skyshroud Spearhead',disposition:'Reconnaissance',dp:1},
- {name:"The Phaeron's Armoury",disposition:'Priority Assets',dp:1},
+ {name:"The Phaeron's Armoury",tag:"Hypercrypt",disposition:'Priority Assets',dp:1},
  {name:'Annihilation Legion',disposition:'Purge the Foe',dp:2},
- {name:'Awakened Dynasty',disposition:'Take and Hold',additionalDispositions:['Priority Assets'],dp:3},
+ {name:'Awakened Dynasty',tag:"Dynasty",disposition:'Take and Hold',additionalDispositions:['Priority Assets'],dp:3},
  {name:'Canoptek Court',disposition:'Take and Hold',dp:2},
  {name:'Cryptek Conclave',disposition:'Priority Assets',dp:2},
  {name:'Cursed Legion',disposition:'Purge the Foe',dp:2},
- {name:'Hypercrypt Legion',disposition:'Reconnaissance',dp:2},
+ {name:'Hypercrypt Legion',tag:"Hypercrypt",disposition:'Reconnaissance',dp:2},
  {name:'Obeisance Phalanx',disposition:'Disruption',dp:2},
  {name:'Pantheon of Woe',disposition:'Disruption',dp:2},
  {name:'Starshatter Arsenal',disposition:'Priority Assets',additionalDispositions:['Purge the Foe'],dp:3}],
@@ -136,14 +136,27 @@ export const BATTLE_SIZES_2026:Record<BattleSize2026,{points:number;dp:number;en
 };
 export function detachmentBudget(faction:Faction,selected:readonly string[],size:BattleSize2026){
  const available=DETACHMENTS_2026[faction];
- if(!available)return {supported:false,spent:0,limit:BATTLE_SIZES_2026[size].dp,valid:false,dispositions:[] as ForceDisposition[]};
+ if(!available)return {supported:false,spent:0,limit:BATTLE_SIZES_2026[size].dp,valid:false,reason:"No detachments are available for this faction.",dispositions:[] as ForceDisposition[]};
  const names=faction==='Necrons'?selected.map(currentNecronDetachment):isSpaceMarineFaction(faction)?selected.map(currentSpaceMarineDetachment):faction==='Aeldari'?selected.map(currentAeldariDetachment):faction==='Drukhari'?selected.map(currentDrukhariDetachment):faction==='Chaos Space Marines'?selected.map(currentCsmDetachment):faction==='Tyranids'?selected.map(currentTyranidDetachment):faction==='T’au Empire'?selected.map(currentTauDetachment):faction==='Adeptus Mechanicus'?selected.map(currentMechanicusDetachment):faction==='Death Guard'?selected.map(currentDeathGuardDetachment):faction==='Emperor’s Children'?selected.map(currentEcDetachment):faction==='Genestealer Cults'?selected.map(currentGscDetachment):selected;
  const entries=names.map(name=>available.find(d=>d.name===name));
  const spent=entries.reduce((sum,d)=>sum+(d?.dp||0),0);
- const groups=isSpaceMarineFaction(faction)?spaceMarineDetachmentGroups(faction):faction==='Aeldari'?[['Fateful Performance','Twilight Flickers']]:faction==='Drukhari'?[['Spectacle of Spite','Exhibition of Slaughter'],['Covenite Coterie','Tools of Torment'],['Kabalite Cartel','Kabalite Agonysts']]:faction==='Chaos Space Marines'?[['Murdertalon Raiders','Nightmare Hunt']]:faction==='T’au Empire'?[['Retaliation Cadre','Experimental Prototype Cadre'],['Kroot Hunting Pack','Auxiliary Cadre']]:faction==='Adeptus Mechanicus'?[['Data-Psalm Conclave','Luminen Auto-choir']]:faction==='Adepta Sororitas'?[['Champions of Faith','Sacred Champions']]:faction==='Thousand Sons'?[['Servants of Change','Warpmeld Pact']]:faction==='Astra Militarum'?[['Abhuman Auxiliaries','Grizzled Company'],['Recon Element','Designation Force']]:faction==='Genestealer Cults'?[['Host of Ascension','Xenocult Masses']]:faction==='Adeptus Custodes'?[['Aquilan Shield','Dread Host','Emissaries Imperatus','Emperor’s Chosen','Shadowkeepers','Solar Watch']]:faction==='Necrons'?[['Awakened Dynasty','Hand of the Dynasty'],['Hypercrypt Legion',"The Phaeron's Armoury"]]:faction==='Imperial Knights'?[['Spearhead-at-arms','Throne-bonded Outriders']]:[];
- const conflicts=groups.some(group=>names.filter(d=>group.includes(d)).length>1);
  const limit=BATTLE_SIZES_2026[size].dp;
  const soloThreeDP=size==='Incursion'&&entries.length===1&&entries[0]?.dp===3;
- return {supported:true,spent,limit:soloThreeDP?3:limit,valid:selected.length>0&&new Set(names).size===names.length&&entries.every(Boolean)&&!conflicts&&(spent<=limit||soloThreeDP),dispositions:[...new Set(entries.filter((d):d is Detachment2026=>!!d).flatMap(d=>[d.disposition,...(d.additionalDispositions??[])]))]};
+ const budget=soloThreeDP?3:limit;
+ const tagged=new Map<string,string>();
+ let reason:string|undefined;
+ for(const [i,entry] of entries.entries()){
+  if(!entry){reason=names[i]+' is unavailable to '+faction+'.';break;}
+  if(names.indexOf(entry.name)<i){reason='Choose '+entry.name+' only once.';break;}
+  if(entry.tag){
+   const other=tagged.get(entry.tag);
+   if(other){reason=other+' and '+entry.name+' both have the '+entry.tag+' tag. Choose one.';break;}
+   tagged.set(entry.tag,entry.name);
+  }
+ }
+ if(!selected.length)reason='Select a detachment.';
+ if(!reason&&spent>budget)reason=spent+' Detachment Points exceed the '+limit+' DP budget for '+size+'.';
+ const dispositions=[...new Set(entries.flatMap(d=>d?[d.disposition,...(d.additionalDispositions??[])]:[]))];
+ return {supported:true,spent,limit:budget,valid:!reason,reason,dispositions};
 }
 import {GK_DETACHMENTS} from './grey-knights-detachments.generated';

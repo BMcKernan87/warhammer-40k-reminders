@@ -2,7 +2,7 @@ import {currentNecronDetachment} from './necron-detachment-names';
 import {eligibleChapterUpgrades} from './space-marine-chapters-upgrades';
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {eligibleSpaceMarineUpgrades} from './space-marines-upgrades';
-import {eligibleAeldariUpgrades,aeldariUpgradeBaseName} from './aeldari-upgrades';
+import {eligibleAeldariUpgrades} from './aeldari-upgrades';
 import {eligibleDrukhariUpgrades} from './drukhari-upgrades';
 import {eligibleCsmUpgrades} from './csm-detachment-data';
 import {eligibleTyranidUpgrades} from './tyranid-detachment-data';
@@ -29,7 +29,7 @@ import {NECRON_ENHANCEMENT_POINTS,REPEATABLE_NECRON_UPGRADES,PANTHEON_BINDINGS} 
 import {NECRON_CHARACTER_BEARERS,DESTROYER_BEARERS,OVERLORD_BEARERS,REMAINING_NECRON_SOURCE} from './necron-remaining-detachments';
 import {COURT_BEARERS,HYPERCRYPT_BEARERS,COURT_HYPERCRYPT_SOURCE} from './necron-canoptek-hypercrypt';
 import {expandRoster,reconcileInstanceAttachments} from './roster-instances';
-export interface Upgrade2026 {name:string;faction:ArmySelection['faction'];detachment:string;unit:string;source:string;points?:number;repeatable?:boolean;countsTowardLimit?:boolean}
+export interface Upgrade2026 {name:string;baseName?:string;faction:ArmySelection['faction'];detachment:string;unit:string;source:string;points?:number;repeatable?:boolean;countsTowardLimit?:boolean}
 const NECRON_SOURCE='https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf';
 export const UPGRADES_2026:readonly Upgrade2026[]=[
  {name:'Enlivened Sentinels',faction:'Necrons',detachment:'Hand of the Dynasty',unit:'Necron Warriors',source:NECRON_SOURCE},
@@ -196,7 +196,7 @@ export function upgradeError2026(army:ArmySelection):string|null{
   const formation=s.attachedTo??s.id;
   if(formations.has(formation))return 'Only one enhancement or Upgrade is allowed per attached formation';
   formations.add(formation);
-  const uniqueName=army.faction==='Aeldari'?aeldariUpgradeBaseName(name):name;
+  const uniqueName=option.baseName??name;
   const count=(counts.get(uniqueName)??0)+1;
   if(count>((option.repeatable??REPEATABLE_NECRON_UPGRADES.has(name))?3:1))return name+' exceeds its allowed number of copies';
   counts.set(uniqueName,count);

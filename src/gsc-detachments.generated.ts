@@ -26,15 +26,15 @@ export const GSC_NATIVE_RULES=[
   {"unit":"Acolyte Hybrids With Hand Flamers","deepStrike":true,"ambush":true,"firingDeck":false}
 ] as const;
 export const GSC_DETACHMENTS=[
-  {"name":"Host of Ascension","dp":3,"disposition":"Take and Hold","additionalDispositions":["Reconnaissance"]},
+  {"name":"Host of Ascension","dp":3,"disposition":"Take and Hold","tag":"Hosts","additionalDispositions":["Reconnaissance"]},
   {"name":"Xenocreed Congregation","dp":2,"disposition":"Priority Assets"},
   {"name":"Biosanctic Broodsurge","dp":2,"disposition":"Take and Hold"},
   {"name":"Outlander Claw","dp":2,"disposition":"Reconnaissance"},
   {"name":"Brood Brothers Auxilia","dp":2,"disposition":"Take and Hold"},
   {"name":"Final Day","dp":2,"disposition":"Purge the Foe"},
   {"name":"Heroes of the Uprising","dp":1,"disposition":"Disruption"},
-  {"name":"Purestrain Broodswarm","dp":1,"disposition":"Priority Assets"},
-  {"name":"Xenocult Masses","dp":1,"disposition":"Reconnaissance"}
+  {"name":"Purestrain Broodswarm","dp":1,"disposition":"Priority Assets","tag":"Purestrain"},
+  {"name":"Xenocult Masses","dp":1,"disposition":"Reconnaissance","tag":"Hosts"}
 ] as const;
 export const GSC_UPGRADES=[
   {"id":"000009075002","name":"Predatory Instincts","detachment":"Biosanctic Broodsurge","points":20,"repeatable":false,"units":["Abominant","Biophagus","Patriarch"]},

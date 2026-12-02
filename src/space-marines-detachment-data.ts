@@ -9,8 +9,3 @@ export function spaceMarineAvailableDetachments(faction:Faction){
  if(!isSpaceMarineFaction(faction))return [];
  return [...SM_DETACHMENTS.filter(d=>!coreChapterDetachments.has(d.name)&&(faction!=='Black Templars'||d.name!=='Gladius Task Force')),...CHAPTER_DETACHMENTS.filter(d=>d.faction===faction)];
 }
-export function spaceMarineDetachmentGroups(faction:Faction):string[][]{
- const tags=new Map<string,string[]>();
- for(const d of spaceMarineAvailableDetachments(faction))if('tag' in d)tags.set(d.tag,[...tags.get(d.tag)??[],d.name]);
- return [...tags.values()];
-}

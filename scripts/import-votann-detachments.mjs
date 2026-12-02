@@ -13,7 +13,8 @@ for(const det of tables.Detachments.filter(d=>d.faction_id==='LoV'&&!d.type)){
  const objectives=det.force_disposition.split(/,\s*/).map(s=>s.toUpperCase());
  if(!manual||manual.dp!==Number(det.dp)||objectives.sort().join()!==[...manual.objectives].sort().join())throw Error('MFM disagreement for '+det.name);
  const [disposition,...additional]=manual.objectives.map(title);
- detachments.set(det.id,{name:det.name,dp:manual.dp,disposition,...(additional.length?{additionalDispositions:additional}:{})});
+ const tag=manual.unique;
+ detachments.set(det.id,{name:det.name,dp:manual.dp,disposition,...(tag?{tag}:{}),...(additional.length?{additionalDispositions:additional}:{})});
 }
 const sheets=new Map(tables.Datasheets.filter(d=>d.faction_id==='LoV'&&tables.Source.some(s=>s.id===d.source_id&&s.edition==='11'&&s.name==='Leagues of Votann')).map(d=>[d.id,d.name]));
 const unitLinks=(table,key,id)=>[...new Set(table.filter(r=>r[key]===id&&sheets.has(r.datasheet_id)).map(r=>sheets.get(r.datasheet_id)))].sort();

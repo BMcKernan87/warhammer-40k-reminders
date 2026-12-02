@@ -20,7 +20,9 @@ for(const det of tables.Detachments.filter(d=>d.faction_id==='DRU'&&!d.type)){
  const objectives=det.force_disposition.split(/,\s*/).map(s=>s.toUpperCase());
  if(!manual||manual.dp!==Number(det.dp)||objectives.sort().join()!==[...manual.objectives].sort().join())throw Error('MFM disagreement for '+det.name);
  const [disposition,...additional]=manual.objectives.map(title);
- const tag=({'Spectacle of Spite':'Wych Cult','Exhibition of Slaughter':'Wych Cult','Covenite Coterie':'Covens','Tools of Torment':'Covens','Kabalite Cartel':'Kabal','Kabalite Agonysts':'Kabal'})[det.name];
+ // Only the three faction-pack cards explicitly retain these restrictions.
+ // MFM v1.6 gives the corresponding Codex detachments no Unique tag.
+ const tag=manual.unique??({'Exhibition of Slaughter':'Wych Cult','Tools of Torment':'Covens','Kabalite Agonysts':'Kabal'})[det.name];
  detachments.set(det.id,{name:det.name,dp:manual.dp,disposition,...(tag?{tag}:{}),...(additional.length?{additionalDispositions:additional}:{})});
 }
 const sources=new Map(tables.Source.map(s=>[s.id,s]));
