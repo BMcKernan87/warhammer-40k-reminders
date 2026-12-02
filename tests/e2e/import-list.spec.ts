@@ -1,6 +1,34 @@
 import {expect, test} from '@playwright/test';
 import {verifyPrint} from './printed-phases';
 
+test('imported Marine specialists retain their printed reminder and paid weapon after reopening',async({page},info)=>{
+  await page.goto('./');
+  await page.getByLabel('Army list').fill(`Space Marines
+Gladius Task Force
+Captain
+Victrix Honour Guard
+  • 1x Chapter Ancient
+  • 2x Victrix Honour Guard
+Desolation Squad
+  • 1x Desolation Sergeant
+    ◦ 1x Vengor launcher
+  • 4x Desolation Marine
+    ◦ 4x Superkrak rocket launcher`);
+  await page.getByRole('button',{name:'Import list',exact:true}).click();
+  const model=page.getByLabel('Victrix Honour Guard 1 · Model for Victrix Honour Guard#1',{exact:true});
+  await expect(model).toHaveValue('Chapter Ancient');
+  await page.reload();
+  await expect(model).toHaveValue('Chapter Ancient');
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  await page.emulateMedia({media:'print'});
+  const printed=page.getByRole('region',{name:'Printable army reminders'});
+  await expect(printed.getByText('Secured objective · banner',{exact:true})).toHaveCount(5);
+  const gun=printed.getByText('Desolation Squad#1 · Ranged weapon profiles',{exact:true}).locator('..').filter({hasText:'Your turn'});
+  await expect(gun).toContainText('4 × Superkrak Rocket Launcher');
+  await expect(gun).toContainText('1 × Vengor Launcher');
+  await verifyPrint(page,info);
+});
+
 const LIST = `Dynasty Strike (2000 Points)
 
 Necrons
