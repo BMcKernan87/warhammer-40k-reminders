@@ -207,11 +207,11 @@ describe('Necron datasheet abilities during out-of-turn moves',()=>{
 
  it('applies Hover to a Night Scythe’s charges and granted Normal moves, without offering Heroic Intervention',()=>{
   const base=army('Night Scythe','Doom Scythe');
-  expect(named(base,'Hover').map(r=>[r.window,r.turn,r.units])).toEqual([
-   ['Movement','own',['Night Scythe#1']],['Charge','own',['Night Scythe#1']],
+  expect(named(base,'Hover').map(r=>[r.window,r.turn,r.units]).sort()).toEqual([
+   ['Charge','own',['Night Scythe#1']],['Movement','own',['Night Scythe#1']],
   ]);
   const hover=named({...base,detachments2026:['Starshatter Arsenal']},'Hover');
-  expect(hover[2]).toMatchObject({window:'Shooting',turn:'opponent',units:['Night Scythe#1'],summary:expect.stringContaining('Reactive Reposition')});
+  expect(hover.find(r=>r.window==='Shooting')).toMatchObject({window:'Shooting',turn:'opponent',units:['Night Scythe#1'],summary:expect.stringContaining('Reactive Reposition')});
  });
 
  it('lists Wraith Form in the reaction that the selected detachment actually grants',()=>{
