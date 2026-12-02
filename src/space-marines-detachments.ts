@@ -495,7 +495,7 @@ export function spaceMarineUpgradeReminders(army:ArmySelection,roster:readonly R
     for(const phase of ['Shooting','Fight'] as const)row('champion',phase,'either','during','Friendly Astartes Infantry or Mounted formations within 6″ of this upgraded Dreadnought formation may re-roll Hit rolls of 1. The Dreadnought must survive to supply this aura. It does not apply to snap shooting.',eligible.filter(phase==='Fight'?melee:ranged));break;
    }
    case '000011228003':
-    for(const phase of phases)row('leadership',phase,'either','during','Friendly Astartes formations within 6″ of '+model+' may re-roll Leadership rolls. Measure from the actual Tacticus bearer; the aura ends if that bearer is destroyed. Do not replace a separately named test with a Leadership roll.',astartes);break;
+    for(const phase of phases)row('leadership',phase,'either','during','Friendly Astartes formations within 6″ of '+model+' may re-roll Leadership rolls, including Battle-shock rolls. Measure from the actual Tacticus bearer while it survives.',astartes);break;
   }
   }
  }

@@ -372,7 +372,7 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       const source = suffix && (DETACHMENTS_2026[faction] ?? []).find(d => normalize(d.name) === normalize(suffix[1]));
       const n = normalize(source && suffix ? named.slice(0, suffix.index) : named);
       if (mandatory && (!source || source.name === mandatory.detachment) && mandatory.names.some(name=>normalize(name)===n)) continue;
-      const options = source ? upgrades.filter(u => u.detachment === source.name) : upgrades;
+      const options = source ? upgrades.filter(u => u.detachment === source.name || u.equivalentDetachments?.includes(source.name)) : upgrades;
       const exact = options.find(u => n === normalize(u.name));
       const matches = options.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
       const upgrade = exact ?? (matches.length === 1 ? matches[0] : undefined);

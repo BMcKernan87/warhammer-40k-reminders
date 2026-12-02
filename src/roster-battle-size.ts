@@ -32,8 +32,10 @@ export function changeDetachments(army: ArmySelection, selected: string[]): Army
     const unit = bearer?.unit ?? key;
     const previous = eligibleUpgrades2026(army, unit, bearer?.id).find(u => u.name === name);
     if (!previous) continue;
+    const previousSources = previous.equivalentDetachments ?? [previous.detachment];
     const current = eligibleUpgrades2026(next, unit, bearer?.id).find(u =>
-      u.detachment === previous.detachment && (u.baseName ?? u.name) === (previous.baseName ?? previous.name));
+      (u.baseName ?? u.name) === (previous.baseName ?? previous.name) &&
+      (u.equivalentDetachments ?? [u.detachment]).some(source => previousSources.includes(source)));
     if (current) upgrades2026[key] = current.name;
   }
   return reconcileInstanceAttachments({...next, upgrades2026});
