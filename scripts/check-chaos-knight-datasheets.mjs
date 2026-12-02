@@ -53,7 +53,7 @@ const checks={
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
- const [catalog,roster,reminders,equipment,findings,eligibility,muster]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility','chaos-knights-data'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
+ const [catalog,roster,reminders,equipment,findings,eligibility,muster]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility','chaos-knights-data.generated'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
  const shared=new Map(tables.Abilities.map(a=>[a.id,a.name])),sources=new Map(tables.Source.map(s=>[s.id,s]));
  const cards=tables.Datasheets.filter(c=>c.faction_id==='QT'&&!sources.get(c.source_id)?.name.includes('Legends'));
  const errors=[],used=new Set(),inventory=new Set(),leaders={'Cultist Firebrand':'Cultist Mob','Dark Commune':'Accursed Cultists','Traitor Enforcer':'Traitor Guardsmen Squad'};
