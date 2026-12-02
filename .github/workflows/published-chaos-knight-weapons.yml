@@ -9,6 +9,7 @@ on:
       - src/knight-card-rules.ts
       - src/knight-loadouts.ts
       - scripts/check-chaos-knight-enhancements.mjs
+      - scripts/check-chaos-knight-datasheets.mjs
       - scripts/check-chaos-knight-detachments.mjs
       - scripts/check-chaos-knight-weapon-effects.mjs
       - scripts/import-knight-datasheet-rules.mjs
@@ -37,3 +38,5 @@ jobs:
         run: node scripts/check-chaos-knight-detachments.mjs
       - name: Compare every priced Chaos Knight upgrade to its applied phase effect
         run: node scripts/check-chaos-knight-enhancements.mjs
+      - name: Compare Chaos Knight datasheet abilities, saves and damaged brackets with the printed cards
+        run: node scripts/check-chaos-knight-datasheets.mjs

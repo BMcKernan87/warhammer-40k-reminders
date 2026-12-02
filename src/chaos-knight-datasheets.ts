@@ -172,7 +172,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     }
     if(unit==='Traitor Enforcer'){
       for(const when of everyPhase)add('Mutated Bodyguard',when,'While the Traitor Ogryn survives, Character models in this unit have Feel No Pain 4+. The Traitor Enforcer can ignore each wound it would lose on a 4+.');
-      if(body)add('Brutal Example',snap,'Once per turn while the Traitor Enforcer survives and leads '+formation+', target this formation with Fire Overwatch for 0 CP, including after another unit used it this turn. Destroy one of its Bodyguard models each time you do so. The usual unengaged, visibility and snap-shooting restrictions apply.',[formation]);
+      if(body)add('Brutal Example',snap,'Once per turn while the Traitor Enforcer survives and leads '+formation+', target this formation with Fire Overwatch for 0 CP, including after another unit used it this turn. Destroy one of its Bodyguard models before resolving Fire Overwatch. Only the surviving models shoot. The usual unengaged, visibility and snap-shooting restrictions apply.',[formation]);
     }
   }
   const styrix='Chaos Questoris Knight Styrix';
