@@ -60,13 +60,15 @@ const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
- const [catalog,roster,sheets,legality,upgrades]=await Promise.all(['catalog','roster-instances','reminders-11th','roster-findings','upgrades-2026'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
+ const [catalog,roster,sheets,legality,upgrades,edition]=await Promise.all(['catalog','roster-instances','reminders-11th','roster-findings','upgrades-2026','edition-2026'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
  const errors=[],seen=new Set(),primary=new Set(),stages=new Set();
  const detachments=tables.Detachments.filter(d=>d.faction_id==='QI'&&!d.type);
  for(const det of detachments){
+  const selected=edition.DETACHMENTS_2026['Imperial Knights'].find(d=>plain(d.name)===plain(det.name));
+  assert.ok(selected,'Missing published detachment '+det.name);
   const models=['Knight Paladin','Knight Castellan','Knight Destrier','Armiger Helverin','Armiger Warglaive'];
   if(det.name==='Questor Forgepact')models.push('Skitarii Rangers','Skitarii Marshal','Tech-priest Dominus');
-  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),detachments2026:[det.name],units:Object.fromEntries(models.map(n=>[n,1])),warlordId:'Knight Paladin#1'});
+  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),detachments2026:[selected.name],units:Object.fromEntries(models.map(n=>[n,1])),warlordId:'Knight Paladin#1'});
   if(det.name==='Questor Forgepact'){
    a=roster.setInstanceAttachment(a,'Skitarii Marshal#1','Skitarii Rangers#1');
    a=roster.setInstanceAttachment(a,'Tech-priest Dominus#1','Skitarii Rangers#1');
