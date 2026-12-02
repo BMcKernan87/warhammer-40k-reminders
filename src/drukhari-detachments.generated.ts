@@ -3,9 +3,9 @@ export const DRUKHARI_DETACHMENTS=[
   {"name":"Skysplinter Assault","dp":2,"disposition":"Reconnaissance"},
   {"name":"Reaper’s Wager","dp":3,"disposition":"Priority Assets","additionalDispositions":["Purge the Foe"]},
   {"name":"Realspace Raiders","dp":2,"disposition":"Priority Assets"},
-  {"name":"Spectacle of Spite","dp":2,"disposition":"Purge the Foe","tag":"Wych Cult"},
-  {"name":"Covenite Coterie","dp":2,"disposition":"Take and Hold","tag":"Covens"},
-  {"name":"Kabalite Cartel","dp":2,"disposition":"Disruption","tag":"Kabal"},
+  {"name":"Spectacle of Spite","dp":2,"disposition":"Purge the Foe"},
+  {"name":"Covenite Coterie","dp":2,"disposition":"Take and Hold"},
+  {"name":"Kabalite Cartel","dp":2,"disposition":"Disruption"},
   {"name":"Exhibition of Slaughter","dp":1,"disposition":"Reconnaissance","tag":"Wych Cult"},
   {"name":"Kabalite Agonysts","dp":1,"disposition":"Disruption","tag":"Kabal"},
   {"name":"Tools of Torment","dp":1,"disposition":"Take and Hold","tag":"Covens"}

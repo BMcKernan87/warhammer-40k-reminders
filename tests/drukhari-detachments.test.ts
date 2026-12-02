@@ -31,7 +31,7 @@ describe('Drukhari current matched-play detachment sources',()=>{
   expect(DRUKHARI_DETACHMENTS.find(d=>d.name===exhibition)?.disposition).toBe('Reconnaissance');
   expect(DRUKHARI_DETACHMENTS.find(d=>d.name===agonysts)?.disposition).toBe('Disruption');
   expect(DRUKHARI_DETACHMENTS.find(d=>d.name===reaper)).toMatchObject({dp:3,disposition:'Priority Assets',additionalDispositions:['Purge the Foe']});
-  expect(DRUKHARI_DETACHMENTS.filter(d=>'tag' in d).map(d=>[d.name,'tag' in d&&d.tag])).toEqual([[spite,'Wych Cult'],[coven,'Covens'],[cartel,'Kabal'],[exhibition,'Wych Cult'],[agonysts,'Kabal'],[tools,'Covens']]);
+  expect(DRUKHARI_DETACHMENTS.filter(d=>'tag' in d).map(d=>[d.name,'tag' in d&&d.tag])).toEqual([[exhibition,'Wych Cult'],[agonysts,'Kabal'],[tools,'Covens']]);
   expect(DRUKHARI_UPGRADES.filter(u=>u.repeatable).map(u=>u.name)).toEqual(['Elixir of the Corpse Courts']);
   expect([...DRUKHARI_STRATAGEMS,...DRUKHARI_UPGRADES,...DRUKHARI_TRAITS].every(r=>/^[0-9a-f]{64}$/.test(r.sourceHash))).toBe(true);
  });

@@ -177,7 +177,10 @@ export function drukhariDetachmentReminders(army:ArmySelection,roster:readonly R
   const row=(suffix:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,targets:readonly Form[]=[f])=>card('upgrade-'+upgrade.id+'-'+bearer.id+'-'+suffix,upgrade.name+' · '+bearer.id,window,turn,timing,summary,targets,upgrade.id);
   const ownRow=(suffix:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string)=>emit('upgrade-'+upgrade.id+'-'+bearer.id+'-'+suffix,upgrade.name+' · '+bearer.id,window,turn,timing,summary,[bearer],upgrade.id);
   switch(upgrade.id){
-   case '000011032002':row('snap','Movement','own','during','Enemy units cannot target this bearer’s formation with snap shooting attacks. This protection covers all snap shooting, not only Fire Overwatch.');break;
+   case '000011032002':
+    row('snap','Movement','own','end','Enemy units cannot target this bearer’s formation with snap shooting attacks. This protection covers all snap shooting, including Fire Overwatch at the end of your Movement phase.');
+    if(ranged(f))row('snap-return','Shooting','own','during','After this formation shoots, enemy units cannot select it for reactive snap shooting, including Nanosaturation or the snap-shooting option of Power of the Machine Spirit. Any eligible normal return fire still resolves.');
+    break;
    case '000010574002':row('pain','Pre-battle','either','during','This bearer’s formation is always Empowered. At each Pain ability’s printed activation timing, it can activate that ability without spending Pain tokens. Optional token costs for other enhancements or Stratagems are not waived. Only the actual formation containing the surviving bearer receives this benefit.');break;
    case '000010588002':
     ownRow('save','Pre-battle','either','during','Only this Archon bearer has a 3+ Save characteristic; its Bodyguards do not receive that Save.');
@@ -220,7 +223,7 @@ export function drukhariDetachmentReminders(army:ArmySelection,roster:readonly R
     row('infiltrate','Pre-battle','either','during','Every model in this Harlequins bearer’s formation has Infiltrators and Stealth while the bearer remains in the formation. Infiltrators permits deployment more than 8″ horizontally from the opponent’s deployment zone and all enemy units.');
     for(const [phase,turn] of incoming)row('stealth',phase,turn,'during','Every model in this Harlequins bearer’s formation has Stealth: under the current core rules it receives the Benefit of Cover against ranged attacks. Stealth does not subtract 1 from Hit rolls.');break;
    case '000010576004':row('raider','Fight','either','during','Each time this bearer’s formation destroys an enemy unit in the Fight phase, gain 1 additional Pain token if that enemy was within range of an objective marker when your formation was selected to fight. '+demise);break;
-   case '000010580004':row('overwatch','Movement','own','during','Enemy units cannot use Fire Overwatch to shoot at this bearer’s formation. This version of Periapt of Torments does not prohibit every other kind of snap shooting.');break;
+   case '000010580004':row('overwatch','Movement','own','end','Enemy units cannot use Fire Overwatch to shoot at this bearer’s formation. This version of Periapt of Torments does not prohibit every other kind of snap shooting.');break;
    case '000010584004':
     ownRow('wounds','Pre-battle','either','during','Only this Haemonculus bearer has +1 Wounds.');
     for(const [phase,turn] of incoming)row('toughness',phase,turn,'during','Every model in this Haemonculus bearer’s formation has +1 Toughness.');break;
