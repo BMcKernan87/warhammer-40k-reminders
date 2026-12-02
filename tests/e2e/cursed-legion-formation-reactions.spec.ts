@@ -34,5 +34,6 @@ test('saves and prints Cursed Legion bearers, advance permission and opponent ch
  await expect(charge).toContainText('no further CP');
  const fight=printed.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
  await expect(fight).toContainText('melee weapons equipped by Overlord#1.');
+ await expect(fight).toContainText('each model has Fights First until turn end');
  await verifyPrint(page,info);
 });

@@ -31,6 +31,8 @@ const start=flatPage.indexOf('unnaturalaggression');
 const section=flatPage.slice(start);
 assert(section.includes('chargephase')&&section.includes('within6')&&section.includes('resolv'), 'missing the 6-inch Charge rule in the publisher text; header offset '+start+' of '+flatPage.length);
 const deniesBonus=/doesnot(?:receive|gain)(?:any|a|the)?chargebonus|doesnot(?:receive|gain)(?:the)?benefitoffightsfirst/.test(section);
+assert(section.includes('resolvethatcharge')||section.includes('resolveacharge'), 'missing the final resolution in the published effect');
+if(!deniesBonus)assert(!section.includes('chargebonus')&&!section.includes('fightsfirst'), 'unrecognized exception in the official effect');
 console.log('Faction Pack v1.3 expressly denies a Charge bonus: '+deniesBonus);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
@@ -56,6 +58,9 @@ try{
  assert.equal(reactive.turn,'opponent');
  assert.equal(reactive.timing,'end');
  assert.equal(/no Charge bonus|does not receive any Charge bonus/i.test(reactive.summary),deniesBonus,'publisher ruling takes precedence over the export');
+ const fight=rows.find(r=>r.id==='11e-necron-cursed-reactive-charge-fight');
+ assert.equal(!!fight,!deniesBonus);
+ if(fight){assert.equal(fight.turn,'opponent');assert.deepEqual(fight.units,reactive.units);assert.match(fight.summary,/completed.*Charge move.*Fights First until turn end/);}
  assert.match(rows.find(r=>r.id==='11e-necron-cursed-cold-fervour-shooting').summary,/equipped by Overlord#1\./);
  console.log('Six Cursed Legion costs, effects and eligible formations matched the live '+review.revision+' export and the v1.3 faction pack.');
 }finally{await app.close();}

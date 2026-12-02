@@ -78,6 +78,11 @@ describe('Cursed Legion weapons and Charge reactions',()=>{
   const activation=enemy.find(r=>r.title==='Unnatural Aggression · 2CP')!;
   expect([...activation.units!].sort()).toEqual([id('Skorpekh Destroyers'),id('Triarch Praetorians')].sort());
   expect(activation.timing).toBe('end');
+  expect(activation.summary).toContain('every model gains Fights First');
+  const fight=rows.find(r=>r.id==='11e-necron-cursed-reactive-charge-fight')!;
+  expect(fight).toMatchObject({window:'Fight',turn:'opponent',units:activation.units});
+  expect(fight.title).not.toContain('CP');
+  expect(fight.summary).toContain('A failed charge gives no benefit');
   const without=generate11thReminders({...a,detachments2026:['Awakened Dynasty']});
   expect(without.some(r=>r.summary.includes('Unnatural Aggression'))).toBe(false);
   expect(new Set(rows.map(r=>r.id)).size).toBe(rows.length);
