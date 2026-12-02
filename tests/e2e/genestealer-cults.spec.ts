@@ -93,11 +93,12 @@ test('only the rifle Sanctus prints protection from return fire, while both mode
  await page.getByRole('button',{name:'Play reminders'}).click();
  const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
  const title=(copy:number)=>'Sanctus#'+copy+' · Cloaked Assassin';
+ const card=(copy:number)=>sheet.locator('.check').filter({has:page.getByText(title(copy),{exact:true})});
  await page.getByLabel('Show phase').selectOption('Movement');
- for(const copy of [1,2])await expect(sheet.getByText(title(copy),{exact:true}).locator('..')).toContainText('Fire Overwatch');
+ for(const copy of [1,2])await expect(card(copy)).toContainText('Fire Overwatch');
  await page.getByLabel('Show phase').selectOption('Shooting');
- await expect(sheet.getByText(title(1),{exact:true})).toHaveCount(0);
- await expect(sheet.getByText(title(2),{exact:true}).locator('..')).toContainText('Nanosaturation');
+ await expect(card(1)).toHaveCount(0);
+ await expect(card(2)).toContainText('Nanosaturation');
  await page.emulateMedia({media:'print'});
  const printed=page.getByRole('region',{name:'Printable army reminders'});
  await expect(printed.getByText(title(1),{exact:true})).toHaveCount(1);
