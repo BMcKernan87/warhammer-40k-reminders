@@ -14,7 +14,7 @@ const guns={
 };
 export function orkVehicleDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Orks')return [];
- const rows:GeneratedReminder[]=[];
+ const rows:GeneratedReminder[]=[],original=expandRoster(army);
  const speed=roster.filter(s=>orkKeywords(army,s).has('SPEED FREEKS'));
  for(const s of roster){
   if(!types.has(s.unit))continue;
@@ -63,6 +63,25 @@ export function orkVehicleDatasheetReminders(army:ArmySelection,roster:readonly 
      emit('artillery','Madcap Artillery · surviving crew','Shooting','own','during','This roster has mixed guns. If casualties leave all surviving Mek Gun models with the same gun, choose an enemy hit after this unit shoots and apply only that gun’s effect until your next turn. '+effects);
     }break;
    }
+  }
+ }
+ for(const s of original.filter(s=>s.unit==='Mek Gunz')){
+  const source='https://wahapedia.ru/wh40k11ed/factions/orks/Mek-Gunz';
+  const selected=Object.entries(guns).filter(([gun])=>knightWeaponCount(s,gun)>0);
+  const add=(key:string,title:string,window:ReminderWindow,turn:NonNullable<GeneratedReminder['turn']>,summary:string)=>rows.push({id:'11e-ork-vehicle-'+s.id+'-artillery-target-'+key+'-'+window+'-'+turn,sourceRuleId:'artillery-target-'+key,title:s.id+' · Madcap Artillery · '+title,window,turn,timing:'during',summary,source,origin:'unit',units:[s.id]});
+  if(selected.length===1){
+   const [gun]=selected[0],condition='If this Mek Gunz unit applied '+gun+' to an enemy it hit, ';
+   if(gun==='Bubblechukka'){
+    const summary=condition+'that enemy remains wobbled until the start of your next turn: while it attacks, its targets have the Benefit of Cover.';
+    add('bubble-move','wobbled enemy','Movement','own',summary);add('bubble-charge','wobbled enemy','Charge','own',summary);add('bubble-shoot','wobbled enemy','Shooting','opponent',summary);add('bubble-fight','wobbled enemy','Fight','either',summary);
+   }else if(gun==='Kustom Mega-kannon'){
+    const summary=condition+'that enemy remains zapped until the start of your next turn and worsens its Leadership by 1 whenever it tests.';
+    for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)add('kustom-'+window.toLowerCase(),'zapped enemy',window,'either',summary);
+   }else if(gun==='Smasha Gun')add('smasha','smashed enemy','Movement','opponent',condition+'that enemy remains smashed until the start of your next turn and its Move characteristic is reduced by 2″.');
+   else if(gun==='Traktor Kannon')add('traktor','grounded enemy','Movement','opponent',condition+'that enemy remains grounded until the start of your next turn and cannot take to the skies.');
+  }else if(selected.length>1){
+   const summary='This roster began with mixed Mek Gunz. If casualties left all surviving guns identical and Madcap Artillery was applied, retain only that gun’s debuff until the start of your next turn: Bubblechukka grants the target’s victims cover; Kustom Mega-kannon gives the target −1 Leadership; Smasha Gun gives it −2″ Move; Traktor Kannon prevents it taking to the skies.';
+   add('mixed-move','surviving crew target','Movement','either',summary);add('mixed-shoot','surviving crew target','Shooting','opponent',summary);add('mixed-fight','surviving crew target','Fight','either',summary);
   }
  }
  return rows;
