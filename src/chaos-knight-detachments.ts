@@ -187,12 +187,18 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    }
    case "preyslayer's mantle":
     cue('Movement','own','during',walkerText);break;
-   case 'final howl (aura)':
-    for(const phase of attacks)cue(phase,phase==='Shooting'?'own':'either','during','Friendly War Dogs within 6″ of the bearer re-roll Wound rolls of 1.',dogs);break;
+   case 'final howl (aura)':{
+    const effect='Friendly War Dogs within 6″ of the surviving bearer re-roll Wound rolls of 1. If Dominion is active, its aura reaches 9″.';
+    for(const phase of attacks)cue(phase,phase==='Shooting'?'own':'either','during',effect,dogs);
+    cue('Movement','opponent','end','If an eligible War Dog uses Fire Overwatch, its snap shots can still re-roll Wound rolls of 1. '+effect,dogs);break;
+   }
    case 'loping predator':
+    cue('Movement','own','during','When choosing whether to Advance, the bearer can still shoot its Assault ranged weapons in your Shooting phase.');
     cue('Shooting','own','during','The bearer’s ranged weapons gain Assault.');break;
    case 'panoply of the cursed knight':
-    for(const phase of attacks)cue(phase,'either','during','Worsen the AP of incoming attacks against the bearer by 1.');break;
+    for(const phase of [...attacks,'Movement'] as const)cue(phase,'either','during','Worsen the AP of incoming attacks against this bearer by 1.'+
+     (phase==='Movement'?' Apply this when a rule permits an attack during movement, including enemy Fire Overwatch.':''));
+    break;
    case "nightmare's master":
     cue('Fight','either','start','Every enemy unit engaged with the bearer takes a Battle-shock test.');break;
    case "tyrant's shadow":

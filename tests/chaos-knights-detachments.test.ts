@@ -71,7 +71,7 @@ describe('Chaos Knights faction and detachment reminders',()=>{
  it('prices and applies Panoply to the chosen War Dog instead of increasing its saving characteristic',()=>{
   const a=army('Houndpack Lance','War Dog Brigand','War Dog Karnivore','War Dog Stalker');
   const b={...a,upgrades2026:{'War Dog Stalker#1':'Panoply of the Cursed Knight'}};
-  expect(generate(b).filter(r=>r.title.includes('Panoply')).map(r=>[r.units,r.window])).toEqual([[['War Dog Stalker#1'],'Shooting'],[['War Dog Stalker#1'],'Fight']]);
+  expect(generate(b).filter(r=>r.title.includes('Panoply')).map(r=>[r.units,r.window])).toEqual([[['War Dog Stalker#1'],'Shooting'],[['War Dog Stalker#1'],'Fight'],[['War Dog Stalker#1'],'Movement']]);
   expect(generate(b).find(r=>r.title.includes('Panoply'))?.summary).toContain('AP');
  });
  it('uses detachment dispositions from the current point manual',()=>{
