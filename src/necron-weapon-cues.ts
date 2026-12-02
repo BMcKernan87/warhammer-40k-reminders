@@ -1,271 +1,272 @@
 import {weaponAbilityText} from './weapon-abilities-11th';
+import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import type {RosterInstance} from './roster-instances';
 import {NECRON_LOADOUTS,currentEquipmentName} from './necron-wargear';
 import type {TriggerRule} from './necron-battlefield-rules';
 
-interface WeaponCue {weapon:string; abilities:string; primary?:string; optional?:string; weaponsPerBearer?:number; note?:string}
+interface WeaponCue {weapon:string; primary?:string; optional?:string; weaponsPerBearer?:number; note?:string}
 interface WeaponPhases {shoot?:WeaponCue[]; fight?:WeaponCue[]}
 // Weapon profiles with printed keywords. Battle-selected Vault powers and the expendable tachyon arrow have separate reminders.
 const profiles:Record<string,WeaponPhases>={
   "Chronomancer": {
     shoot: [
-      {weapon:"Aeonstave", abilities:"Blast"},
+      {weapon:"Aeonstave"},
     ],
   },
   "Illuminor Szeras": {
     fight: [
-      {weapon:"Impaling legs", abilities:"Extra Attacks"},
+      {weapon:"Impaling legs"},
     ],
   },
   "Imotekh the Stormlord": {
     shoot: [
-      {weapon:"Gauntlet of Fire", abilities:"Ignores Cover, Torrent"},
+      {weapon:"Gauntlet of Fire"},
     ],
     fight: [
-      {weapon:"Staff of the Destroyer", abilities:"Devastating Wounds"},
+      {weapon:"Staff of the Destroyer"},
     ],
   },
   "Nekrosor Ammentar": {
     shoot: [
-      {weapon:"Enmitic disintegrators", abilities:"Ignores Cover, Pistol, Sustained Hits 2"},
+      {weapon:"Enmitic disintegrators"},
     ],
     fight: [
-      {weapon:"Blade tail and whip coils", abilities:"Extra Attacks"},
+      {weapon:"Blade tail and whip coils"},
     ],
   },
   "Orikan the Diviner": {
     fight: [
-      {weapon:"Staff of Tomorrow", abilities:"Devastating Wounds"},
+      {weapon:"Staff of Tomorrow"},
     ],
   },
   "Trazyn the Infinite": {
     fight: [
-      {weapon:"Empathic Obliterator", abilities:"Sustained Hits D3"},
+      {weapon:"Empathic Obliterator"},
     ],
   },
   "C’tan Shard of the Deceiver": {
     shoot: [
-      {weapon:"Cosmic insanity", abilities:"Anti-Character 4+, Devastating Wounds, Precision"},
+      {weapon:"Cosmic insanity"},
     ],
   },
   "C’tan Shard of the Nightbringer": {
     fight: [
-      {weapon:"Scythe of the Nightbringer – strike", abilities:"Devastating Wounds",note:"Choose strike or sweep, not both"},
+      {weapon:"Scythe of the Nightbringer – strike",note:"Choose strike or sweep, not both"},
     ],
   },
   "C’tan Shard of the Void Dragon": {
     shoot: [
-      {weapon:"Spear of the Void Dragon", abilities:"Anti-Vehicle 2+"},
-      {weapon:"Voltaic storm", abilities:"Blast, Sustained Hits 2"},
+      {weapon:"Spear of the Void Dragon"},
+      {weapon:"Voltaic storm"},
     ],
     fight: [
-      {weapon:"Spear of the Void Dragon – strike", abilities:"Anti-Vehicle 2+",note:"Choose strike or sweep, not both"},
-      {weapon:"Canoptek tail blades", abilities:"Extra Attacks"},
+      {weapon:"Spear of the Void Dragon – strike",note:"Choose strike or sweep, not both"},
+      {weapon:"Canoptek tail blades"},
     ],
   },
   "The Silent King": {
     shoot: [
-      {weapon:"Sceptre of Eternal Glory", abilities:"Devastating Wounds",note:"Szarekh only; cannot fire if destroyed"},
-      {weapon:"Staff of Stars", abilities:"Indirect Fire",note:"Szarekh only; cannot fire if destroyed"},
+      {weapon:"Sceptre of Eternal Glory",note:"Szarekh only; cannot fire if destroyed"},
+      {weapon:"Staff of Stars",note:"Szarekh only; cannot fire if destroyed"},
     ],
     fight: [
-      {weapon:"Weapons of the Final Triarch", abilities:"Lethal Hits",note:"Szarekh only"},
+      {weapon:"Weapons of the Final Triarch",note:"Szarekh only"},
     ],
   },
   "Geomancer": {
     shoot: [
-      {weapon:"Tremorglaive – reverberating beam", abilities:"Melta 2", note:"Choose one Tremorglaive ranged profile per firing model"},
-      {weapon:"Tremorglaive – shock wave pulse", abilities:"Ignores Cover, Torrent", note:"Choose one Tremorglaive ranged profile per firing model"},
+      {weapon:"Tremorglaive – reverberating beam", note:"Choose one Tremorglaive ranged profile per firing model"},
+      {weapon:"Tremorglaive – shock wave pulse", note:"Choose one Tremorglaive ranged profile per firing model"},
     ],
   },
   "Hexmark Destroyer": {
     shoot: [
-      {weapon:"Enmitic disintegrator pistols", abilities:"Pistol, Ignores Cover"},
+      {weapon:"Enmitic disintegrator pistols"},
     ],
   },
   "Overlord": {
     fight: [
-      {weapon:"Overlord’s blade", abilities:"Devastating Wounds", primary:"Tachyon arrow and Overlord’s blade"},
-      {weapon:"Voidscythe", abilities:"Devastating Wounds", primary:"Voidscythe"},
+      {weapon:"Overlord’s blade", primary:"Tachyon arrow and Overlord’s blade"},
+      {weapon:"Voidscythe", primary:"Voidscythe"},
     ],
   },
   "Overlord with translocation shroud": {
     fight: [
-      {weapon:"Overlord's blade", abilities:"Devastating Wounds"},
+      {weapon:"Overlord's blade"},
     ],
   },
   "Royal Warden": {
     shoot: [
-      {weapon:"Relic gauss blaster", abilities:"Lethal Hits, Rapid Fire 2"},
+      {weapon:"Relic gauss blaster"},
     ],
   },
   "Skorpekh Lord": {
     shoot: [
-      {weapon:"Enmitic annihilator", abilities:"Rapid Fire 2"},
+      {weapon:"Enmitic annihilator"},
     ],
   },
   "Transcendent C’tan": {
     shoot: [
-      {weapon:"Seismic assault", abilities:"Assault, Sustained Hits 1"},
+      {weapon:"Seismic assault"},
     ],
     fight: [
-      {weapon:"Crackling tendrils", abilities:"Sustained Hits 1"},
+      {weapon:"Crackling tendrils"},
     ],
   },
   "Lokhust Lord": {
     fight: [
-      {weapon:"Lord’s blade", abilities:"Devastating Wounds", primary:"Lord’s blade"},
+      {weapon:"Lord’s blade", primary:"Lord’s blade"},
     ],
   },
   "Catacomb Command Barge": {
     shoot: [
-      {weapon:"Gauss cannon", abilities:"Lethal Hits", primary:"Gauss cannon"},
-      {weapon:"Tesla cannon", abilities:"Sustained Hits 2", primary:"Tesla cannon"},
+      {weapon:"Gauss cannon", primary:"Gauss cannon"},
+      {weapon:"Tesla cannon", primary:"Tesla cannon"},
     ],
     fight: [
-      {weapon:"Overlord’s blade", abilities:"Devastating Wounds", optional:"Overlord’s blade"},
+      {weapon:"Overlord’s blade", optional:"Overlord’s blade"},
     ],
   },
   "Immortals": {
     shoot: [
-      {weapon:"Gauss blaster", abilities:"Lethal Hits", primary:"Gauss blaster"},
-      {weapon:"Tesla carbine", abilities:"Assault, Sustained Hits 2", primary:"Tesla carbine"},
+      {weapon:"Gauss blaster", primary:"Gauss blaster"},
+      {weapon:"Tesla carbine", primary:"Tesla carbine"},
     ],
   },
   "Necron Warriors": {
     shoot: [
-      {weapon:"Gauss flayer", abilities:"Lethal Hits, Rapid Fire 1", primary:"Gauss flayer"},
-      {weapon:"Gauss reaper", abilities:"Lethal Hits", primary:"Gauss reaper"},
+      {weapon:"Gauss flayer", primary:"Gauss flayer"},
+      {weapon:"Gauss reaper", primary:"Gauss reaper"},
     ],
   },
   "Ghost Ark": {
     shoot: [
-      {weapon:"Gauss flayer array", abilities:"Lethal Hits, Rapid Fire 5", weaponsPerBearer:2},
+      {weapon:"Gauss flayer array", weaponsPerBearer:2},
     ],
   },
   "Doom Scythe": {
     shoot: [
-      {weapon:"Heavy death ray", abilities:"Sustained Hits D3"},
-      {weapon:"Twin tesla destructor", abilities:"Sustained Hits 2, Twin-Linked"},
+      {weapon:"Heavy death ray"},
+      {weapon:"Twin tesla destructor"},
     ],
   },
   "Canoptek Macrocytes": {
     shoot: [
-      {weapon:"Gauss scalpel", abilities:"Lethal Hits", primary:"Gauss scalpel"},
-      {weapon:"Tesla caster", abilities:"Assault, Sustained Hits 1", primary:"Tesla caster"},
+      {weapon:"Gauss scalpel", primary:"Gauss scalpel"},
+      {weapon:"Tesla caster", primary:"Tesla caster"},
     ],
   },
   "Canoptek Tomb Crawlers": {
     shoot: [
-      {weapon:"Twin gauss reaper", abilities:"Lethal Hits, Twin-Linked"},
+      {weapon:"Twin gauss reaper"},
     ],
   },
   "Canoptek Wraiths": {
     shoot: [
-      {weapon:"Particle caster", abilities:"Devastating Wounds, Pistol", optional:"Particle caster"},
+      {weapon:"Particle caster", optional:"Particle caster"},
     ],
   },
   "Deathmarks": {
     shoot: [
-      {weapon:"Synaptic disintegrator", abilities:"Heavy, Precision"},
+      {weapon:"Synaptic disintegrator"},
     ],
   },
   "Flayed Ones": {
     fight: [
-      {weapon:"Flayer claws", abilities:"Sustained Hits 1, Twin-Linked"},
+      {weapon:"Flayer claws"},
     ],
   },
   "Lychguard": {
     fight: [
-      {weapon:"Warscythe", abilities:"Devastating Wounds", primary:"Warscythe"},
+      {weapon:"Warscythe", primary:"Warscythe"},
     ],
   },
   "Triarch Praetorians": {
     shoot: [
-      {weapon:"Particle caster", abilities:"Devastating Wounds, Pistol", primary:"Voidblade and particle caster"},
+      {weapon:"Particle caster", primary:"Voidblade and particle caster"},
     ],
   },
   "Lokhust Destroyers": {
     shoot: [
-      {weapon:"Gauss cannon", abilities:"Lethal Hits"},
+      {weapon:"Gauss cannon"},
     ],
   },
   "Lokhust Heavy Destroyers": {
     shoot: [
-      {weapon:"Enmitic exterminator", abilities:"Heavy, Rapid Fire 6, Sustained Hits 1", primary:"Enmitic exterminator"},
-      {weapon:"Gauss destructor", abilities:"Heavy, Lethal Hits", primary:"Gauss destructor"},
+      {weapon:"Enmitic exterminator", primary:"Enmitic exterminator"},
+      {weapon:"Gauss destructor", primary:"Gauss destructor"},
     ],
   },
   "Tomb Blades": {
     shoot: [
-      {weapon:"Particle beamer", abilities:"Blast, Devastating Wounds", primary:"Particle beamer"},
-      {weapon:"Twin gauss blaster", abilities:"Lethal Hits, Twin-Linked", primary:"Twin gauss blaster"},
-      {weapon:"Twin tesla carbine", abilities:"Assault, Sustained Hits 2, Twin-Linked", primary:"Twin tesla carbine"},
+      {weapon:"Particle beamer", primary:"Particle beamer"},
+      {weapon:"Twin gauss blaster", primary:"Twin gauss blaster"},
+      {weapon:"Twin tesla carbine", primary:"Twin tesla carbine"},
     ],
   },
   "Canoptek Scarab Swarms": {
     fight: [
-      {weapon:"Feeder mandibles", abilities:"Lethal Hits"},
+      {weapon:"Feeder mandibles"},
     ],
   },
   "Monolith": {
     shoot: [
-      {weapon:"Death ray", abilities:"Sustained Hits D3", primary:"Four death rays", weaponsPerBearer:4},
-      {weapon:"Gauss flux arc", abilities:"Lethal Hits, Rapid Fire 3", primary:"Four gauss flux arcs", weaponsPerBearer:4},
-      {weapon:"Particle whip", abilities:"Blast, Devastating Wounds"},
+      {weapon:"Death ray", primary:"Four death rays", weaponsPerBearer:4},
+      {weapon:"Gauss flux arc", primary:"Four gauss flux arcs", weaponsPerBearer:4},
+      {weapon:"Particle whip"},
     ],
   },
   "Obelisk": {
     shoot: [
-      {weapon:"Tesla sphere", abilities:"Anti-Fly 4+, Sustained Hits 2", weaponsPerBearer:4},
+      {weapon:"Tesla sphere", weaponsPerBearer:4},
     ],
   },
   "Tesseract Vault": {
     shoot: [
-      {weapon:"Tesla spheres", abilities:"Sustained Hits 2", weaponsPerBearer:4},
+      {weapon:"Tesla spheres", weaponsPerBearer:4},
     ],
   },
   "Seraptek Heavy Construct": {
     shoot: [
-      {weapon:"Singularity generator", abilities:"Blast, Devastating Wounds", primary:"Two singularity generators", weaponsPerBearer:2},
-      {weapon:"Synaptic obliterator", abilities:"Sustained Hits 2", primary:"Two synaptic obliterators and two transdimensional projectors", weaponsPerBearer:2},
+      {weapon:"Singularity generator", primary:"Two singularity generators", weaponsPerBearer:2},
+      {weapon:"Synaptic obliterator", primary:"Two synaptic obliterators and two transdimensional projectors", weaponsPerBearer:2},
     ],
   },
   "Night Scythe": {
     shoot: [
-      {weapon:"Twin tesla destructor", abilities:"Sustained Hits 2, Twin-Linked"},
+      {weapon:"Twin tesla destructor"},
     ],
   },
   "Annihilation Barge": {
     shoot: [
-      {weapon:"Gauss cannon", abilities:"Lethal Hits", primary:"Gauss cannon"},
-      {weapon:"Tesla cannon", abilities:"Sustained Hits 2", primary:"Tesla cannon"},
-      {weapon:"Twin tesla destructor", abilities:"Sustained Hits 2, Twin-Linked"},
+      {weapon:"Gauss cannon", primary:"Gauss cannon"},
+      {weapon:"Tesla cannon", primary:"Tesla cannon"},
+      {weapon:"Twin tesla destructor"},
     ],
   },
   "Canoptek Spyders": {
     shoot: [
-      {weapon:"Particle beamer", abilities:"Blast, Devastating Wounds", optional:"Pair of particle beamers", weaponsPerBearer:2},
+      {weapon:"Particle beamer", optional:"Pair of particle beamers", weaponsPerBearer:2},
     ],
   },
   "Doomsday Ark": {
     shoot: [
-      {weapon:"Doomsday cannon", abilities:"Blast, Heavy"},
-      {weapon:"Gauss flayer array", abilities:"Lethal Hits, Rapid Fire 5", weaponsPerBearer:2},
+      {weapon:"Doomsday cannon"},
+      {weapon:"Gauss flayer array", weaponsPerBearer:2},
     ],
   },
   "Canoptek Doomstalker": {
     shoot: [
-      {weapon:"Doomsday blaster", abilities:"Blast, Heavy"},
-      {weapon:"Twin gauss flayer", abilities:"Lethal Hits, Rapid Fire 1, Twin-Linked"},
+      {weapon:"Doomsday blaster"},
+      {weapon:"Twin gauss flayer"},
     ],
   },
   "Triarch Stalker": {
     shoot: [
-      {weapon:"Heat ray – dispersed", abilities:"Ignores Cover, Torrent", primary:"Heat ray", note:"Choose one Heat ray profile"},
-      {weapon:"Heat ray – focused", abilities:"Melta 4", primary:"Heat ray", note:"Choose one Heat ray profile"},
-      {weapon:"Particle shredder", abilities:"Blast, Devastating Wounds", primary:"Particle shredder"},
-      {weapon:"Heavy gauss cannon array", abilities:"Lethal Hits", primary:"Heavy gauss cannon array"},
+      {weapon:"Heat ray – dispersed", primary:"Heat ray", note:"Choose one Heat ray profile"},
+      {weapon:"Heat ray – focused", primary:"Heat ray", note:"Choose one Heat ray profile"},
+      {weapon:"Particle shredder", primary:"Particle shredder"},
+      {weapon:"Heavy gauss cannon array", primary:"Heavy gauss cannon array"},
     ],
   },
 };
@@ -280,23 +281,53 @@ function equipped(squad:RosterInstance, options:WeaponCue[]):WeaponCue[]{
   });
 }
 
-export function weaponSummary(squad:RosterInstance,phase:keyof WeaponPhases,snap=false):string{
+type WeaponPhase=keyof WeaponPhases;
+export function printedNecronWeapon(unit:string,phase:WeaponPhase,name:string){
+  const type=phase==='shoot'?'Ranged':'Melee';
+  const key=(s:string)=>s.toLowerCase().replace(/[’‘]/g,"'");
+  return necronWeaponProfiles[unit]?.find(p=>p.phase===type&&key(p.name)===key(name));
+}
+
+function bearerCount(squad:RosterInstance,profile:WeaponCue){
+  let count:number|undefined;
+  if(profile.optional)count=squad.wargear?.[profile.optional];
+  else if(profile.primary&&squad.weaponCounts)count=squad.weaponCounts[profile.primary];
+  else if(profile.primary&&squad.unit==='Canoptek Macrocytes')count=(squad.models??5)-(squad.wargear?.['Atomiser beam and nanoscarab projector']??0)-(squad.wargear?.['Accelerator mandible']??0);
+  else if(squad.unit==='Canoptek Tomb Crawlers')count=squad.equipment==='One twin gauss reaper and one transdimensional isolator'?1:2;
+  return count;
+}
+
+export function necronMovementWeapons(squad:RosterInstance){
+  const assault:string[]=[],heavy:string[]=[];
+  for(const cue of equipped(squad,profiles[squad.unit]?.shoot??[])){
+    const modelCount=bearerCount(squad,cue);
+    if(modelCount!==undefined&&modelCount<=0)continue;
+    const card=printedNecronWeapon(squad.unit,'shoot',cue.weapon);
+    if(!card)continue;
+    const name=cue.weapon+(modelCount===undefined?'':' ('+modelCount+' equipped)');
+    if(card.abilities.includes('Assault'))assault.push(name);
+    if(card.abilities.includes('Heavy'))heavy.push(name);
+  }
+  return {assault,heavy};
+}
+
+export function weaponSummary(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false):string{
+  const snap=shooting===true;
   const choices=equipped(squad,profiles[squad.unit]?.[phase]??[]);
   const descriptions:string[]=[];
   for(const profile of choices){
-    const abilities=profile.abilities.split(', ').map(k=>weaponAbilityText(k,snap)).filter(Boolean);
+    const card=printedNecronWeapon(squad.unit,phase,profile.weapon);
+    if(!card)continue;
+    const applicable=shooting==='normal reaction'?card.abilities.filter(k=>k!=='Heavy'&&k!=='Assault'):card.abilities;
+    const abilities=applicable.map(k=>weaponAbilityText(k,snap)).filter(Boolean);
     if(!abilities.length)continue;
-    let count:number|undefined;
-    if(profile.optional)count=squad.wargear?.[profile.optional];
-    else if(profile.primary&&squad.weaponCounts)count=squad.weaponCounts[profile.primary];
-    else if(profile.primary&&squad.unit==='Canoptek Macrocytes')count=(squad.models??5)-(squad.wargear?.['Atomiser beam and nanoscarab projector']??0)-(squad.wargear?.['Accelerator mandible']??0);
-    else if(squad.unit==='Canoptek Tomb Crawlers')count=squad.equipment==='One twin gauss reaper and one transdimensional isolator'?1:2;
+    const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
     const bearers=count===undefined?'':' ('+count+' originally equipped model'+(count===1?'':'s')+'; apply to surviving bearers)';
     // Gun multiplicity is not the same thing as bearer count. A two-model
     // Spyder unit can carry four particle beamers, not merely two.
     const quantity=profile.weaponsPerBearer?' ('+profile.weaponsPerBearer+' weapons per equipped model)':'';
-    descriptions.push(profile.weapon+bearers+quantity+' — '+abilities.join(', ')+(profile.note?'. '+profile.note:'')+'.');
+    descriptions.push(profile.weapon+bearers+quantity+' — '+abilities.join(', ')+(profile.note?'. '+profile.note:'')+'. '+card.statline+'.');
   }
   return descriptions.join(' ');
 }
