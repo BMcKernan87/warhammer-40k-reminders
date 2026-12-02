@@ -16,7 +16,7 @@ describe('11e source-checked missing phase cues',()=>{
    expect(named(a,'Feel No Pain 5+').map(r=>r.window)).toEqual(phases);
    expect(named(a,'4+ invulnerable save').map(r=>r.window)).toEqual(['Shooting','Fight','Movement']);
    expect(named(a,'Deadly Demise D6').map(r=>r.window)).toEqual(phases);
-   expect(named(a,'Deep Strike').map(r=>r.window)).toEqual(['Pre-battle','Movement']);
+   expect(named(a,'Deep Strike').map(r=>[r.window,r.turn,r.timing])).toEqual([['Pre-battle','either','start'],['Movement','own','during'],['Movement','opponent','end']]);
   }
   expect(named(army('Immortals'),'Deadly Demise')).toHaveLength(0);
   expect(named(army('Immortals'),'Feel No Pain')).toHaveLength(0);

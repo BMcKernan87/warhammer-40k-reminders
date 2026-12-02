@@ -39,7 +39,7 @@ describe('Pantheon of Woe',()=>{
  it('automatically binds each selected C’tan without manual upgrades',()=>{
   const a=army('Pantheon of Woe','C’tan Shard of the Nightbringer','C’tan Shard of the Void Dragon','Immortals');
   const r=reminders(a);
-  expect(r.find(x=>x.title.includes('Quantum Goad'))?.window).toBe('Charge');
+  expect(r.filter(x=>x.title.includes('Quantum Goad')).map(x=>[x.window,x.turn])).toEqual([['Movement','own'],['Charge','own']]);
   expect(r.find(x=>x.title.includes('Animus Damper'))?.timing).toBe('start');
   expect(r.some(x=>x.title.includes('Singularity Matrix'))).toBe(false);
   expect(r.filter(x=>x.title.includes('Cosmic Distortion'))).toHaveLength(5);

@@ -64,7 +64,7 @@ describe('11e Hypercrypt Legion',()=>{
    expect(reminders(selected).find(x=>x.title.includes('Dimensional Overseer'))?.summary).toContain('to '+(count+1));
   }
   expect(reminders(selectUpgrade2026(a,id,'Arisen Tyrant')).filter(x=>x.title.includes('Arisen Tyrant')).map(x=>x.window)).toEqual(['Shooting','Fight']);
-  expect(reminders(selectUpgrade2026(a,id,'Osteoclave Fulcrum')).filter(x=>x.title.includes('Osteoclave Fulcrum')).map(x=>x.window)).toEqual(['Pre-battle','Movement']);
+  expect(reminders(selectUpgrade2026(a,id,'Osteoclave Fulcrum')).filter(x=>x.title.includes('Osteoclave Fulcrum')).map(x=>[x.window,x.turn,x.timing])).toEqual([['Pre-battle','either','start'],['Movement','own','during'],['Movement','opponent','end']]);
   expect(reminders(selectUpgrade2026(a,id,'Hyperspatial Transfer Node')).find(x=>x.title.includes('Hyperspatial Transfer Node'))?.window).toBe('Movement');
  });
 });

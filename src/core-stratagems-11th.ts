@@ -7,7 +7,7 @@ const source='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
 export function canDeclareCharge(has:(keyword:string)=>boolean,mode:'standard'|'intervention'='standard'):boolean{
  return !has('AIRCRAFT')&&!has('FORTIFICATION')&&(mode==='standard'||!has('VEHICLE')||has('CHARACTER')||has('WALKER'));
 }
-export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:string,id?:string)=>readonly string[], hasGun:(s:RosterInstance)=>boolean, modelRestrictions:(unit:string,keyword:string)=>readonly string[]):GeneratedReminder[]{
+export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:string,id?:string)=>readonly string[], hasGun:(s:RosterInstance)=>boolean, modelRestrictions:(unit:string,keyword:string)=>readonly string[],conditionalReserveUnits:readonly string[]=[]):GeneratedReminder[]{
  const withKeyword=(formation:ArmyFormation,keyword:string)=>formation.members.some(s=>keywords(s.unit,s.id).includes(keyword));
  const eligible=(predicate:(f:ArmyFormation)=>boolean)=>roots.filter(predicate).map(f=>f.id);
  const all=roots.map(f=>f.id);
@@ -19,7 +19,7 @@ export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:str
  const canCharge=(f:ArmyFormation)=>canDeclareCharge(key=>withKeyword(f,key));
  const vehicleMonster=eligible(f=>canCharge(f)&&(withKeyword(f,'VEHICLE')||withKeyword(f,'MONSTER')));
  const heroic=eligible(f=>canDeclareCharge(key=>withKeyword(f,key),'intervention'));
- const ingress=eligible(f=>!withKeyword(f,'AIRCRAFT')&&!withKeyword(f,'FORTIFICATION'));
+ const ingress=eligible(f=>!withKeyword(f,'AIRCRAFT')&&(!withKeyword(f,'FORTIFICATION')||conditionalReserveUnits.includes(f.id)));
  const overwatch=eligible(f=>!withKeyword(f,'TITANIC')&&f.members.some(hasGun));
  const out:GeneratedReminder[]=[];
  const emit=(id:string,title:string,window:ReminderWindow,summary:string,units:string[],timing:GeneratedReminder['timing']='during')=>{
@@ -33,7 +33,7 @@ export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:str
  // Core 15.04 is restricted to the Battle-shock step, not any test forced
  // later in the same Command phase by an ability.
  emit('insane-bravery','Insane Bravery · 1CP','Command','During the Battle-shock step of your Command phase, just before rolling battle-shock, automatically pass the test for a unit that is not already battle-shocked. Once per battle.',all);
- emit('rapid-ingress','Rapid Ingress · 1CP','Movement','End of the opposing Movement phase: an eligible non-Aircraft unit in Strategic Reserves makes an ingress move. Not in battle round one.',ingress,'end');
+ emit('rapid-ingress','Rapid Ingress · 1CP','Movement','End of the opposing Movement phase: an eligible non-Aircraft unit in Strategic Reserves makes an ingress move. Not in battle round one.'+(conditionalReserveUnits.length?' A listed Starstele must already have been placed in Strategic Reserves by a separate rule.':''),ingress,'end');
  emit('overwatch','Fire Overwatch · 1CP','Movement','End of opponent’s Movement phase: select an unengaged non-Titanic unit. Snap shoot one visible legal enemy within 24″. Normally only unmodified 6s hit; these are not critical hits. Hit rolls cannot be re-rolled. Follow specific threshold exceptions. The firing unit cannot start an action for the remainder of the phase. No Charge-phase Fire Overwatch.',overwatch,'end');
  emit('crushing-impact','Crushing Impact · 1CP','Charge','In your Charge phase, just after a Monster or Vehicle unit ends its charge move, pick an enemy engaged with that charging unit. Choose one model in the charging unit that is engaged with that enemy. Roll dice equal to that model’s Toughness: each 1 deals your unit a mortal wound; each 5+ deals the enemy one. Maximum six mortal wounds to either unit.',vehicleMonster);
  emit('heroic-intervention','Heroic Intervention · 1CP (+1CP option)','Charge','At the end of the enemy Charge phase, an unengaged eligible unit within 12″ may charge. Choose the mode before making the charge roll. Leap to Defend targets only enemies that charged this phase and are within the charge’s maximum distance. Spend 1 additional CP for Into the Fray: cap the modified charge roll at 6, then target any eligible enemy within both 6″ and the charge’s maximum distance. Vehicles qualify only if Character or Walker.',heroic,'end');
