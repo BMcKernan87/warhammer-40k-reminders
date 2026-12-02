@@ -9,6 +9,10 @@ on:
       - src/necron-retinues.ts
       - src/reminders-11th.ts
       - scripts/import-wahapedia-11e.mjs
+      - src/necron-wargear.ts
+      - src/necron-remaining-detachments.ts
+      - src/necron-battlefield-rules.ts
+      - scripts/check-necron-datasheet-effects.mjs
       - scripts/check-necron-card-effects.mjs
       - .github/workflows/published-necron-abilities.yml
 permissions:

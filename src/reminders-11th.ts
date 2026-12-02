@@ -524,10 +524,19 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
  }
  result.push(...scoutSetupReminders(_army));
  result.push(...necronDatasheetReminders2026(_army));
+ const shrouds=_army.faction==='Necrons'&&roster.some(s=>s.unit==='Overlord with translocation shroud')
+  ?necronBattleFormations(_army,roster).filter(f=>f.members.some(s=>s.unit==='Overlord with translocation shroud')).map(f=>f.id):[];
  const warhounds=new Set(roster.filter(s=>isWarhound(s.unit)).map(s=>s.id));
  return result.flatMap(rule=>{
   const resolved=_army.faction==='Necrons'?applyNecronStratagemWindow(rule,_army.detachments2026??[]):rule.id.startsWith('11e-core-')?applyStratagemWindow(rule):rule;
-  return resolved?[applyWarhoundStratagemCost(resolved,warhounds)]:[];
+  if(!resolved)return [];
+  // Only a granted Normal move can use the shroud. Surge, Scout, ingress and
+  // charge movement have different move types even when the same unit qualifies.
+  if(shrouds.length&&['11e-necron-starshatter-reactive','11e-necron-court-reactive','11e-necron-annihilation-cruelty'].includes(resolved.id)){
+   const eligible=shrouds.filter(id=>resolved.units?.includes(id));
+   if(eligible.length)return [{...resolved,summary:resolved.summary+' For '+eligible.join(', ')+', Translocation Shroud permits all models in the selected formation to cross models and terrain horizontally during this Normal move. Use the granted distance and finish clear of other models and their bases.'}];
+  }
+  return [applyWarhoundStratagemCost(resolved,warhounds)];
  });
 }
 export function grouped11thReminders(army:ArmySelection):{window:ReminderWindow;reminders:GeneratedReminder[]}[]{

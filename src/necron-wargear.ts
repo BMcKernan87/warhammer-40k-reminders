@@ -142,5 +142,13 @@ const mobileDatasheets=new Set(IMPORTED_DATASHEETS_2026.filter(sheet=>{
  return models.some(model=>/^\d/.test(model.move));
 }).map(sheet=>sheet.unit));
 
+// A surviving model with one printed wound cannot regain lost wounds. Attached
+// Characters and retinues retain their own wound profiles for a model-targeted repair.
+const repairableDatasheets=new Set(IMPORTED_DATASHEETS_2026.filter(sheet=>{
+ const models=sheet.profile?[sheet.profile]:Object.values(sheet.modelProfiles??{});
+ return models.some(model=>model.wounds>1);
+}).map(sheet=>sheet.unit));
+export function hasRepairableNecronModel(unit:string):boolean{return repairableDatasheets.has(unit);}
+
 // Core 02.02 and 23.01: a dash Move allows setup, but cannot be modified or used to move.
 export function hasNumericNecronMove(unit:string):boolean{return mobileDatasheets.has(unit);}
