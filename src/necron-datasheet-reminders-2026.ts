@@ -5,7 +5,9 @@ import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArk
 import {CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
-import {weaponSummary} from './necron-weapon-cues';
+import {necronMovementWeapons,printedNecronWeapon,weaponSummary} from './necron-weapon-cues';
+import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
+import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
 import {necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
@@ -98,7 +100,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   let text=typeof rule.text==='string'?rule.text:rule.text({bearer:squad,roster,eligibleRoster:roster,battle:createBattle(),actedThisTurn:()=>false});
   if(rule.id==='charge-reroll')return 'This unit can charge even if it Fell Back this turn. You may re-roll its Charge roll.';
   if(rule.id==='skorpekh-lord')return 'When the Lord himself ends a Charge move, choose one enemy unit within Engagement Range of his model. Roll one D6. On 2–5 it suffers D3 mortal wounds, or D3+3 on a 6.';
-  if(rule.id==='hunters')return 'Once per turn. '+text;
+  if(rule.id==='hunters')return 'Once per turn. '+text+' '+weaponSummary(squad,'shoot','normal reaction');
   if(rule.id==='optimised'){
     const selected=squad.weaponCounts?Object.entries(squad.weaponCounts).filter(([,n])=>n>0).map(([name])=>name):[squad.equipment??NECRON_LOADOUTS[squad.unit]?.primary?.[0]];
     const cues:string[]=[];
@@ -119,7 +121,16 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1. The aura starts at 3″; both effects apply when their respective conditions occur.';
   if(rule.id==='atomic')text='Increase the range of Mechanical Augmentation by 3″ for the rest of the battle, up to 12″.';
   if(rule.id==='orb')text+=' Across your army, you can resurrect at most one unit each turn. A given unit can benefit from an Orb only once that turn.';
-  if(rule.id==='vault')text+=' Available powers: Antimatter Meteor (Blast, Devastating Wounds, Indirect Fire); Cosmic Fire (Ignores Cover, Devastating Wounds, Torrent); Time’s Arrow (Anti-Character 4+, Devastating Wounds, Precision). These keywords apply only to the chosen weapons.';
+  if(rule.id==='tachyon')text+=' '+printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!.statline+'.';
+  if(rule.id==='vault'){
+    const powers=necronWeaponProfiles[squad.unit].filter(p=>p.abilities.includes("C'tan Power"));
+    const choices=powers.map(p=>{
+      const abilities=p.abilities.filter(k=>k!=="C'tan Power");
+      const effects=abilities.map(k=>weaponAbilityText(k,false)).filter(Boolean);
+      return p.name+' ('+abilities.join(', ')+'), '+p.statline+'. '+effects.join('. ');
+    });
+    text+=' Available powers: '+choices.join('. ')+'. These keywords apply only to the chosen weapons.';
+  }
   if(rule.id==='command-king')return 'Start of the battle round, before either turn: choose one Triarch ability until next round. See its conditional phase reminders.';
   if(rule.gear&&['gloom','fabricator','plasmacyte','amulet','orb'].includes(rule.id))text+=' Apply only while the relevant equipped bearer survives or the applicable use remains available.';
   return [side+limit+intro,text].filter(Boolean).join(' ').trim();
@@ -254,7 +265,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const reminder:GeneratedReminder={id,title:squad.id+' · '+rule.title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
-          turn:overwatch?'opponent':movementDefence?'either':chargeReaction||ownMove?'own':rule.turn,
+          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove?'own':rule.turn,
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
         if(chargeReaction)output.push({...reminder,id:id+'-heroic-intervention',turn:'opponent',timing:'end',
@@ -270,6 +281,20 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         }
       }
     }
+  }
+  for(const formation of formations){
+    const assault:string[]=[],heavy:string[]=[];
+    for(const member of formation.members){
+      const gear=necronMovementWeapons(member);
+      if(gear.assault.length)assault.push(member.id+' — '+gear.assault.join(', '));
+      if(gear.heavy.length)heavy.push(member.id+' — '+gear.heavy.join(', '));
+    }
+    if(!assault.length&&!heavy.length)continue;
+    const summary=[];
+    if(assault.length)summary.push('After an Advance, this unengaged formation can use assault shooting with Assault weapons only. It cannot then start an action in that phase. Equipped Assault weapons: '+assault.join('. ')+'.');
+    if(heavy.length)summary.push('For +1 to Hit with Heavy weapons in your Shooting phase, this formation must be unengaged, must not have been set up this turn, and no model in it may have moved more than 3″ this turn. Equipped Heavy weapons: '+heavy.join('. ')+'.');
+    output.push({id:'11e-necron-weapon-movement-'+formation.id,title:formation.id+' · Movement and weapon choices',window:'Movement',turn:'own',timing:'during',
+      summary:summary.join(' '),units:[formation.id],origin:'unit',source:'https://wahapedia.ru/wh40k11ed/the-rules/core-rules/'});
   }
   for(const s of roster.filter(s=>NECRON_RETINUES.has(s.unit)&&s.retinueTo)){
     const formation=formations.find(f=>f.members.some(m=>m.id===s.id));

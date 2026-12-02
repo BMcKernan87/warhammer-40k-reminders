@@ -115,3 +115,30 @@ test('prints Starshatter Wraith Form and the enemy charge triggers from a reopen
   await expect(phase('Charge').getByText('Triarch Praetorians#1 · Relentless Combatants',{exact:true})).toHaveCount(2);
   await verifyPrint(page,info);
 });
+
+test('chosen Necron weapons drive the saved Movement decisions and printed profiles',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army list').fill('Necrons\nAwakened Dynasty\nOverlord\nImmortals\nDeathmarks');
+ await page.getByRole('button',{name:'Import list',exact:true}).click();
+ const primary=page.getByRole('region',{name:'Squad Immortals#1',exact:true}).getByLabel('Equipment for Immortals',{exact:true});
+ await primary.selectOption('Tesla carbine');
+ await page.reload();
+ await expect(primary).toHaveValue('Tesla carbine');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ const card=(title:string)=>sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+ await expect(card('Immortals#1 · Movement and weapon choices')).toContainText('Tesla carbine');
+ await expect(card('Deathmarks#1 · Movement and weapon choices')).toContainText('no model in it may have moved more than 3″');
+ const hunters=card('Deathmarks#1 · Hyperspace Hunters');
+ await expect(hunters).toContainText('36″, A 1, BS 3+, S 5, AP -2, D 2');
+ await expect(hunters).not.toContainText('Heavy (+1');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ const shooting=printed.locator('section').filter({has:page.getByRole('heading',{name:'Shooting',exact:true})});
+ const tesla=shooting.getByText('Immortals#1 · Ranged weapon abilities',{exact:true}).locator('..');
+ await expect(tesla).toContainText('24″, A 2, BS 3+, S 5, AP 0, D 1');
+ await expect(tesla).not.toContainText('Gauss blaster');
+ await verifyPrint(page,info);
+});
