@@ -1,7 +1,8 @@
 import type {ArmySelection} from './catalog';
-import type {RosterInstance} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
+import {eligibleKnightUpgrades} from './imperial-knight-detachments';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {knightWeaponCount} from './imperial-knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
@@ -36,6 +37,14 @@ const bondsman:Readonly<Record<string,Rule>>={
   'Questoris Knight Styrix':duty('Styrix’s Duty',attacks,'After it has shot or fought, select one enemy unit it hit. That enemy takes a Battle-shock test with −1 to the result.')
 };
 
+const snapDuties:Readonly<Record<string,string>>={
+ 'Knight Warden':'Its ranged attacks gain Ignores Cover. Snap shots cannot score Critical Hits to trigger Sustained Hits.',
+ 'Knight Preceptor':'Against the Preceptor’s current quarry, re-roll the Armiger’s Wound rolls.',
+ 'Cerastus Knight Atrapos':'Against a Titanic or Towering model, re-roll Wound rolls. Snap shooting prohibits Hit re-rolls.',
+ 'Cerastus Knight Castigator':'Improve the AP of its ranged attacks by 1. Snap shots cannot trigger Sustained Hits.',
+ 'Questoris Knight Magaera':'Against the closest eligible target, improve the Strength and AP of its ranged attacks by 1.',
+ 'Questoris Knight Styrix':'After shooting, choose one enemy unit hit by the Armiger. It takes a Battle-shock test at −1.'
+};
 const personal:Readonly<Record<string,Rule[]>>={
   'Knight Paladin':[duty('Seasoned Noble',shooting,'Improve ranged AP by 1 when targeting the closest eligible enemy.')],
   'Knight Errant':[duty('Aggressive Assault',shooting,'Add 1 to ranged Hit rolls against the closest eligible enemy.')],
@@ -66,13 +75,18 @@ const personal:Readonly<Record<string,Rule[]>>={
 export function imperialKnightDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
   if(!['Imperial Knights','Adeptus Custodes','Imperial Agents','Astra Militarum'].includes(army.faction))return [];
   const output:GeneratedReminder[]=[];
-  const eligible=roster.filter(s=>KNIGHT_CARD_STATS[s.unit]&&s.unit!=='Sir Hekhtur'&&
+  const eligible=roster.filter(s=>(s.models??1)>0&&KNIGHT_CARD_STATS[s.unit]&&s.unit!=='Sir Hekhtur'&&
     (!/^(?:Skitarii|Tech-priest)/.test(s.unit)||army.detachments2026?.includes('Questor Forgepact')));
   const armigers=eligible.filter(s=>s.unit.startsWith('Armiger ')).map(s=>s.id);
   const formations=eligible.filter(s=>!knightJoinedBodyguard(army,s));
   for(const s of eligible){
     const stats=KNIGHT_CARD_STATS[s.unit];
     const thundercharge=s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')>0&&knightWeaponCount(s,'Bellatus reaper chainsword')>0;
+    const chosen=army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit];
+    const enhancement=chosen&&eligibleKnightUpgrades(army,s.unit).find(o=>o.name===chosen)?.name;
+    const meleeAttackBonuses=[];
+    if(thundercharge)meleeAttackBonuses.push({name:'Thundercharge',amount:2});
+    if(enhancement==='Bringer of Justice')meleeAttackBonuses.push({name:enhancement,amount:2});
     const body=knightJoinedBodyguard(army,s);
     const root=body??s;
     const formation=[root,...eligible.filter(member=>knightJoinedBodyguard(army,member)?.id===root.id)];
@@ -81,10 +95,6 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     };
     const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing)};
     for(const r of personal[s.unit]??[])rule(r);
-    const dutyRule=bondsman[s.unit];
-    if(dutyRule&&armigers.length){
-      for(const window of dutyRule.windows)emit(dutyRule.name+' (Bondsman)',window,'If affected by this Knight’s Bondsman ability until your next Command phase: '+dutyRule.summary+' Eligible Armigers: '+armigers.join(', ')+'.',dutyRule.timing,armigers);
-    }
     if(stats.save){
       const windows:ReminderWindow[]=stats.rangedSave?['Movement','Shooting']:['Movement','Shooting','Fight'];
       for(const window of windows)emit('Invulnerable save',window,'When an eligible '+(stats.rangedSave?'ranged ':'')+'attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.'+(window==='Movement'?' Applies to incoming shooting reactions.':''));
@@ -95,7 +105,7 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       const snap=window==='Movement';
       if(snap&&titanic.has(s.unit))continue;
       const phase=window==='Fight'?'Fight':'Shooting';
-      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{thundercharge});
+      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{meleeAttackBonuses,ignoresCover:enhancement==='Hunter’s Eye'});
       if(descriptions.length)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,(snap?'When firing Overwatch at the end of the opponent’s Movement phase: ':'')+descriptions,snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
     }
     if(thundercharge)emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');
@@ -128,6 +138,24 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       if(s.unit==='Tech-priest Dominus')for(const window of PHASES)emit('Lord of the Machine Cult',window,'Every model in this formation has Feel No Pain 5+.'+joined,'during',[body.id]);
       if(s.unit==='Tech-priest Manipulus')for(const window of attacks)emit('Galvanic Field',window,'The formation’s weapons have Lethal Hits.'+joined,'during',[body.id]);
       if(s.unit==='Skitarii Marshal')for(const window of attacks)emit('Control Edict',window,'The formation may re-roll its Hit rolls.'+joined,'during',[body.id]);
+    }
+  }
+  if(army.faction==='Imperial Knights'&&armigers.length){
+    // A bond is granted in Command and has a fixed duration independent of the provider.
+    const original=new Map([...expandRoster(army),...eligible].map(s=>[s.id,s]));
+    for(const provider of original.values()){
+      const duty=bondsman[provider.unit];
+      if(!duty)continue;
+      const source=KNIGHT_CARD_STATS[provider.unit].source,condition='Only for an Armiger selected for this Knight’s Bondsman ability, until the start of your next Command phase. The bond continues if the provider is destroyed. ';
+      const name=duty.name+' (Bondsman)';
+      const row=(title:string,window:ReminderWindow,turn:GeneratedReminder['turn'],timing:Timing,text:string)=>
+        output.push({id:['11e-knight-card',provider.id,title,window].join(':'),title:provider.id+' · '+title,window,turn,timing,summary:condition+text+' Eligible Armigers: '+armigers.join(', ')+'.',units:armigers,source,origin:'unit'});
+      for(const window of duty.windows){
+        const defence=provider.unit==='Knight Defender';
+        const either=defence||window==='Fight'||window==='Charge'&&provider.unit==='Knight Gallant';
+        row(name,window,either?'either':'own',duty.timing??'during',duty.summary);
+      }
+      if(snapDuties[provider.unit])row(name+' · Fire Overwatch','Movement','opponent','end',snapDuties[provider.unit]);
     }
   }
   return output;
