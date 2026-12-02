@@ -31,7 +31,10 @@ try{
   const sheet=(imperial?sheets.IMPERIAL_KNIGHT_SHEETS:sheets.CHAOS_KNIGHT_SHEETS).find(s=>s.unit===unit);
   assert.ok(sheet,unit);
   const id=unit+'#1',warlord=imperial?(unit==='Canis Rex'?'Canis Rex':'Knight Paladin'):'Knight Desecrator';
-  const army=rosters.individualArmy({...catalog.newSelection(faction),detachments2026:[imperial?'Questor Forgepact':'Iconoclast Fiefdom'],units:{[warlord]:1,[unit]:1},warlordId:warlord+'#1'});
+  const units={[warlord]:1,[unit]:1};
+  if(imperial&&unit==='Skitarii Marshal')units['Skitarii Rangers']=1;
+  let army=rosters.individualArmy({...catalog.newSelection(faction),detachments2026:[imperial?'Questor Forgepact':'Iconoclast Fiefdom'],units,warlordId:warlord+'#1'});
+  if(imperial&&unit==='Skitarii Marshal')army=rosters.setInstanceAttachment(army,id,'Skitarii Rangers#1');
   for(const size of sheet.sizes){
    const sized=rosters.setInstanceModelCount(army,id,size);
    const loadout=registry.knightLoadoutFor(faction,unit,size);
