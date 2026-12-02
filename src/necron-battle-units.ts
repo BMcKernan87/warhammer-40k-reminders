@@ -1,3 +1,5 @@
+import {canDeclareCharge,type ArmyFormation} from './core-stratagems-11th';
+import {necronKeywords} from './necron-wargear';
 import type {ArmySelection} from './catalog';
 import {necronFormationRoots, type NecronFormation} from './necron-retinues';
 import {expandRoster, type RosterInstance} from './roster-instances';
@@ -29,4 +31,10 @@ export function necronBattleFormations(army:ArmySelection,roster:readonly Roster
   // Synthetic Starstele IDs have their own one-model originalBody. Other
   // formations keep the existing validated attachment and retinue lifetimes.
   return necronFormationRoots(army,necronBattleRoster(army,roster));
+}
+
+export function canUseUnnaturalAggression(army:ArmySelection,formation:ArmyFormation):boolean{
+ if(army.faction!=='Necrons'||!army.detachments2026?.includes('Cursed Legion'))return false;
+ const has=(keyword:string)=>formation.members.some(m=>necronKeywords[keyword]?.has(m.unit));
+ return !has('MONSTER')&&!has('VEHICLE')&&canDeclareCharge(has);
 }

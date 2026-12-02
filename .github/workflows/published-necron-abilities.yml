@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - src/necron-datasheet-reminders-2026.ts
+      - src/necron-cursed-legion.ts
+      - src/necron-battle-units.ts
+      - scripts/check-necron-cursed-legion.mjs
       - src/formation-flight.ts
       - src/necron-muster-legality.ts
       - src/necron-retinues.ts
@@ -35,3 +38,9 @@ jobs:
         run: node scripts/import-wahapedia-11e.mjs "$RUNNER_TEMP/necron-review"
       - name: Exercise card abilities through army selection and the reminder sheet
         run: node scripts/check-necron-card-effects.mjs "$RUNNER_TEMP/necron-review/review.json"
+      - name: Compare Cursed Legion activations with the publisher and current export
+        run: |
+          curl --fail --silent --show-error --location --retry 3 'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf' -o "$RUNNER_TEMP/necrons.pdf"
+          pdftotext -raw -f 1 -l 1 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/necron-edition.txt"
+          pdftotext -raw -f 9 -l 10 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/cursed-legion.txt"
+          node scripts/check-necron-cursed-legion.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-edition.txt" "$RUNNER_TEMP/cursed-legion.txt"
