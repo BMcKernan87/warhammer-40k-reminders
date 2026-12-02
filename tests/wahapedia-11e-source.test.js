@@ -19,7 +19,7 @@ const fixture=()=>{
  t.Source=[{id:'s',edition:'11',version:'1.2',name:'Necrons'}];
  t.Last_update=[{last_update:'fixture-2026-10'}];
  t.Datasheets=[{id:'c',name:'Chronomancer',source_id:'s',faction_id:'n',is_support:'true',link:BASE+'factions/necrons/Chronomancer',loadout:'Stave'},{id:'i',name:'Immortals',source_id:'s',faction_id:'n',is_support:'false',link:BASE+'factions/necrons/Immortals',loadout:'Gauss blaster; close combat weapon'}];
- t.Datasheets_models=[{datasheet_id:'c',line:'1',m:'5"',t:'4',sv:'4+',w:'4',ld:'6+',oc:'1'},{datasheet_id:'i',line:'1',m:'5"',t:'5',sv:'3+',w:'1',ld:'7+',oc:'2'}];
+ t.Datasheets_models=[{datasheet_id:'c',line:'1',m:'5"',t:'4',sv:'4+',inv_sv:'4',inv_sv_descr:'',w:'4',ld:'6+',oc:'1'},{datasheet_id:'i',line:'1',m:'5"',t:'5',sv:'3+',inv_sv:'-',inv_sv_descr:'',w:'1',ld:'7+',oc:'2'}];
  t.Datasheets_models_cost=[['c','1','YOUR 1ST UNIT COSTS',''],['c','2','1 model','70'],['c','3','YOUR 2ND+ UNIT COSTS',''],['c','4','1 model','80'],['i','1','5 models','65'],['i','2','10 models','130']].map(([datasheet_id,line,description,cost])=>({datasheet_id,line,description,cost}));
  t.Datasheets_abilities=[{datasheet_id:'c',line:'1',ability_id:'a',name:'Support',description:'',type:'Core'},{datasheet_id:'i',line:'1',ability_id:'r',name:'Reanimation Protocols',description:'',type:'Faction'}];
  t.Abilities=[{id:'a',name:'Support',description:'fixture core rule'},{id:'r',name:'Reanimation Protocols',description:'fixture faction rule'}];
@@ -61,7 +61,8 @@ describe('Wahapedia 11e export adapter',()=>{
   t.Datasheets_models[1].name='A';
   t.Datasheets_models.push({...t.Datasheets_models[1],line:'2',name:'B',w:'5'});
   const {candidate}=normalizeExport(t,baseline);
-  expect(candidate.datasheets[0].profile.objectiveControl).toBe('-');
+  expect(candidate.datasheets[0].profile).toMatchObject({objectiveControl:'-',invulnerableSave:4});
+  expect(candidate.datasheets[1].modelProfiles.A).not.toHaveProperty('invulnerableSave');
   expect(candidate.datasheets[1]).not.toHaveProperty('profile');
   expect(candidate.datasheets[1].modelProfiles).toMatchObject({A:{wounds:1},B:{wounds:5}});
  });
@@ -125,6 +126,8 @@ describe('Wahapedia 11e export adapter',()=>{
   t=>{t.Source[0].version='unverified'},
   t=>{t.Datasheets[1].is_support='unknown'},
   t=>{t.Datasheets_models[0].line='unknown'},
+  t=>{t.Datasheets_models[0].inv_sv='4+'},
+  t=>{t.Datasheets_models[0].inv_sv_descr='Against ranged attacks only'},
   t=>{t.Datasheets_abilities=t.Datasheets_abilities.filter(a=>a.datasheet_id!=='c')},
   t=>{t.Datasheets_wargear=t.Datasheets_wargear.filter(w=>w.datasheet_id!=='c')},
   t=>{t.Datasheets_wargear[0].type='Unknown'},

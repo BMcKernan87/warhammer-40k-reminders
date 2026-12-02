@@ -23,7 +23,7 @@ describe('complete Necron 11e point schedules',()=>{
   const army=addSelectionUnit(newSelection('Necrons'),'Chronomancer',3);
   expect(rosterCost2026(army).entries.map(e=>e.points)).toEqual([70,80,80]);
   expect(rosterCost2026(army).total).toBe(230);
-  expect(DATASHEETS_2026.find(d=>d.unit==='Chronomancer')?.profile).toEqual({move:'5"',toughness:4,save:'4+',wounds:4,leadership:'6+',objectiveControl:1});
+  expect(DATASHEETS_2026.find(d=>d.unit==='Chronomancer')?.profile).toEqual({move:'5"',toughness:4,save:'4+',invulnerableSave:4,wounds:4,leadership:'6+',objectiveControl:1});
  });
  it('prices all three Convergence of Dominion sizes',()=>{
   for(const [size,points] of [[1,60],[2,120],[3,180]]){

@@ -1,6 +1,6 @@
 // Generated from data/necrons-11e-datasheets.json. Run npm run import:datasheets; do not edit.
 import type {Datasheet2026} from './datasheets-2026';
-export const DATASHEET_IMPORT_REVISION={"edition":11,"faction":"Necrons","revision":"wahapedia-2026-11-23 01:43:36","sourceStatus":"mixed-source-unreconciled"} as const;
+export const DATASHEET_IMPORT_REVISION={"edition":11,"faction":"Necrons","revision":"wahapedia-2026-12-01 20:06:33","sourceStatus":"mixed-source-unreconciled"} as const;
 export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
   {
     "composition": [
@@ -23,6 +23,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Annihilation-Barge",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "7+",
       "move": "10\"",
       "objectiveControl": 3,
@@ -58,6 +59,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Canoptek-Doomstalker",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "8+",
       "move": "8\"",
       "objectiveControl": 4,
@@ -278,6 +280,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Canoptek-Wraiths",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "8+",
       "move": "10\"",
       "objectiveControl": 2,
@@ -316,6 +319,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Catacomb-Command-Barge",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "10\"",
       "objectiveControl": 3,
@@ -361,6 +365,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Chronomancer",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -469,6 +474,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/C-tan-Shard-of-the-Deceiver",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "8\"",
       "objectiveControl": 4,
@@ -505,6 +511,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/C-tan-Shard-of-the-Nightbringer",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "10\"",
       "objectiveControl": 4,
@@ -541,6 +548,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/C-tan-Shard-of-the-Void-Dragon",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "10\"",
       "objectiveControl": 4,
@@ -657,6 +665,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Doomsday-Ark",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "7+",
       "move": "10\"",
       "objectiveControl": 5,
@@ -770,6 +779,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Ghost-Ark",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "7+",
       "move": "10\"",
       "objectiveControl": 3,
@@ -841,6 +851,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Illuminor-Szeras",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "8\"",
       "objectiveControl": 3,
@@ -919,6 +930,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Imotekh-The-Stormlord",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -1055,6 +1067,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Lokhust-Lord",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "8\"",
       "objectiveControl": 2,
@@ -1204,6 +1217,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Nekrosor-Ammentar",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "10\"",
       "objectiveControl": 3,
@@ -1365,6 +1379,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Orikan-The-Diviner",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -1406,6 +1421,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Overlord",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -1448,6 +1464,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Overlord-with-translocation-shroud",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -1609,6 +1626,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Seraptek-Heavy-Construct",
     "profile": {
+      "invulnerableSave": 5,
       "leadership": "7+",
       "move": "10\"",
       "objectiveControl": 10,
@@ -1695,6 +1713,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Skorpekh-Lord",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "8\"",
       "objectiveControl": 2,
@@ -1784,6 +1803,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Tesseract-Vault",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "7+",
       "move": "8\"",
       "objectiveControl": 8,
@@ -1826,6 +1846,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "modelProfiles": {
       "SZAREKH": {
+        "invulnerableSave": 4,
         "leadership": "6+",
         "move": "8\"",
         "objectiveControl": 6,
@@ -1834,6 +1855,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
         "wounds": 16
       },
       "TRIARCHAL MENHIR": {
+        "invulnerableSave": 4,
         "leadership": "6+",
         "move": "8\"",
         "objectiveControl": 1,
@@ -1921,6 +1943,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Transcendent-C-tan",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "8\"",
       "objectiveControl": 4,
@@ -1963,6 +1986,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Trazyn-The-Infinite",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "6+",
       "move": "5\"",
       "objectiveControl": 1,
@@ -2041,6 +2065,7 @@ export const IMPORTED_DATASHEETS_2026:readonly Datasheet2026[]=[
     },
     "pointsSource": "https://wahapedia.ru/wh40k11ed/factions/necrons/Triarch-Stalker",
     "profile": {
+      "invulnerableSave": 4,
       "leadership": "7+",
       "move": "8\"",
       "objectiveControl": 4,

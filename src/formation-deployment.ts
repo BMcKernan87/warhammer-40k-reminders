@@ -3,6 +3,7 @@ import {isSpaceMarineFaction} from './space-marines-factions';
 import {spaceMarineMandatoryReservePoints} from './space-marines-muster';
 import {spaceMarineMinimumPodPassengerPoints} from './space-marines-transports';
 import {aircraftCoreReminders} from './aircraft-core';
+import {necronSaveAllocation} from './necron-save-allocation';
 import {rosterCost2026} from './datasheets-2026';
 import {orkMandatoryReservePoints} from './ork-muster';
 import {tyranidReserveAccounting} from './tyranid-muster';
@@ -48,11 +49,21 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
    'Only if this is the final player turn of the battle, destroy any units still in Strategic Reserves. Their destruction does not trigger rules for destroyed units.',reserveEligible);
  }
  const attached=formations.filter(f=>f.members.some(m=>m.attachedTo===f.id)).map(f=>f.id);
- for(const phase of ['Shooting','Fight'] as const){
-  add('attached-defence-'+phase,'Attacks against attached units',phase,'during',
-   'Use the highest Toughness among surviving Bodyguard models, including joined retinues. Once none remain, use the highest Toughness of the remaining Leader and Support models. A unit-destroyed trigger requires the death of the last model that started in the formation.',attached);
-  add('attached-abilities-'+phase,'Attached abilities after casualties',phase,'during',
-   'If an attack kills the last source of a formation-wide ability, finish that attacker’s attacks with the ability. Surviving Leaders and Supports keep their own leading abilities after losing their Bodyguard if they started attached. Bearer-only benefits stay on that model. Destroyed models no longer contribute keywords.',attached);
+ const attackPhases=['Movement','Shooting','Fight'] as const;
+ const coreDefence='https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf#page=66';
+ const allocationSource='https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf#page=19';
+ function defence(id:string,title:string,phase:typeof attackPhases[number],summary:string,units:string[],evidence=coreDefence){
+  if(units.length)out.push({id:prefix+id+'-'+phase,title,window:phase,timing:'during',turn:'either',summary,units,source:evidence,origin:'army'});
+ }
+ for(const phase of attackPhases){
+  const condition=phase==='Fight'?'':'When an attack is permitted in this phase, including reaction fire, apply the usual targeting and allocation rules. ';
+  defence('attached-defence','Attacks against attached units',phase,condition+'Use the highest Toughness among surviving Bodyguard models, including joined retinues. Once none remain, use the highest Toughness of the remaining Leader and Support models. The unit has the keywords of its surviving component units. Each model keeps its own keywords. A unit-destroyed trigger requires the death of the last model that started in the formation.',attached);
+  defence('attached-abilities','Attached abilities after casualties',phase,
+   'If an attack kills the last source of a formation-wide ability, finish that attacker’s attacks with the ability. Surviving Leaders and Supports keep their own leading abilities after losing their Bodyguard if they started attached. Bearer-only benefits stay on that model. A revived source confers its ability again.',attached);
+ }
+ if(army.faction==='Necrons')for(const formation of formations){
+  const summary=necronSaveAllocation(formation);
+  if(summary)for(const phase of attackPhases)defence('save-allocation-'+formation.id,formation.id+' · Save allocation',phase,summary,[formation.id],allocationSource);
  }
 
  return out;
