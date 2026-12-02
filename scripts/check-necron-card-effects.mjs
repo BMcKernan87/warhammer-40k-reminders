@@ -82,7 +82,7 @@ try{
       break;
      case 'Hover':
       one(sheet,'Movement',extra('hover','Movement'),[/before rolling an Advance/i,/full maximum/i,/2″/i],'own');
-      one(sheet,'Charge',extra('hover','Charge'),[/before rolling the charge/i,/full rolled charge distance/i,/2″/i],'own');
+      one(sheet,'Charge',extra('hover','Charge'),[/before rolling a charge/i,/full maximum charge distance/i,/2″/i],'own');
       assert(!sheet.some(r=>r.window==='Fight'&&r.title.endsWith(' · Hover')));
       break;
      case 'Super-heavy Walker':

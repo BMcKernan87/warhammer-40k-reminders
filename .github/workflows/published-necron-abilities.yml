@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - src/necron-datasheet-reminders-2026.ts
+      - src/formation-flight.ts
       - src/necron-muster-legality.ts
       - src/necron-retinues.ts
       - src/reminders-11th.ts
