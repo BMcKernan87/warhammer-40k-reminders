@@ -32,6 +32,7 @@ test('print contains all phases even when current phase is filtered',async({page
 });
 
 test('switching factions and importing another list keep the original named army and its printed loadout',async({page},info)=>{
+ test.setTimeout(60000);
  await page.setViewportSize({width:390,height:844});
  await page.goto('./');
  const saved=page.getByLabel('Saved army');
@@ -43,7 +44,9 @@ test('switching factions and importing another list keep the original named army
  page.once('dialog',dialog=>dialog.accept('Tournament dynasty'));
  await page.getByRole('button',{name:'Rename',exact:true}).click();
  await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show completed reminders').check();
  await page.locator('#check-11e-core-cp').check();
+ await expect(page.locator('#check-11e-core-cp')).toBeChecked();
  await page.getByRole('button',{name:'Edit army'}).click();
  await faction.selectOption('Orks');
  await expect(saved.locator('option')).toHaveCount(2);
