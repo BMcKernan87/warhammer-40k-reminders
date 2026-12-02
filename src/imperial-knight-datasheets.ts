@@ -2,8 +2,10 @@ import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
-import {eligibleKnightUpgrades} from './imperial-knight-detachments';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {eligibleKnightUpgrades,superHeavyWalkerText} from './imperial-knight-detachments';
+import {freebladeHost,isFreeblade} from './titan-support-data';
+import {KNIGHT_TRAITS} from './imperial-knight-detachments.generated';
+import {knightAllyFormations} from './knight-ally-formations';
 import {knightWeaponCount} from './imperial-knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
@@ -15,10 +17,10 @@ export function knightHasRangedWeapon(squad:RosterInstance):boolean{
 }
 
 type Timing=GeneratedReminder['timing'];
-type Rule={name:string;windows:readonly ReminderWindow[];summary:string; timing?:Timing};
+type Rule={name:string;windows:readonly ReminderWindow[];summary:string; timing?:Timing;turn?:GeneratedReminder['turn']};
 const shooting=['Shooting'] as const, attacks=['Shooting','Fight'] as const, fight=['Fight'] as const;
 const movingAndShooting=['Movement','Shooting'] as const;
-const duty=(name:string,windows:Rule['windows'],summary:string,timing?:Timing):Rule=>({name,windows,summary,timing});
+const duty=(name:string,windows:Rule['windows'],summary:string,timing?:Timing,turn?:GeneratedReminder['turn']):Rule=>({name,windows,summary,timing,turn});
 
 // These affect the selected Armiger model. The provider's own effect is separate.
 const bondsman:Readonly<Record<string,Rule>>={
@@ -58,27 +60,32 @@ const personal:Readonly<Record<string,Rule[]>>={
   'Cerastus Knight Acheron':[duty('Searing Flames',shooting,'After this model shoots in your Shooting phase, select an enemy unit hit by its Acheron flame cannon. Deny that unit cover for the rest of the phase.')],
   'Cerastus Knight Atrapos':[duty('Macro-extinction Protocols',attacks,'Add 1 to Hit against Monster or Vehicle units. If that target is also Titanic or Towering, add 1 to Wound.')],
   'Cerastus Knight Castigator':[duty('Storm of Bolts',shooting,'In your Shooting phase, after this model shoots, select a non-Monster, non-Vehicle enemy unit it hit. That enemy takes −1 to Hit until your next turn starts, while this Knight remains on the battlefield.')],
-  'Cerastus Knight Lancer':[duty('Shock Charge',['Charge'],'This model may use Crushing Impact for 0 CP, including after another unit used it this phase.')],
+  'Cerastus Knight Lancer':[duty('Shock Charge',['Charge'],'This model may use Crushing Impact for 0 CP, including after another unit used it this phase.',undefined,'either')],
   'Questoris Knight Magaera':[duty('Repair Auto-simulacra',['Command'],'At the end of your Command phase this Knight regains up to D3 lost wounds.','end')],
   'Questoris Knight Styrix':[duty('Grav-pinned',shooting,'In your Shooting phase, enemy Infantry hit by this model’s graviton crusher have −2 Move and −2 to Charge rolls until the end of the opponent’s next turn.')],
   'Acastus Knight Porphyrion':[duty('Bastion of Firepower',movingAndShooting,'After remaining stationary, the model’s ranged weapons have Lethal Hits for the rest of the turn.')],
   'Acastus Knight Asterius':[duty('Sunderer of Fortresses',attacks,'Add 1 to Strength and Damage against a Vehicle, or 2 to both against a Fortification instead.')],
   'Armiger Helverin':[duty('Suppression Protocols',shooting,'In your Shooting phase, after shooting, select one non-Monster, non-Vehicle enemy hit by an Armiger autocannon. Its attacks take −1 to Hit until the start of your next turn.')],
-  'Armiger Warglaive':[duty('Impetuous Glory',['Charge','Fight'],'If the Warglaive charged this turn, its reaper chain-cleaver gains +1 Attack on strike or +2 Attacks on sweep until turn end.')],
-  'Armiger Moirax':[duty('Protection Protocols',['Charge'],'At the end of the enemy Charge phase, this unit can use Heroic Intervention at −1 CP even after another use. Its use leaves other units eligible for that Stratagem.','end')],
-  'Canis Rex':[duty('Legendary Freeblade',PHASES,'Once per turn, when your Stratagem targets Canis Rex, you may reduce that use’s CP cost by 1.'),duty('Chainbreaker',PHASES,'Once per battle at the start of either player’s phase, clear Battle-shock from one friendly Imperium unit within 12″ of Canis Rex.','start')],
+  'Armiger Warglaive':[duty('Impetuous Glory',['Charge','Fight'],'If the Warglaive charged this turn, its reaper chain-cleaver gains +1 Attack on strike or +2 Attacks on sweep until turn end.',undefined,'either')],
+  'Armiger Moirax':[duty('Protection Protocols',['Charge'],'At the end of the enemy Charge phase, this unit can use Heroic Intervention at −1 CP even after another use. Its use leaves other units eligible for that Stratagem.','end','opponent')],
+  'Canis Rex':[duty('Legendary Freeblade',PHASES,'Once per turn, when your Stratagem targets Canis Rex, you may reduce that use’s CP cost by 1.',undefined,'either'),duty('Chainbreaker',PHASES,'Once per battle at the start of either player’s phase, clear Battle-shock from one friendly Imperium unit within 12″ of Canis Rex.','start','either')],
   'Skitarii Rangers':[duty('Objective Scouted',['Command'],'At the end of your Command phase, an objective you control within range of this unit stays yours until the opponent beats your Level of Control at a phase end.','end')],
-  'Skitarii Vanguard':[duty('Rad-saturation (Aura)',PHASES,'Enemy units without the Vehicle keyword within 3″ of this unit subtract 1 from their models’ OC.')],
+  'Skitarii Vanguard':[duty('Rad-saturation (Aura)',PHASES,'Enemy units without the Vehicle keyword within 3″ of this unit subtract 1 from their models’ OC.',undefined,'either')],
   'Tech-priest Dominus':[duty('Data-spike',fight,'At the start of either Fight phase choose an enemy Vehicle engaged with this model’s unit. On a 4+ it suffers D6 mortal wounds and worsens its melee Weapon Skill by 1 for the phase.','start')],
 };
 
 export function imperialKnightDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
-  if(!['Imperial Knights','Adeptus Custodes','Imperial Agents','Astra Militarum'].includes(army.faction))return [];
+  const native=army.faction==='Imperial Knights';
+  if(!native&&!freebladeHost(army.faction))return [];
   const output:GeneratedReminder[]=[];
-  const eligible=roster.filter(s=>(s.models??1)>0&&KNIGHT_CARD_STATS[s.unit]&&s.unit!=='Sir Hekhtur'&&
-    (!/^(?:Skitarii|Tech-priest)/.test(s.unit)||army.detachments2026?.includes('Questor Forgepact')));
+  const allowed=(unit:string)=>!!KNIGHT_CARD_STATS[unit]&&unit!=='Sir Hekhtur'&&(native
+    ? (!/^(?:Skitarii|Tech-priest)/.test(unit)||!!army.detachments2026?.includes('Questor Forgepact'))
+    : isFreeblade(unit));
+  const eligible=roster.filter(s=>(s.models??1)>0&&allowed(s.unit));
+  const original=new Map([...expandRoster(army),...eligible].filter(s=>allowed(s.unit)).map(s=>[s.id,s]));
   const armigers=eligible.filter(s=>s.unit.startsWith('Armiger ')).map(s=>s.id);
-  const formations=eligible.filter(s=>!knightJoinedBodyguard(army,s));
+  const living=new Map(eligible.map(s=>[s.id,s]));
+  const formations=knightAllyFormations(army,eligible);
   for(const s of eligible){
     const stats=KNIGHT_CARD_STATS[s.unit];
     const thundercharge=s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')>0&&knightWeaponCount(s,'Bellatus reaper chainsword')>0;
@@ -87,14 +94,16 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     const meleeAttackBonuses=[];
     if(thundercharge)meleeAttackBonuses.push({name:'Thundercharge',amount:2});
     if(enhancement==='Bringer of Justice')meleeAttackBonuses.push({name:enhancement,amount:2});
-    const body=knightJoinedBodyguard(army,s);
-    const root=body??s;
-    const formation=[root,...eligible.filter(member=>knightJoinedBodyguard(army,member)?.id===root.id)];
+    const group=formations.byMember.get(s.id)!,root=group.root,formation=group.members;
+    const omnispex=formation.some(m=>knightWeaponCount(m,'Omnispex')>0);
+    const manipulus=formation.find(m=>m.unit==='Tech-priest Manipulus'&&group.leaders.has(m.id));
+    const marshal=formation.find(m=>m.unit==='Skitarii Marshal'&&group.leaders.has(m.id));
     const emit=(name:string,window:ReminderWindow,summary:string,timing:Timing='during',targets:string[]=[s.id],source=stats.source,turn?:GeneratedReminder['turn'])=>{
       output.push({id:['11e-knight-card',s.id,name,window].join(':'),title:s.id+' · '+name,window,timing,turn,summary,units:targets,source,origin:'unit'});
     };
-    const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing)};
+    const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing,[s.id],stats.source,r.turn??(window==='Fight'||window==='Pre-battle'?'either':'own'))};
     for(const r of personal[s.unit]??[])rule(r);
+    if(!native&&KNIGHT_TRAITS.some(t=>t.unit===s.unit&&t.walker))emit('Super-heavy Walker','Movement',superHeavyWalkerText,'during',[s.id],stats.source,'own');
     if(stats.save){
       const windows:ReminderWindow[]=stats.rangedSave?['Movement','Shooting']:['Movement','Shooting','Fight'];
       for(const window of windows)emit('Invulnerable save',window,'When an eligible '+(stats.rangedSave?'ranged ':'')+'attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.'+(window==='Movement'?' Applies to incoming shooting reactions.':''));
@@ -105,8 +114,24 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       const snap=window==='Movement';
       if(snap&&titanic.has(s.unit))continue;
       const phase=window==='Fight'?'Fight':'Shooting';
-      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{meleeAttackBonuses,ignoresCover:enhancement==='Hunter’s Eye'});
-      if(descriptions.length)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,(snap?'When firing Overwatch at the end of the opponent’s Movement phase: ':'')+descriptions,snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
+      const descriptions=equippedWeaponText(s,stats,phase,snap,knightWeaponCount,{
+        meleeAttackBonuses,ignoresCover:omnispex||enhancement==='Hunter’s Eye',lethalHits:!!manipulus
+      });
+      if(!descriptions)continue;
+      const context:string[]=[];
+      if(snap)context.push('When firing Overwatch at the end of the opponent’s Movement phase:');
+      if(phase==='Shooting'&&omnispex)context.push('While the Omnispex bearer in '+root.id+' survives, these ranged weapons ignore cover.');
+      if(manipulus&&!snap)context.push(manipulus.id+' · Galvanic Field grants Lethal Hits to its surviving formation.');
+      if(marshal&&!snap)context.push(marshal.id+' · Control Edict allows re-rolling Hit rolls for these attacks.');
+      if(s.unit==='Armiger Warglaive'&&phase==='Fight'){
+        const charged=stats.weapons.filter(w=>w.phase==='Fight'&&knightWeaponCount(s,w.name)&&w.name.startsWith('Reaper chain-cleaver')).map(w=>{
+          const printed=Number(w.statline?.match(/^A (\d+),/)?.[1]);
+          const bonus=w.name.endsWith(' – strike')?1:2;
+          return w.name+' A '+(printed+bonus)+' (printed '+printed+' + '+bonus+')';
+        });
+        context.push('Impetuous Glory only after this model charged this turn: '+charged.join(', ')+'. Otherwise use the printed Attacks.');
+      }
+      emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,[...context,descriptions].join(' '),snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
     }
     if(thundercharge)emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');
     if((s.unit==='Knight Castellan'||s.unit==='Knight Valiant')&&armigers.length)for(const window of movingAndShooting)emit('Ion Aegis (Aura)',window,'An Armiger within 6″ of this model gains cover against ranged attacks. Eligible models: '+armigers.join(', ')+'.','during',armigers);
@@ -127,22 +152,42 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     }
     if(s.unit==='Skitarii Rangers'&&formation.length===1)emit('Scouts 6″','Pre-battle','In Resolve Pre-battle Abilities, if wholly in your deployment zone Scout up to 6″ and finish more than 8″ horizontally from enemies, or enter your own deployment zone from Strategic Reserves.');
     if(knightWeaponCount(s,'Enhanced data-tether'))for(const window of PHASES)emit('Enhanced data-tether',window,'When a surviving bearer’s unit is targeted by your Stratagem, roll D6. Gain 1 CP on 5+.');
-    if(knightWeaponCount(s,'Omnispex'))for(const window of movingAndShooting)emit('Omnispex',window,'While the bearer is alive, ranged weapons in its unit have Ignores Cover. Formation: '+formation.map(m=>m.id).join(', ')+'.','during',formation.map(m=>m.id));
+    if(knightWeaponCount(s,'Omnispex'))for(const window of movingAndShooting)emit('Omnispex',window,'While the bearer is alive, ranged weapons in its unit have Ignores Cover. Formation: '+formation.map(m=>m.id).join(', ')+'.',window==='Movement'?'end':'during',formation.map(m=>m.id),stats.source,window==='Movement'?'opponent':'own');
     if(s.unit==='Skitarii Marshal'){
-      const targets=formations.filter(f=>f.unit.startsWith('Skitarii ')||eligible.some(m=>m.unit==='Skitarii Marshal'&&knightJoinedBodyguard(army,m)?.id===f.id)).map(f=>f.id);
-      for(const window of PHASES)emit('Servo-skull Uplink',window,'Once per battle, at the start of a phase, clear Battle-shock on one friendly Skitarii unit within 6″ of this model. Candidates: '+targets.join(', ')+'.','start',targets);
+      const targets=formations.groups.filter(f=>f.members.some(m=>m.unit.startsWith('Skitarii '))).map(f=>f.root.id);
+      for(const window of PHASES)emit('Servo-skull Uplink',window,'Once per battle, at the start of a phase, clear Battle-shock on one friendly Skitarii unit within 6″ of this model. Candidates: '+targets.join(', ')+'.','start',targets,stats.source,'either');
     }
-    if(s.unit==='Tech-priest Manipulus')for(const window of PHASES)emit('Defend the Divine Work',window,'Once per battle at the start of any phase, all models in this unit gain a 4+ invulnerable save until phase end. Unit: '+root.id+'.','start',[root.id]);
-    if(body){
-      const joined=' This applies while leading '+body.id+'.';
-      if(s.unit==='Tech-priest Dominus')for(const window of PHASES)emit('Lord of the Machine Cult',window,'Every model in this formation has Feel No Pain 5+.'+joined,'during',[body.id]);
-      if(s.unit==='Tech-priest Manipulus')for(const window of attacks)emit('Galvanic Field',window,'The formation’s weapons have Lethal Hits.'+joined,'during',[body.id]);
-      if(s.unit==='Skitarii Marshal')for(const window of attacks)emit('Control Edict',window,'The formation may re-roll its Hit rolls.'+joined,'during',[body.id]);
+    if(s.unit==='Tech-priest Manipulus')for(const window of PHASES)emit('Defend the Divine Work',window,'Once per battle at the start of any phase, all models in this unit gain a 4+ invulnerable save until phase end. Unit: '+root.id+'.','start',[root.id],stats.source,'either');
+    if(group.leaders.has(s.id)){
+      const joined=' This applies while leading the original formation. If the Bodyguard is destroyed, surviving Leader and Support models retain it. If an attack destroys the source, keep the benefit until the attacking unit finishes its attacks.';
+      if(s.unit==='Tech-priest Dominus')for(const window of PHASES)emit('Lord of the Machine Cult',window,'Every model in this formation has Feel No Pain 5+.'+joined,'during',[root.id],stats.source,'either');
+      if(s.unit==='Tech-priest Manipulus')for(const window of attacks)emit('Galvanic Field',window,'The formation’s weapons have Lethal Hits.'+joined,'during',[root.id],stats.source,window==='Fight'?'either':'own');
+      if(s.unit==='Skitarii Marshal')for(const window of attacks)emit('Control Edict',window,'The formation may re-roll its Hit rolls.'+joined,'during',[root.id],stats.source,window==='Fight'?'either':'own');
     }
   }
-  if(army.faction==='Imperial Knights'&&armigers.length){
+  for(const origin of original.values()){
+    const helverin=origin.unit==='Armiger Helverin'&&knightWeaponCount(origin,'Armiger autocannon')>0;
+    const castigator=origin.unit==='Cerastus Knight Castigator'&&living.has(origin.id);
+    const styrix=origin.unit==='Questoris Knight Styrix'&&knightWeaponCount(origin,'Graviton crusher')>0;
+    if(!helverin&&!castigator&&!styrix)continue;
+    const continuation=(name:string,window:ReminderWindow,turn:GeneratedReminder['turn'],summary:string)=>
+      output.push({id:['11e-knight-card',origin.id,name,window].join(':'),title:origin.id+' · '+name,window,turn,timing:'during',summary,source:KNIGHT_CARD_STATS[origin.unit].source,units:[origin.id],origin:'unit'});
+    if(styrix){
+      const trigger='For enemy Infantry already hit by this graviton crusher in your Shooting phase, ';
+      const duration=' through the end of the opponent’s next turn, even if this Styrix is destroyed.';
+      continuation('Grav-pinned · enemy movement','Movement','opponent',trigger+'subtract 2″ from its Move characteristic'+duration);
+      continuation('Grav-pinned · enemy charges','Charge','either',trigger+'subtract 2 from its Charge rolls, including a charge on your turn'+duration);
+    }else{
+      const name=(helverin?'Suppression Protocols':'Storm of Bolts')+' · suppressed attacks';
+      const condition=helverin?'For a non-Monster, non-Vehicle enemy selected after an Armiger autocannon hit in your Shooting phase, ':'While this Castigator remains on the battlefield, for a non-Monster, non-Vehicle enemy selected after it hit in your Shooting phase, ';
+      const effect=condition+'subtract 1 from its attack Hit rolls until the start of your next turn.'+(helverin?' Suppression continues if the Helverin is destroyed.':'');
+      continuation(name,'Movement','either',effect+' Snap shots use an unmodified Hit roll.');
+      continuation(name,'Shooting','opponent',effect);
+      continuation(name,'Fight','either',effect);
+    }
+  }
+  if(native&&armigers.length){
     // A bond is granted in Command and has a fixed duration independent of the provider.
-    const original=new Map([...expandRoster(army),...eligible].map(s=>[s.id,s]));
     for(const provider of original.values()){
       const duty=bondsman[provider.unit];
       if(!duty)continue;

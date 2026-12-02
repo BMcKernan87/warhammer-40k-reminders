@@ -22,7 +22,7 @@ function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean,re
   });
 }
 
-interface WeaponBonuses {meleeAttackBonuses?:readonly {name:string;amount:number}[];improvesMeleeSkill?:boolean;rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
+interface WeaponBonuses {meleeAttackBonuses?:readonly {name:string;amount:number}[];improvesMeleeSkill?:boolean;rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;lethalHits?:boolean;assault?:boolean;reaction?:boolean}
 export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:WeaponBonuses={}):string {
   const descriptions:string[]=[];
   for(const profile of stats.weapons){
@@ -31,6 +31,10 @@ export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:
     if(!count)continue;
     const abilities=profileText(profile,stats,snap,bonuses.reaction);
     if(profile.strength!==undefined)abilities.unshift('S'+profile.strength+(profile.ap===undefined?'':', AP '+profile.ap));
+    if(bonuses.lethalHits&&!snap&&!profile.abilities.includes('lethal hits')){
+      const effect=profile.abilities.includes('torrent')?'Lethal Hits cannot trigger on automatic hits':weaponAbilityText('Lethal Hits',false)!;
+      abilities.push(effect);
+    }
     if(phase==='Shooting'){
       if(bonuses.ignoresCover&&!profile.abilities.includes('ignores cover'))abilities.push(weaponAbilityText('Ignores Cover',snap)!);
       if(bonuses.assault&&!snap&&!bonuses.reaction&&!profile.abilities.includes('assault'))abilities.push(weaponAbilityText('Assault',false)!);

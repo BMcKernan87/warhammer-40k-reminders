@@ -6,7 +6,9 @@ on:
       - src/imperial-knight-weapon-data.generated.ts
       - src/imperial-knight-datasheets.ts
       - src/imperial-knight-detachments.ts
+      - scripts/check-imperial-knight-datasheets.mjs
       - scripts/check-imperial-knight-detachments.mjs
+      - src/knight-ally-formations.ts
       - src/knight-card-rules.ts
       - src/knight-loadouts.ts
       - scripts/check-knight-weapon-effects.mjs
@@ -34,3 +36,12 @@ jobs:
         run: node scripts/check-knight-weapon-effects.mjs --imperial
       - name: Compare every published Imperial Knight detachment and Stratagem on legal armies
         run: node scripts/check-imperial-knight-detachments.mjs
+      - name: Exercise every printed Imperial Knight and Forgepact datasheet rule on a legal roster
+        run: |
+          curl --fail --silent --show-error --location --retry 3 'https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf' -o "$RUNNER_TEMP/core-rules.pdf"
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          pdftotext -raw "$RUNNER_TEMP/core-rules.pdf" "$RUNNER_TEMP/core-rules.txt"
+          node scripts/check-imperial-knight-datasheets.mjs "$RUNNER_TEMP/core-rules.txt"

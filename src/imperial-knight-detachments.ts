@@ -1,13 +1,14 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
 import {knightWeaponCount} from './knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_STRATAGEMS,KNIGHT_TRAITS,KNIGHT_UPGRADES} from './imperial-knight-detachments.generated';
 
 const source='https://wahapedia.ru/wh40k11ed/factions/imperial-knights/';
+export const superHeavyWalkerText='On a Normal, Advance or Fall Back move, move through non-Titanic models and terrain sections up to 4″ tall. You may cross engagement range but cannot end engaged. If you move through taller terrain, roll a D6 after the move. On 1 the model is battle-shocked.';
 const norm=(s:string)=>s.replace(/[‑–]/g,'-').replaceAll('’',"'").toLowerCase();
 const traits=new Map(KNIGHT_TRAITS.map(t=>[norm(t.unit),t]));
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
@@ -25,8 +26,8 @@ function knightGroups(army:ArmySelection,roster:readonly RosterInstance[]){
  const titanic=native.filter(s=>traits.get(norm(s.unit))!.walker);
  const armiger=native.filter(s=>s.unit.startsWith('Armiger '));
  const bondsman=native.filter(s=>traits.get(norm(s.unit))!.bondsman);
- const members=roster.filter(s=>forgeAllies.has(norm(s.unit))),ids=new Set(members.map(s=>s.id));
- const allies=members.filter(s=>!ids.has(knightJoinedBodyguard(army,s)?.id??''));
+ const members=roster.filter(s=>forgeAllies.has(norm(s.unit))&&(s.models??1)>0);
+ const allies=knightAllyFormations(army,members).groups.map(f=>f.root);
 
  return {native,titanic,armiger,bondsman,allies,
   priests:members.filter(s=>norm(s.unit).startsWith('tech-priest')),
@@ -117,7 +118,7 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
  for(const phase of phases)armyCue('legacy','Code Chivalric · Legacy Unsullied',phase,'either','during','If this is an active Quality, improve Leadership by 1 and add 2 to Objective Control. '+control.join(' / ')+'. Apply other modifiers when testing Leadership or checking control. A battle-shocked model contributes no OC.');
 
  if(bonded.length)armyCue('bondsman','Use Bondsman abilities','Command','own','during','Each model with a Bondsman ability may choose a friendly Armiger within 12″ that is not already under a Bondsman ability. Its effect lasts until the start of your next Command phase. Eligible Armigers: '+armiger.map(s=>s.id).join(', ')+'.',bondsman);
- armyCue('walker','Super-heavy Walker','Movement','own','during','On a Normal, Advance or Fall Back move, move through non-Titanic models and terrain sections up to 4″ tall. You may cross engagement range but cannot end engaged. If you move through taller terrain, roll a D6 after the move. On 1 the model is battle-shocked.',titanic);
+ armyCue('walker','Super-heavy Walker','Movement','own','during',superHeavyWalkerText,titanic);
  if(has('Dominus Foebreakers'))for(const phase of attacks)add('devastation','Rain of Devastation',phase,phase==='Shooting'?'own':'either','during','Dominus attacks get +1 to Hit against a unit in a terrain area.',dominus);
  if(has('Throne-Bonded Outriders')&&original.some(s=>traits.get(norm(s.unit))?.bondsman)){
   for(const window of ['Movement','Shooting'] as const)add('lairs','Driven from Their Lairs',window,window==='Movement'?'opponent':'own',window==='Movement'?'end':'during',
