@@ -117,3 +117,28 @@ it('uses the phase generator for the full legal 1,000-point roster with joined l
  expect(named(rows,'Ranged weapon profiles').find(r=>r.turn==='own'&&r.units.includes('Gunwagon#1'))!.summary).toContain('Zzap Gun');
  expect(named(rows,'Gut Hatch')[0].units).not.toContain('Gorkanaut#1');
 });
+
+describe('equipped Ork weapon reminders by published datasheet',()=>{
+ for(const sheet of ORK_SHEETS)it(sheet.unit+' emits its actual selected profiles at legal starting strength',()=>{
+  const stats=KNIGHT_CARD_STATS[sheet.unit];
+  const n=sheet.sizes[0],base=squad(sheet.unit,{models:n}),kit=orkLoadout(sheet.unit,n)!;
+  const seen=new Set<string>(),choices=[base];
+  for(const slot of kit.slots)for(const option of slot.choices)choices.push({...base,knightGear:{[slot.name]:option.name}});
+  const signatures=new Set<string>();
+  for(const selected of choices){
+   const counts=stats.weapons.map(w=>knightWeaponCount(selected,w.name));
+   const signature=counts.join(',');
+   if(signatures.has(signature))continue;
+   signatures.add(signature);
+   const rows=rules(selected);
+   for(const [i,w] of stats.weapons.entries()){
+    if(!w.mode&&!w.abilities.length)continue;
+    const weaponRow=rows.find(r=>r.turn!=='opponent'&&r.title.endsWith(w.phase==='Fight'?' · Melee weapon profiles':' · Ranged weapon profiles'));
+    const pattern=counts[i]+' × '+w.name+(w.mode?' (choose one profile per weapon)':' —');
+    if(counts[i]){expect(weaponRow?.summary,w.name).toContain(pattern);seen.add(w.name);}
+    else expect(weaponRow?.summary??'',w.name).not.toMatch(new RegExp(' × '+w.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (?=[—(])'));
+   }
+  }
+  expect([...seen].sort()).toEqual([...new Set(stats.weapons.filter(w=>w.mode||w.abilities.length).map(w=>w.name))].sort());
+ });
+});

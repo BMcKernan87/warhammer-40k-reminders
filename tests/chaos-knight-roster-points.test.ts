@@ -4,6 +4,7 @@ import {rosterCost2026,verifiedUnitSizes2026} from '../src/datasheets-2026';
 import {chaosKnightMusterUnits} from '../src/chaos-knights-data';
 import {setKnightGear} from '../src/imperial-knight-loadouts';
 import {setInstanceModelCount} from '../src/roster-instances';
+import {chaosKnightMusterFindings,chaosKnightUnitLimit,chaosKnightWarlordCandidates,selectChaosKnightWarlord} from '../src/chaos-knight-muster';
 import {initialStore,validateStore} from '../src/profiles';
 
 const army=()=>newSelection('Chaos Knights');
@@ -52,5 +53,42 @@ describe('Chaos Knight army costs',()=>{
   expect(options).not.toContain('Cultist Mob with Firearms');
   const a=setInstanceModelCount(addSelectionUnit(iconoclast,'Accursed Cultists',3),'Accursed Cultists#3',9);
   expect(rosterCost2026(a).entries.map(e=>[e.models,e.points])).toEqual([[8,90],[8,90],[9,205]]);
+ });
+ it('builds full 1,000 and 2,000 point armies from legal Knight and War Dog options',()=>{
+  const incursion={...roster([['Knight Abominant',1],['Knight Desecrator',1],['War Dog Moirax',2]]),battleSize2026:'Incursion' as const,detachments2026:['Traitoris Lance']};
+  const strike={...roster([['Chaos Cerastus Knight Acheron',1],['Chaos Cerastus Knight Atrapos',1],['Chaos Cerastus Knight Castigator',1],['Knight Ruinator',1],['War Dog Brigand',1],['War Dog Executioner',1],['War Dog Huntsman',1],['War Dog Moirax',1]]),battleSize2026:'Strike Force' as const,detachments2026:['Traitoris Lance']};
+  for(const [a,total] of [[incursion,1000],[strike,2000]] as const){
+   expect(validateSelection(a)).toBe(true);
+   expect(rosterCost2026(a).total).toBe(total);
+   const completed=selectChaosKnightWarlord(a,chaosKnightWarlordCandidates(a)[0].id);
+   expect(chaosKnightMusterFindings(completed)).toEqual([]);
+   expect(validateStore(JSON.parse(JSON.stringify(initialStore(a))))).toBe(true);
+  }
+ });
+ it('doubles a Houndpack dog limit and grants Character only to the nominated individuals',()=>{
+  const base=roster([['War Dog Brigand',3],['War Dog Huntsman',1]]);
+  const houndpack={...base,detachments2026:['Houndpack Lance']};
+  expect(chaosKnightUnitLimit(base,'War Dog Brigand')).toBe(3);
+  expect(chaosKnightUnitLimit(houndpack,'War Dog Brigand')).toBe(6);
+  expect(chaosKnightMusterFindings(houndpack).map(f=>f.code)).toContain('houndpack-characters');
+  const promoted={...houndpack,chaosWarDogCharacterIds:['War Dog Brigand#1','War Dog Brigand#2','War Dog Huntsman#1']};
+  expect(chaosKnightWarlordCandidates(promoted).map(x=>x.id)).toEqual(promoted.chaosWarDogCharacterIds);
+  expect(()=>selectChaosKnightWarlord(promoted,'War Dog Brigand#3')).toThrow();
+  expect(chaosKnightMusterFindings(selectChaosKnightWarlord(promoted,'War Dog Huntsman#1'))).toEqual([]);
+  expect(chaosKnightMusterFindings({...roster([['War Dog Stalker',2]]),detachments2026:['Houndpack Lance']}).map(f=>f.code)).toContain('houndpack-minimum');
+ });
+ it('adds all allied cost brackets against 500 while forbidding allied Warlords',()=>{
+  const base=roster([['Knight Rampager',1],['Dark Commune',1],['Accursed Cultists',3]]);
+  expect(chaosKnightMusterFindings(base).some(f=>f.code==='chaos-knight-ineligible')).toBe(true);
+  let permitted={...base,detachments2026:['Iconoclast Fiefdom']};
+  expect(chaosKnightMusterFindings(permitted)).toEqual([]);
+  expect(()=>selectChaosKnightWarlord(permitted,'Dark Commune#1')).toThrow();
+  for(let n=1;n<=3;n++)permitted={...setInstanceModelCount(permitted,'Accursed Cultists#'+n,16),detachments2026:['Iconoclast Fiefdom']};
+  expect(chaosKnightMusterFindings(permitted).map(f=>f.code)).toContain('iconoclast-points');
+ });
+ it('reports exact army point and per-datasheet limits',()=>{
+  const oversized={...roster([['Chaos Acastus Knight Asterius',2],['War Dog Moirax',3]]),battleSize2026:'Incursion' as const};
+  const codes=chaosKnightMusterFindings(oversized).map(f=>f.code);
+  expect(codes).toContain('rule-of-three');expect(codes).toContain('points-limit');
  });
 });

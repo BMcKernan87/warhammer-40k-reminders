@@ -6,7 +6,8 @@ import {individualArmy,expandRoster,autoAttachUnambiguousInstances,setInstanceEq
 
 // Reads army lists exported from the Warhammer 40,000 app, New Recruit / ListForge,
 // or a plain pasted unit list, and turns them into an army for the reminder sheet.
-// The list is trusted as written: nothing here checks points or list legality.
+// Parsing preserves recognized list contents. The normal roster validator then
+// reports points, Detachment Point, composition and attachment problems.
 
 export interface ImportResult {
   army: ArmySelection;

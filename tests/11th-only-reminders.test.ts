@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {newSelection,addSelectionUnit,validateSelection} from '../src/catalog';
 import {DETACHMENTS_2026,detachmentBudget} from '../src/edition-2026';
-import {generate11thReminders, grouped11thReminders} from '../src/reminders-11th';
+import {generate11thReminders,grouped11thReminders,armySetup11th} from '../src/reminders-11th';
 describe('11th-edition-only application pipeline',()=>{
  it('uses the October Space Marines and Deathwatch detachments',()=>{
   expect(DETACHMENTS_2026['Space Marines']).toHaveLength(23);
@@ -33,5 +33,10 @@ describe('11th-edition-only application pipeline',()=>{
   const warriors={...addSelectionUnit(newSelection('Necrons'),'Necron Warriors'),detachments2026:['Hand of the Dynasty']};
   expect(generate11thReminders(warriors).some(r=>r.id==='11e-necron-hod-dominance')).toBe(false);
   expect(generate11thReminders(warriors).some(r=>r.id==='11e-necron-hod-will')).toBe(true);
+ });
+ it('preserves an 11th-edition Space Marine detachment selection in validated armies',()=>{
+  const army={...newSelection('Space Marines'),detachments2026:['Spearpoint Task Force','Gauntlet Task Force'],battleSize2026:'Strike Force' as const};
+  expect(validateSelection(army)).toBe(true);
+  expect(armySetup11th(army).some(item=>item.label==='Force Dispositions'&&item.description.includes('Reconnaissance'))).toBe(true);
  });
 });
