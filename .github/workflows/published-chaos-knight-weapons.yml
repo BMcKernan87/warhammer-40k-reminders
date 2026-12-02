@@ -11,6 +11,7 @@ on:
       - scripts/check-chaos-knight-enhancements.mjs
       - scripts/check-chaos-knight-datasheets.mjs
       - scripts/check-chaos-knight-detachments.mjs
+      - scripts/check-knight-weapon-effects.mjs
       - scripts/check-chaos-knight-weapon-effects.mjs
       - scripts/import-knight-datasheet-rules.mjs
       - scripts/printed-weapon-statline.mjs

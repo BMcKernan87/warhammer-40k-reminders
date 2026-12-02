@@ -1,0 +1,30 @@
+import {test,expect} from '@playwright/test';
+import {verifyPrint} from './printed-phases';
+
+test('paired Destrier arms survive mobile reopening and update the printed attacks for each mode',async({page},info)=>{
+ test.setTimeout(75000);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Imperial Knights');
+ await page.getByRole('checkbox',{name:/Questor Forgepact/}).check();
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Knight Destrier');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ const sword=page.getByLabel('Gatling arm for Knight Destrier#1',{exact:true});
+ const spear=page.getByLabel('Bombard arm for Knight Destrier#1',{exact:true});
+ await sword.selectOption('Bellatus reaper chainsword');
+ await spear.selectOption('Thundershock spear');
+ await page.reload();
+ await expect(sword).toHaveValue('Bellatus reaper chainsword');
+ await expect(spear).toHaveValue('Thundershock spear');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Fight');
+ const weapons=sheet.locator('.check').filter({has:page.getByText('Knight Destrier#1 · Melee weapon profiles',{exact:true})});
+ await expect(weapons).toContainText('A 12 (Thundercharge, printed 10 + 2)');
+ await expect(weapons).toContainText('A 10 (Thundercharge, printed 8 + 2)');
+ await page.emulateMedia({media:'print'});
+ const print=page.getByRole('region',{name:'Printable army reminders'});
+ const fight=print.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
+ await expect(fight).toContainText('Titanic feet — A 6 (Thundercharge, printed 4 + 2)');
+ await verifyPrint(page,info);
+});
