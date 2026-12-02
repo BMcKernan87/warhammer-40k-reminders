@@ -54,7 +54,7 @@ const passives={
  'Scenting Fear':[/visible enemy.*12.*\+6.*detection range/,'Shooting','War Dog Huntsman#1',/once per battle round.*visible enemy within 12.*\+6.*detection range/],
  'Wretched Thralls':[/500 points.*re.roll leadership rolls/,'Charge','Cultist Mob#1',/damned units can re.roll leadership rolls/],
 };
-const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/[‑–]/g,'-').replace(/\s+/g,' ').trim().toLowerCase();
+const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/[‑–]/g,'-').replace(/\s+/g,' ').replace(/\s+:/g,':').trim().toLowerCase();
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
