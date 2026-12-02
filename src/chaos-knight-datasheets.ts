@@ -1,6 +1,6 @@
 import {isDreadblade} from './dreadblade-allies';
 import type {ArmySelection} from './catalog';
-import type {RosterInstance} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {chaosKnightMusterUnits, CHAOS_KNIGHT_SHEETS} from './chaos-knights-data';
@@ -56,20 +56,20 @@ const personal:Readonly<Record<string,readonly Effect[]>>={
   'Traitor Guardsmen Squad':[effect('Twisted Defence Force',defendRanged,'While this unit is within range of an objective marker, improve its Save characteristic by 1 against ranged attacks.')],
 };
 
-type Aura={distance:number;effect:Effect};
-const aura=(distance:number,name:string,stages:readonly Stage[],text:string):Aura=>({distance,effect:effect(name+' (Aura)',stages,text)});
+type Aura={distance:number;effect:Effect;returnAttack?:'shoot'|'fight'|'attack'};
+const aura=(distance:number,name:string,stages:readonly Stage[],text:string,returnAttack?:Aura['returnAttack']):Aura=>({distance,effect:effect(name+' (Aura)',stages,text),returnAttack});
 const auras:Readonly<Record<string,Aura>>={
   'Chaos Cerastus Knight Acheron':aura(6,'Unrestrained Terror',[stage('Fight','either','start')],'At the start of either Fight phase, each enemy unit engaged with one or more affected units takes one Battle-shock test.'),
   'Chaos Cerastus Knight Lancer':aura(6,'Dark Fervour',[move,shoot],'Affected models’ ranged weapons have Assault, allowing assault shooting after an Advance.'),
-  'Chaos Cerastus Knight Castigator':aura(6,'Offerings for the Dark Gods',[shoot],'Affected models’ ranged weapons gain Sustained Hits 1.'),
-  'Chaos Cerastus Knight Atrapos':aura(6,'Consumed with Hunger',attacks,'Affected models may re-roll Hit rolls against Titanic or Towering targets.'),
+  'Chaos Cerastus Knight Castigator':aura(6,'Offerings for the Dark Gods',[shoot],'Affected models’ ranged weapons gain Sustained Hits 1.','shoot'),
+  'Chaos Cerastus Knight Atrapos':aura(6,'Consumed with Hunger',attacks,'Affected models may re-roll Hit rolls against Titanic or Towering targets.','attack'),
   'Chaos Questoris Knight Magaera':aura(6,'Huntmaster',[move,shoot],'Affected models’ ranged weapons have Assault, allowing assault shooting after an Advance.'),
-  'Chaos Questoris Knight Styrix':aura(6,'Preysight',[shoot,snap],'Affected models’ ranged weapons gain Ignores Cover.'),
+  'Chaos Questoris Knight Styrix':aura(6,'Preysight',[shoot,snap],'Affected models’ ranged weapons gain Ignores Cover.','shoot'),
   'Knight Despoiler':aura(9,'Dread Dominion',everyPhase,'Improve each affected model’s Leadership and OC by 1.'),
   'Knight Tyrant':aura(6,'Infernal Aegis',defendRanged,'Models in the affected War Dog unit have the Benefit of Cover against incoming attacks.'),
-  'Knight Desecrator':aura(9,'Taskmaster',[shoot],'Affected models re-roll ranged Hit rolls of 1.'),
-  'Knight Rampager':aura(9,'Frenzied Rampage',[fight],'Affected models re-roll melee Hit rolls of 1.'),
-  'Knight Ruinator':aura(9,'Close-range Killers',allDogAttacks,'When attacking the closest eligible target, improve the affected model’s attack AP by 1.'),
+  'Knight Desecrator':aura(9,'Taskmaster',[shoot],'Affected models re-roll ranged Hit rolls of 1.','shoot'),
+  'Knight Rampager':aura(9,'Frenzied Rampage',[fight],'Affected models re-roll melee Hit rolls of 1.','fight'),
+  'Knight Ruinator':aura(9,'Close-range Killers',allDogAttacks,'When attacking the closest eligible target, improve the affected model’s attack AP by 1.','attack'),
 };
 
 const scout='During Resolve Pre-battle Abilities, if wholly in your deployment zone Scout up to 6″ and finish more than 8″ horizontally from enemies. From Strategic Reserves, you may instead enter wholly within your deployment zone.';
@@ -78,20 +78,26 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
   const dreadblades=army.faction==='Chaos Daemons'||knightHost;
   if(!dreadblades&&army.faction!=='Chaos Knights')return [];
   const supported=knightHost?undefined:new Set(army.faction==='Chaos Daemons'?daemonMusterUnits(army):chaosKnightMusterUnits(army));
-  const eligible=roster.filter(s=>(supported?supported.has(s.unit):isDreadblade(s.unit))&&KNIGHT_CARD_STATS[s.unit]);
+  const eligible=roster.filter(s=>(s.models??1)>0&&(supported?supported.has(s.unit):isDreadblade(s.unit))&&KNIGHT_CARD_STATS[s.unit]);
+  const present=new Set(eligible.map(s=>s.id));
   const dogs=eligible.filter(s=>hasKeyword(s,'WAR DOG'));
   const helhunt=army.detachments2026?.includes('Helhunt Lance');
   const promoted=new Set(resolvedWarDogCharacterIds(army,eligible));
   const result:GeneratedReminder[]=[];
   for(const squad of eligible){
     const {id,unit}=squad,stats=KNIGHT_CARD_STATS[unit];
-    const body=knightJoinedBodyguard(army,squad);
+    const joined=knightJoinedBodyguard(army,squad);
+    const body=joined&&present.has(joined.id)?joined:undefined;
     const attached=eligible.filter(s=>knightJoinedBodyguard(army,s)?.id===id);
     const formation=body?.id??id;
     function add(name:string,when:Stage,summary:string,units:string[]=[id]){
       result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source:stats.source,origin:'unit'});
     }
     for(const rule of personal[unit]??[])for(const when of rule.stages)add(rule.name,when,rule.text);
+    if(unit==='Chaos Cerastus Knight Castigator'){
+      for(const when of [stage('Movement','either'),incoming,fight])add('Storm of Bolts · suppressed attacks',when,
+        'If this Castigator suppressed an enemy it hit in your Shooting phase, that enemy subtracts 1 from its attack Hit rolls while this Castigator remains on the battlefield, until the start of your next turn.'+(when.window==='Movement'?' Snap shots hit on an unmodified roll and ignore the penalty.':''));
+    }
     if(stats.save){
       const owner=stats.saveBearer?'the '+stats.saveBearer+' model only':'this model';
       for(const when of stats.rangedSave?defendRanged:[...defendRanged,fight]){
@@ -111,12 +117,19 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
       if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text);
     }
     if(!dreadblades&&hasKeyword(squad,'WAR DOG')&&army.detachments2026?.includes('Houndpack Lance')){
+      const attacking=personal[unit]?.find(rule=>rule.name===unit.replace('War Dog ','')&&rule.stages.includes(shoot));
+      const dogEffect=attacking?' '+attacking.name+': '+attacking.text:'';
+      const auraEffects=eligible.flatMap(giver=>{
+        const grant=auras[giver.unit];
+        if(!grant?.returnAttack)return [];
+        return [giver.id+' · '+grant.effect.name+' within '+grant.distance+'″ (or '+(grant.distance+3)+'″ with Dominion active for the giver). When the War Dog chooses to '+grant.returnAttack+', '+grant.effect.text.charAt(0).toLowerCase()+grant.effect.text.slice(1)];
+      });
       for(const when of [incoming,fight]){
         const ranged=equippedWeaponText(squad,stats,'Shooting',false,knightWeaponCount,{...bonuses,reaction:true});
         const melee=equippedWeaponText(squad,stats,'Fight',false,knightWeaponCount,bonuses);
         const options=[ranged&&'Shoot: '+ranged,melee&&'Fight: '+melee].filter(Boolean);
         if(options.length)add('Animalistic Rage · equipped attacks',when,
-          'Only after this War Dog is destroyed before being selected to attack in this phase. Before Deadly Demise choose to shoot or fight. Only the unit that destroyed this War Dog can be targeted, and only if eligible. Shooting uses normal Hit rolls. '+options.join(' '));
+          'Only after this War Dog is destroyed before being selected to attack in this phase. Before Deadly Demise choose to shoot or fight. Only the unit that destroyed this War Dog can be targeted, and only if eligible. Shooting uses normal Hit rolls. '+options.join(' ')+dogEffect+(auraEffects.length?' '+auraEffects.join(' '):''));
       }
     }
     if(dreadblades&&hasKeyword(squad,'TITANIC'))add('Super-heavy Walker',move,walkerText);
@@ -160,6 +173,17 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     if(unit==='Traitor Enforcer'){
       for(const when of everyPhase)add('Mutated Bodyguard',when,'While the Traitor Ogryn survives, Character models in this unit have Feel No Pain 4+. The Traitor Enforcer can ignore each wound it would lose on a 4+.');
       if(body)add('Brutal Example',snap,'Once per turn while the Traitor Enforcer survives and leads '+formation+', target this formation with Fire Overwatch for 0 CP, including after another unit used it this turn. Destroy one of its Bodyguard models each time you do so. The usual unengaged, visibility and snap-shooting restrictions apply.',[formation]);
+    }
+  }
+  const styrix='Chaos Questoris Knight Styrix';
+  for(const origin of expandRoster(army).filter(s=>s.unit===styrix&&(!supported||supported.has(styrix))&&knightWeaponCount(s,'Graviton crusher')>0)){
+    // Grav-pinned has a fixed expiry, unlike the Castigator’s source-dependent suppression.
+    for(const when of [stage('Movement','opponent'),stage('Charge','either')]){
+      const effect=when.window==='Movement'?'subtract 2″ from its Move characteristic':'subtract 2 from its Charge rolls, including charges during your own turn';
+      const name='Grav-pinned · '+(when.window==='Movement'?'enemy movement':'enemy charges');
+      result.push({id:['11e-chaos-knight-card',origin.id,name,when.window,when.turn].join(':'),title:origin.id+' · '+name,...when,
+        summary:'Only if this Styrix hit that enemy Infantry unit with its graviton crusher in your Shooting phase, '+effect+' through the end of your opponent’s next turn. The effect continues if the Styrix is destroyed.',
+        units:[origin.id],source:KNIGHT_CARD_STATS[styrix].source,origin:'unit'});
     }
   }
   return result;
