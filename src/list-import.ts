@@ -238,8 +238,19 @@ function unitMatcher(faction: Faction) {
   };
 }
 
-function detectDetachments(faction: Faction, text: string): string[] {
-  const lines = text.split(/\r?\n/).map(normalize);
+const DETACHMENT_FIELD = /^\s*[+|]*\s*detachments?\s*:/i;
+
+function detectDetachments(faction: Faction, text: string, matchUnit: ReturnType<typeof unitMatcher>): string[] {
+  const lines: string[] = [];
+  let reachedRoster = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const parsed = parseLine(raw);
+    if (parsed.header && matchUnit(parsed.name)) reachedRoster = true;
+    // Export metadata can follow the roster. An enhancement or equipment
+    // line can name another detachment without actually selecting it.
+    const field = DETACHMENT_FIELD.test(raw);
+    if (field || (!reachedRoster && !/^\s*[•◦▪●·*]/.test(raw))) lines.push(normalize(raw));
+  }
   const found: string[] = [];
   for (const det of DETACHMENTS_2026[faction] ?? []) {
     const names = [normalize(det.name), ...(det.name === 'Skysword Spearhead' ? ['skyshroud spearhead'] : [])];
@@ -253,9 +264,9 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
   if (!faction) throw Error('Could not tell which faction this list is for. Pick the faction, then import again.');
   const normalized = normalize(text);
   const battleSize: BattleSize2026 | undefined = contains(normalized, 'incursion') ? 'Incursion' : contains(normalized, 'strike force') ? 'Strike Force' : undefined;
-  const detachments = detectDetachments(faction, text);
-  let army: ArmySelection = individualArmy({...newSelection(faction), ...(battleSize ? {battleSize2026: battleSize} : {}), ...(detachments.length ? {detachments2026: detachments} : {})});
   const match = unitMatcher(faction);
+  const detachments = detectDetachments(faction, text, match);
+  let army: ArmySelection = individualArmy({...newSelection(faction), ...(battleSize ? {battleSize2026: battleSize} : {}), ...(detachments.length ? {detachments2026: detachments} : {})});
   const unrecognized: string[] = [], skipped: string[] = [];
   const factionNames = new Set([normalize(faction), ...(FACTION_ALIASES[faction] ?? [])]);
   const detachmentNames = new Set(detachments.map(normalize));
@@ -269,6 +280,7 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
   const factionLine = named >= 0 && named < 12 ? named : -1;
   for (const [index, raw] of allLines.entries()) {
     if (!raw.trim() || /^\s*\++\s*$/.test(raw)) continue;
+    if (DETACHMENT_FIELD.test(raw)) { current = undefined; continue; }
     const parsed = parseLine(raw);
     const unit = parsed.header ? match(parsed.name) : undefined;
     if (unit) {
@@ -313,9 +325,13 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
     if (!id) continue;
     const upgrades = eligibleUpgrades2026(army, entry.unit, id);
     for (const detail of details) {
-      const n = normalize(detail.replace(/^enhancements?\s*:\s*/i,''));
-      const exact = upgrades.find(u => n === normalize(u.name));
-      const matches = upgrades.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
+      const named = detail.replace(/^enhancements?\s*:\s*/i,'');
+      const suffix = named.match(/\(([^()]*)\)\s*$/);
+      const source = suffix && (DETACHMENTS_2026[faction] ?? []).find(d => normalize(d.name) === normalize(suffix[1]));
+      const n = normalize(source && suffix ? named.slice(0, suffix.index) : named);
+      const options = source ? upgrades.filter(u => u.detachment === source.name) : upgrades;
+      const exact = options.find(u => n === normalize(u.name));
+      const matches = options.filter(u => contains(n, normalize(u.name)) || (u.baseName && n === normalize(u.baseName)));
       const upgrade = exact ?? (matches.length === 1 ? matches[0] : undefined);
       if (!upgrade && matches.length > 1) {
         skipped.push(detail + ' on ' + entry.unit + ' needs a detachment name');
