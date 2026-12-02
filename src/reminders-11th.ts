@@ -269,8 +269,11 @@ function upgradedScoutReminders(army:ArmySelection):GeneratedReminder[]{
  }));
 }
 
-export function eligibleScoutReminders(army:ArmySelection):GeneratedReminder[]{
+function scoutSetupReminders(army:ArmySelection):GeneratedReminder[]{
  return [...naturalScoutReminders(army),...upgradedScoutReminders(army)];
+}
+export function eligibleScoutReminders(army:ArmySelection):GeneratedReminder[]{
+ return scoutSetupReminders(army).filter(row=>row.id.startsWith('11e-scout-'));
 }
 
 export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
@@ -519,7 +522,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   }
   if(roster.length)emit('chrono','Chronodistortion · 1CP','Fight','Immediately after enemy targeting, select the targeted Necron unit. This phase, destroyed models that have not fought roll a D6 (+1 if attacker unravelling); on 4+ fight after attacker resolves its attacks, then remove.');
  }
- result.push(...eligibleScoutReminders(_army));
+ result.push(...scoutSetupReminders(_army));
  result.push(...necronDatasheetReminders2026(_army));
  const warhounds=new Set(roster.filter(s=>isWarhound(s.unit)).map(s=>s.id));
  return result.flatMap(rule=>{
