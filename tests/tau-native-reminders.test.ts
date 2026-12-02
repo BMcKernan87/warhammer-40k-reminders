@@ -149,10 +149,10 @@ it('allows Shadowsun’s shooting aura on a gunless Shieldline only when legal F
  const illegal=army(['Commander Shadowsun','Tidewall Shieldline','Kroot Carnivores']);
  expect(get(illegal,'Hero of the Empire')[0].units).not.toContain(id('Tidewall Shieldline'));
 });
-it('keeps Manta’s Hover and all five Aircraft in the current aircraft rules and limits Titanic Overwatch',()=>{
+it('keeps all five Aircraft in compulsory reserves, suppresses Manta’s inapplicable Hover move and limits Titanic Overwatch',()=>{
  const names=['Manta','AX-1-0 Tiger Shark','Tiger Shark','Razorshark Strike Fighter','Sun Shark Bomber','Ta’unar Supremacy Armour','Stormsurge'];
  const a=army(names),rows=tauProfileReminders(a),aircraft=rows.find(r=>r.title==='Aircraft · compulsory reserves')!;
- expect(aircraft.units?.sort()).toEqual(names.slice(0,5).map(id).sort());expect(profile(a,'Hover')[0].summary).toContain('without the usual 2″ reduction');
+ expect(aircraft.units?.sort()).toEqual(names.slice(0,5).map(id).sort());expect(profile(a,'Hover')).toEqual([]);
  for(const unit of ['Manta','Ta’unar Supremacy Armour','Stormsurge'])expect(profile(a,'Ranged weapon profiles').some(r=>r.window==='Movement'&&r.units?.includes(id(unit)))).toBe(false);
  expect(get(a,'Air Caste Colossus')).toHaveLength(5);expect(get(a,'Air Caste Colossus')[0].summary).toContain('three times');
  const walker=get(a,'Super-heavy Walker')[0].summary;expect(walker).toContain('Mobile');expect(walker).toContain('on 1');

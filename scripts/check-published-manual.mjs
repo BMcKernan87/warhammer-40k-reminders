@@ -86,7 +86,7 @@ async function fetchPage(url) {
   return response.text();
 }
 
-async function main(directory, slugs) {
+export async function visitPublishedManual(directory, slugs, visit) {
   if (!directory) throw Error('Usage: node scripts/check-published-manual.mjs MFM_CHECKOUT [FACTION_SLUG ...]');
   const root = resolve(directory);
   const revision = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
@@ -96,22 +96,28 @@ async function main(directory, slugs) {
   const {factions, version} = parseIndex(await fetchPage(publisher));
   const names = new Set(factions.map(f => f.name.toLowerCase()));
   if (slugs.some(slug => !factions.some(f => f.slug === slug))) throw Error('Unknown publisher faction');
-  const totals = {units: 0, costs: 0, attachments: 0, detachments: 0, enhancements: 0};
   const failures = [];
   for (const {slug, name} of factions.filter(f => !slugs.length || slugs.includes(f.slug))) {
     try {
       const html = await fetchPage(publisher + '/' + slug);
       const official = parseFaction(prepareFactionPage(html), slug, name, names);
       if (official.version !== version) throw Error(slug + ' version differs from the publisher index');
-      const local = parse(await readFile(join(root, 'data', slug + '.yaml'), 'utf8'));
-      const counts = comparePublishedFaction(official, local);
-      console.log(slug, 'v' + official.version, counts);
-      for (const key of Object.keys(totals)) totals[key] += counts[key];
+      await visit(official, root);
     } catch (error) {
       failures.push(error.message);
     }
   }
   if (failures.length) throw Error(failures.join('\n'));
+}
+
+async function main(directory, slugs) {
+  const totals = {units: 0, costs: 0, attachments: 0, detachments: 0, enhancements: 0};
+  await visitPublishedManual(directory, slugs, async (official, root) => {
+    const local = parse(await readFile(join(root, 'data', official.slug + '.yaml'), 'utf8'));
+    const counts = comparePublishedFaction(official, local);
+    console.log(official.slug, 'v' + official.version, counts);
+    for (const key of Object.keys(totals)) totals[key] += counts[key];
+  });
   console.log('Matched publisher records (includes units shared across faction pages):', totals);
 }
 

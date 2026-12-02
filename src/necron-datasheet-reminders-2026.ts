@@ -447,7 +447,6 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    // resolves reserve arrivals as ingress moves in the Move Units step.
    emit('quantum-invader','Quantum Invader','Movement','In the Move Units step of your first, second or third Movement phase, this model may make an ingress move regardless of mission rules.','during',[s.id],'own');
    emit('hover','Hover','Movement','Before making a Normal, Advance or Fall Back move, you may take to the skies. Hover preserves the full maximum move distance.','during',[s.id],'own');
-   emit('hover','Hover','Charge','Before the charge roll, you may take to the skies. With Hover this does not reduce the maximum charge distance by 2″.','during',[s.id],'own');
    if(army.detachments2026?.includes('Starshatter Arsenal'))emit('hover-reposition','Hover · Reactive Reposition','Shooting','If Reactive Reposition grants this model a Normal move after the enemy shoots it, it may take to the skies without reducing that move’s maximum distance by 2″.','during',[s.id],'opponent');
   }
   if(s.unit==='Ophydian Destroyers'&&(s.models??1)>0)emit('tunnelling-ingress','Tunnelling Horrors · ingress','Movement','If Tunnelling Horrors was used at the end of your opponent’s previous turn, this unit must make an ingress move in your Movement phase, including on your first turn.','during',[s.id],'own');

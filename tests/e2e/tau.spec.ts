@@ -118,3 +118,23 @@ test('desktop 2,000-point Kroot and Acquisition force saves paired Shapers, actu
  await expect(farstalkerGuns).toContainText('1 × Dvorgite skinner');await expect(farstalkerGuns).toContainText('1 × T’au-tech rifle');
  await verifyPrint(page,info);
 });
+
+test('a saved Ethereal’s optional Hover drone identifies the flying model on the digital and printed sheet',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army list').fill('T’au Empire\nKauyon\nEthereal\nStrike Team');
+ await page.getByRole('button',{name:'Import list',exact:true}).click();
+ await field(page,'Attach squad','Ethereal').selectOption('Strike Team#1');
+ await equip(page,'Ethereal','',['Hover drone']);
+ await page.reload();
+ await expectGear(page,'Ethereal','',['Hover drone']);
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Movement');
+ await expect(phaseCard(page,'Take to the skies')).toContainText('Flying models in mixed formations are Ethereal#1.');
+ await expect(phaseCard(page,'Take to the skies')).toContainText('Strike Team#1');
+ await page.emulateMedia({media:'print'});
+ const charge=page.getByRole('region',{name:'Printable army reminders'}).locator('section').filter({has:page.getByRole('heading',{name:'Charge',exact:true})});
+ await expect(charge.getByText('Take to the skies',{exact:true})).toHaveCount(2);
+ await expect(charge).toContainText('When using Heroic Intervention');
+ await verifyPrint(page,info);
+});

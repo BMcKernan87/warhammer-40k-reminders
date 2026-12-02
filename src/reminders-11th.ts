@@ -136,6 +136,7 @@ import {targetedNecronEnhancements} from './necron-targeted-enhancements';
 import {necronPersistentStratagemReminders} from './necron-persistent-stratagems';
 import {necronDeploymentReminders} from './necron-deployment';
 import {formationShootingReminders} from './formation-shooting';
+import {formationFlightReminders} from './formation-flight';
 import {formationDeploymentReminders} from './formation-deployment';
 import {coreStratagemReminders} from './core-stratagems-11th';
 import {DATASHEETS_2026} from './datasheets-2026';
@@ -375,6 +376,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   const combatKeywords=(unit:string,id?:string)=>id&&splitKeywords.has(id)?splitKeywords.get(id)!:keywords(unit,id);
   const combatHasGun=(s:RosterInstance)=>splitGuns.get(s.id)??hasGun(s);
   result.push(...formationDeploymentReminders(_army,formations,keywords),
+   ...formationFlightReminders(_army,combatFormations,combatKeywords,modelRestrictions),
    ...formationShootingReminders(combatFormations,combatKeywords,combatHasGun),...coreStratagemReminders(combatFormations,combatKeywords,combatHasGun,modelRestrictions));
   if(marines||agents||custodes||guard||greyKnights||sororitas||mechanicus||_army.faction==='Imperial Knights')result.push(...agentTransports(_army).cues);
   if(custodes)result.push(...assignedAgentReminders(_army));

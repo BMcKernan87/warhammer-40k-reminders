@@ -1,4 +1,5 @@
 import {PHASES} from './engine';
+import {ingressOnlyHoverUnits} from './hover-units.generated';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {equippedWeaponText,type KnightCardStats} from './knight-card-rules';
 import type {RosterInstance} from './roster-instances';
@@ -34,7 +35,7 @@ export function printCombatProfiles(squad:RosterInstance,stats:KnightCardStats,t
    else for(const stage of [shoot,fight])if(stage!==shoot||stats.weapons.some(w=>w.phase==='Shooting'&&count(squad,w.name)))emit('Damaged',stage,low+'subtract 1 from its attack Hit rolls.');
    if(oc)for(const phase of PHASES)emit('Damaged · Objective Control',[phase,'either','end'],low+'subtract '+oc+' from its Objective Control when comparing control of an objective.');
   }
-  if(stats.core?.includes('Hover'))emit('Hover',['Movement','own','during'],'Each time this model takes to the skies, it uses its full maximum movement distance without the usual 2″ reduction.');
+  if(stats.core?.includes('Hover')&&!ingressOnlyHoverUnits.has(squad.unit))emit('Hover',['Movement','own','during'],'Each time this model takes to the skies, it uses its full maximum movement distance without the usual 2″ reduction.');
 }
 
 const weaponKey=(s:string)=>s.split(/\s+[-–—]\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g,'');
