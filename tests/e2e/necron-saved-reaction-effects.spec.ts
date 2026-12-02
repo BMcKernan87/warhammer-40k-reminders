@@ -142,3 +142,30 @@ test('chosen Necron weapons drive the saved Movement decisions and printed profi
  await expect(tesla).not.toContainText('Gauss blaster');
  await verifyPrint(page,info);
 });
+
+test('Starshatter grants actual vehicle weapons Assault while a Starstele keeps its defensive options',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army list').fill('Necrons\nStarshatter Arsenal\nThe Silent King\nConvergence Of Dominion\nDoom Scythe\nNight Scythe\nTomb Blades');
+ await page.getByRole('button',{name:'Import list',exact:true}).click();
+ await page.reload();
+ await expect(page.getByLabel('Warlord',{exact:true})).toHaveValue('The Silent King#1');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ const assault=sheet.locator('.check').filter({hasText:'Relentless Onslaught grants Assault'});
+ await expect(assault).toHaveCount(3);
+ await expect(assault.filter({hasText:'Night Scythe#1'})).toContainText('Assault weapons only');
+ await expect(assault.filter({hasText:'Tomb Blades#1'})).toHaveCount(1);
+ await expect(assault.filter({hasText:'Doom Scythe#1'})).toHaveCount(0);
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ const chronoshift=printed.getByText('Chronoshift · 1CP',{exact:true}).locator('..');
+ await expect(chronoshift).toContainText('Night Scythe#1');
+ await expect(chronoshift).not.toContainText('Convergence Of Dominion');
+ await expect(chronoshift).not.toContainText('Doom Scythe#1');
+ const defensive=printed.getByText('Unyielding Forms · 2CP',{exact:true}).first().locator('..');
+ await expect(defensive).toContainText('Convergence Of Dominion#1');
+ await expect(defensive).toContainText('Doom Scythe#1');
+ await verifyPrint(page,info);
+});

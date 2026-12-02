@@ -1,7 +1,7 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import type {necronFormationRoots} from './necron-retinues';
-import {hasNecronRangedWeapon, necronKeywords} from './necron-wargear';
+import {hasNecronRangedWeapon, hasNumericNecronMove, necronKeywords} from './necron-wargear';
 import {eligibleUpgrades2026, upgradeName2026} from './upgrades-2026';
 import {expandRoster} from './roster-instances';
 import {necronBattleFormations} from './necron-battle-units';
@@ -18,6 +18,8 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
   const auraRecipients = formations.filter(formation => !hasKeyword(formation, 'MONSTER')
     && !hasKeyword(formation, 'TITANIC')).map(formation => formation.id);
   const armed = new Set(formations.filter(f => f.members.some(hasNecronRangedWeapon)).map(f => f.id));
+  const mobile = new Set(formations.filter(group => group.members.some(model => hasNumericNecronMove(model.unit))).map(group => group.id));
+  const mobileShooters = vehiclesOrMounted.filter(id => armed.has(id) && mobile.has(id));
   const originalRoster = expandRoster(army);
   const originalFormations = necronBattleFormations(army);
   const sameMember = (start: typeof originalRoster[number], current: typeof originalRoster[number]) =>
@@ -35,9 +37,9 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
       const formation = formations.find(group => group.members.some(model => model.id === bearer.id && model.unit === bearer.unit));
       const name = upgradeName2026(army, bearer);
       if (!name || !eligibleUpgrades2026(army, bearer.unit).some(option => option.name === name)) continue;
-      const add = (id: string, title: string, window: ReminderWindow, summary: string, targets: string[]) => {
+      const add = (id: string, title: string, window: ReminderWindow, summary: string, targets: string[], turn: NonNullable<GeneratedReminder['turn']> = 'either') => {
         if (!targets.length) return;
-        rows.push({id: '11e-necron-enh-' + id, title: bearer.id + ' · ' + title, window, timing: 'during',
+        rows.push({id: '11e-necron-enh-' + id, title: bearer.id + ' · ' + title, window, turn, timing: 'during',
           summary, source, origin: 'detachment', units: targets});
       };
       switch (name) {
@@ -50,7 +52,7 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
             && formation.members.every(model => start.members.some(member => sameMember(member, model)))) {
             add('prelocational', name, 'Shooting',
               'When this formation is selected to shoot, only if it used a Monolith’s Eternity Gate this turn, choose Lethal Hits or Sustained Hits 1 for its ranged attacks. The Monolith need not still be alive. The enhancement bearer must still be in this original formation; using the gate does not itself grant another shooting activation.',
-              [formation.id]);
+              [formation.id], 'own');
           }
           break;
         case 'Dread Majesty':
@@ -66,14 +68,14 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
         case 'Demanding Leader':
           if (formation) add('demanding', name, 'Command',
             'In your Command phase, choose one eligible Vehicle or Mounted unit within 6″ of the bearer. Until your next Command phase it may shoot after Falling Back.',
-            vehiclesOrMounted.filter(id => armed.has(id)));
+            mobileShooters, 'own');
           for (const window of ['Movement', 'Shooting'] as const) add(window === 'Shooting' ? 'demanding-shoot' : 'demanding-movement', name, window,
-            'Only if this unit was chosen within 6″ of the bearer in your Command phase: it can shoot after Falling Back until the start of your next Command phase. That selected effect continues if the bearer is destroyed or the unit moves out of range.', vehiclesOrMounted.filter(id => armed.has(id)));
+            'Only if this unit was chosen within 6″ of the bearer in your Command phase: it can shoot after Falling Back until the start of your next Command phase. That selected effect continues if the bearer is destroyed or the unit moves out of range.', mobileShooters);
           break;
         case 'Chrono-impedance Fields':
           if (formation) add('impedance', name, 'Command',
             'In your Command phase, choose one eligible Vehicle or Mounted unit within 6″ of the bearer. Until the start of your next Command phase, subtract 1 from the Damage of attacks allocated to its models.',
-            vehiclesOrMounted);
+            vehiclesOrMounted, 'own');
           for (const window of ['Movement', 'Shooting', 'Fight'] as const) {
             add('impedance-' + window.toLowerCase(), name, window,
               'Only if this unit was chosen within 6″ of the bearer in your Command phase: subtract 1 from the Damage of each attack allocated to its models, including permitted Movement-phase attacks. The effect lasts until the start of your next Command phase, even if the bearer is destroyed or the unit moves out of range.', vehiclesOrMounted);

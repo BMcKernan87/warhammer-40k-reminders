@@ -11,7 +11,7 @@ import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
-import {necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
+import {hasNecronRangedWeapon,hasNumericNecronMove,necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
 
 // Stable IDs keep previously saved references to the first squad working.
 const existingIds:Record<string,string>={
@@ -283,16 +283,25 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       }
     }
   }
+  const starshatter=army.detachments2026?.includes('Starshatter Arsenal');
   for(const formation of formations){
-    const assault:string[]=[],heavy:string[]=[];
+    const assault:string[]=[],heavy:string[]=[],grantedAssault:string[]=[];
     for(const member of formation.members){
       const gear=necronMovementWeapons(member);
+      if(starshatter && hasNumericNecronMove(member.unit) && hasNecronRangedWeapon(member) &&
+        !necronKeywords.TITANIC.has(member.unit) && (necronKeywords.VEHICLE.has(member.unit)||necronKeywords.MOUNTED.has(member.unit))){
+        grantedAssault.push(member.id);
+      }
       if(gear.assault.length)assault.push(member.id+' — '+gear.assault.join(', '));
       if(gear.heavy.length)heavy.push(member.id+' — '+gear.heavy.join(', '));
     }
-    if(!assault.length&&!heavy.length)continue;
+    if(!assault.length&&!heavy.length&&!grantedAssault.length)continue;
     const summary=[];
-    if(assault.length)summary.push('After an Advance, this unengaged formation can use assault shooting with Assault weapons only. It cannot then start an action in that phase. Equipped Assault weapons: '+assault.join('. ')+'.');
+    if(assault.length||grantedAssault.length){
+      summary.push('After an Advance, this unengaged formation can use assault shooting with Assault weapons only. It cannot then start an action until the phase ends.');
+      if(assault.length)summary.push('Equipped Assault weapons: '+assault.join('. ')+'.');
+      if(grantedAssault.length)summary.push('Relentless Onslaught grants Assault to every ranged weapon on '+grantedAssault.join(', ')+'.');
+    }
     if(heavy.length)summary.push('For +1 to Hit with Heavy weapons in your Shooting phase, this formation must be unengaged, must not have been set up this turn, and no model in it may have moved more than 3″ this turn. Equipped Heavy weapons: '+heavy.join('. ')+'.');
     output.push({id:'11e-necron-weapon-movement-'+formation.id,title:formation.id+' · Movement and weapon choices',window:'Movement',turn:'own',timing:'during',
       summary:summary.join(' '),units:[formation.id],origin:'unit',source:'https://wahapedia.ru/wh40k11ed/the-rules/core-rules/'});
@@ -482,7 +491,7 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
   if(s.unit==='The Silent King'){
    for(const window of PHASES)emit('leadership','The Silent King · Leadership',window,'While a friendly Necron unit is within 6″ of the surviving Szarekh model, improve that unit’s Leadership by 1. Use that characteristic for Leadership and Battle-shock rolls whenever a rule calls for them, including outside the Command phase.','during',formations.map(root=>root.id),'either');
    // The official September 30 v1.3 replacement for Bringer of Unity applies to all Necrons.
-   emit('march','Relentless March (Aura)','Movement','If selected this battle round, friendly Necron units within 6″ of Szarekh gain +2″ Move, including friendly Monsters.','during',formations.map(root=>root.id),undefined,'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf');
+   emit('march','Relentless March (Aura)','Movement','If selected this battle round, friendly Necron units within 6″ of Szarekh gain +2″ Move, including friendly Monsters.','during',formations.filter(root=>root.members.some(model=>hasNumericNecronMove(model.unit))).map(root=>root.id),'either','https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf');
    const bladesCandidates=formations.filter(root=>!root.members.some(m=>necronKeywords.MONSTER.has(m.unit)));
    const nonMonsters=bladesCandidates.map(root=>root.id);
    const chargers=(mode:'standard'|'intervention')=>bladesCandidates.filter(root=>canDeclareCharge(key=>root.members.some(m=>necronKeywords[key]?.has(m.unit)),mode)).map(root=>root.id);

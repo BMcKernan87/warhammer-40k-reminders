@@ -136,3 +136,11 @@ function unitsByKeyword():Readonly<Record<string,ReadonlySet<string>>> {
  return index;
 }
 export const necronKeywords=unitsByKeyword();
+
+const mobileDatasheets=new Set(IMPORTED_DATASHEETS_2026.filter(sheet=>{
+ const models=sheet.profile?[sheet.profile]:Object.values(sheet.modelProfiles??{});
+ return models.some(model=>/^\d/.test(model.move));
+}).map(sheet=>sheet.unit));
+
+// Core 02.02 and 23.01: a dash Move allows setup, but cannot be modified or used to move.
+export function hasNumericNecronMove(unit:string):boolean{return mobileDatasheets.has(unit);}
