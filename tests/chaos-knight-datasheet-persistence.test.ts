@@ -42,12 +42,12 @@ describe('printed Chaos Knight datasheet effects on later attacks',()=>{
   expect(all.filter(r=>r.window==='Movement'&&r.title.endsWith('Ranged weapon profiles')).every(r=>!r.summary.includes('Taskmaster'))).toBe(true);
   expect(generate11thReminders({...a,detachments2026:['Traitoris Lance']}).some(r=>r.title.includes('Animalistic Rage · equipped attacks'))).toBe(false);
  });
- it('stops joined leadership and defensive rules after the bodyguard or leader is gone',()=>{
+ it('retains a surviving original Leader’s grants after Bodyguard loss and clears them when the source is lost',()=>{
   let a=army('Iconoclast Fiefdom',['Knight Desecrator','Accursed Cultists','Dark Commune'],'Knight Desecrator');
   a=setInstanceAttachment(a,'Dark Commune#1','Accursed Cultists#1');
   expect(generate11thReminders(a).some(r=>r.title.includes('Faithful Flock')&&r.units?.includes('Accursed Cultists#1'))).toBe(true);
   const commanderOnly=chaosKnightDatasheetReminders(a,expandRoster(a).filter(r=>r.unit!=='Accursed Cultists'));
-  expect(commanderOnly.some(r=>r.title.includes('Faithful Flock'))).toBe(false);
+  expect(commanderOnly.find(r=>r.title.includes('Faithful Flock'))).toMatchObject({units:['Dark Commune#1'],summary:expect.stringContaining('after Bodyguard loss')});
   expect(commanderOnly.filter(r=>r.title.includes('Dark Ritual')).every(r=>r.units?.join()==='Dark Commune#1')).toBe(true);
   const bodyOnly=chaosKnightDatasheetReminders(a,expandRoster(a).filter(r=>r.unit!=='Dark Commune'));
   expect(bodyOnly.some(r=>r.title.includes('Faithful Flock')||r.title.includes('Dark Ritual'))).toBe(false);

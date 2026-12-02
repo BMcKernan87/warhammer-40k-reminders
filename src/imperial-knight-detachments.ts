@@ -1,7 +1,7 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
 import {knightWeaponCount} from './knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
@@ -26,8 +26,8 @@ function knightGroups(army:ArmySelection,roster:readonly RosterInstance[]){
  const titanic=native.filter(s=>traits.get(norm(s.unit))!.walker);
  const armiger=native.filter(s=>s.unit.startsWith('Armiger '));
  const bondsman=native.filter(s=>traits.get(norm(s.unit))!.bondsman);
- const members=roster.filter(s=>forgeAllies.has(norm(s.unit))),ids=new Set(members.map(s=>s.id));
- const allies=members.filter(s=>!ids.has(knightJoinedBodyguard(army,s)?.id??''));
+ const members=roster.filter(s=>forgeAllies.has(norm(s.unit))&&(s.models??1)>0);
+ const allies=knightAllyFormations(army,members).groups.map(f=>f.root);
 
  return {native,titanic,armiger,bondsman,allies,
   priests:members.filter(s=>norm(s.unit).startsWith('tech-priest')),

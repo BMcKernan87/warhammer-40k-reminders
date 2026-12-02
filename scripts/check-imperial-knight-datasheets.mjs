@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 
@@ -59,6 +60,13 @@ const bonds={
  magaerasduty:['Shooting',/closest eligible.*strength and armour penetration/,/closest eligible.*strength and ap by 1/],
  styrixsduty:['Fight',/selected to shoot or fight.*resolved all of its attacks.*battle.shock.*subtracting one/,/shot or fought.*enemy unit it hit.*battle.shock.*1/],
 };
+// The publisher's June 2026 core book, 19.04, is checked independently of the card export.
+if(process.argv[2]){
+ const book=readFileSync(process.argv[2],'utf8').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+ for(const phrase of ['abilitiesinattachedunits','continuetobenefitfromtheirown','theystartedthebattleinanattachedunit','untiltheattackingunithasresolvedallofitsattacks']){
+  assert.ok(book.includes(phrase),'Core 19.04 needs review: '+phrase);
+ }
+}
 const {tables,hashes}=await loadExport();
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{

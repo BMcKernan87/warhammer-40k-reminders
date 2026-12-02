@@ -43,9 +43,18 @@ describe('equipped Forgepact formations through the normal reminder sheet',()=>{
   const a=pair(),roster=expandRoster(a);
   const without=(unit:string)=>imperialKnightDatasheetReminders(a,roster.map(s=>s.id===unit+'#1'?{...s,models:0}:s));
   const noBody=without(ranger);
-  for(const unit of [priest,marshal])expect(profile(noBody,unit+'#1','Shooting')?.summary).not.toMatch(/Galvanic Field|Control Edict|Omnispex/);
+  for(const unit of [priest,marshal]){
+   const shot=profile(noBody,unit+'#1','Shooting')?.summary;
+   expect(shot).toMatch(/Galvanic Field.*Control Edict/);
+   expect(shot).not.toContain('Omnispex');
+  }
   expect(noBody.find(r=>r.title===priest+'#1 · Defend the Divine Work')?.units).toEqual([priest+'#1']);
-  expect(noBody.find(r=>r.title===marshal+'#1 · Servo-skull Uplink')?.units?.sort()).toEqual([marshal+'#1',ranger+'#2'].sort());
+  expect(noBody.find(r=>r.title===marshal+'#1 · Servo-skull Uplink')?.units?.sort()).toEqual([priest+'#1',ranger+'#2'].sort());
+  const priestAlone=imperialKnightDatasheetReminders(a,roster.filter(s=>s.unit!==marshal&&s.id!==ranger+'#1'));
+  expect(profile(priestAlone,priest+'#1','Shooting')?.summary).toContain('Galvanic Field');
+  expect(profile(priestAlone,priest+'#1','Shooting')?.summary).not.toMatch(/Control Edict|Omnispex/);
+  const solo=generate11thReminders(forge({[pal]:1,[priest]:1}));
+  expect(profile(solo,priest+'#1','Shooting')?.summary).not.toContain('Galvanic Field');
   const noPriest=without(priest),noMarshal=without(marshal);
   expect(profile(noPriest,ranger+'#1','Fight')?.summary).toContain('Control Edict');
   expect(profile(noPriest,ranger+'#1','Fight')?.summary).not.toContain('Galvanic Field');

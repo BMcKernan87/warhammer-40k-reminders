@@ -6,7 +6,7 @@ import {PHASES} from './engine';
 import {chaosKnightMusterUnits, CHAOS_KNIGHT_SHEETS} from './chaos-knights-data';
 import {daemonMusterUnits} from './chaos-daemons-data';
 import {eligibleChaosKnightUpgrades,resolvedWarDogCharacterIds,walkerText} from './chaos-knight-detachments';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {knightWeaponCount} from './knight-loadouts';
 import {equippedWeaponText} from './knight-card-rules';
 import {KNIGHT_CARD_STATS} from './chaos-knight-weapon-data.generated';
@@ -79,17 +79,15 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
   if(!dreadblades&&army.faction!=='Chaos Knights')return [];
   const supported=knightHost?undefined:new Set(army.faction==='Chaos Daemons'?daemonMusterUnits(army):chaosKnightMusterUnits(army));
   const eligible=roster.filter(s=>(s.models??1)>0&&(supported?supported.has(s.unit):isDreadblade(s.unit))&&KNIGHT_CARD_STATS[s.unit]);
-  const present=new Set(eligible.map(s=>s.id));
+  const formations=knightAllyFormations(army,eligible);
   const dogs=eligible.filter(s=>hasKeyword(s,'WAR DOG'));
   const helhunt=army.detachments2026?.includes('Helhunt Lance');
   const promoted=new Set(resolvedWarDogCharacterIds(army,eligible));
   const result:GeneratedReminder[]=[];
   for(const squad of eligible){
     const {id,unit}=squad,stats=KNIGHT_CARD_STATS[unit];
-    const joined=knightJoinedBodyguard(army,squad);
-    const body=joined&&present.has(joined.id)?joined:undefined;
-    const attached=eligible.filter(s=>knightJoinedBodyguard(army,s)?.id===id);
-    const formation=body?.id??id;
+    const group=formations.byMember.get(id)!,formation=group.root.id;
+    const leads=group.leaders.has(id),attached=group.leaders.size>0;
     function add(name:string,when:Stage,summary:string,units:string[]=[id]){
       result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source:stats.source,origin:'unit'});
     }
@@ -157,22 +155,22 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
       const bearers=eligible.filter(s=>s.unit===unit).map(s=>s.id);
       add('Warp Storms (Psychic)',stage('Movement','own','end'),'At the end of your Movement phase, roll once per enemy unit within 9″ of any of these models. On 3+ that enemy suffers D3 mortal wounds, regardless of how many Abominants are in range. Bearers: '+bearers.join(', ')+'.',bearers);
     }
-    if(unit==='War Dog Stalker'||unit==='Accursed Cultists'&&!attached.length)add('Scouts 6″',pre,scout);
+    if(unit==='War Dog Stalker'||unit==='Accursed Cultists'&&!attached)add('Scouts 6″',pre,scout);
     if(unit==='Accursed Cultists'){
       for(const when of everyPhase)add('Feel No Pain 6+',when,'When an Accursed Cultists model would lose a wound, roll a D6. On 6 it keeps that wound. This applies to the Mutants and Torments.');
       add('Howling Horde',incoming,'After an enemy shoots in its Shooting phase and destroys a model in this formation, the unit may surge up to D6″ if unengaged, unshocked and it has not moved this phase. Move each model into engagement with the closest enemy if possible, otherwise as close as possible. End clear of every other enemy and do not move again this phase.');
     }
-    if(unit==='Cultist Firebrand'&&body)for(const when of everyPhase)add('Fiery Faith',when,'While leading '+formation+', this formation may re-roll Leadership tests.',[formation]);
+    if(unit==='Cultist Firebrand'&&leads)for(const when of everyPhase)add('Fiery Faith',when,'While leading '+formation+', this formation may re-roll Leadership tests, including after Bodyguard loss while the Firebrand survives.',[formation]);
     if(unit==='Dark Commune'){
       if(dreadblades&&army.detachments2026?.includes('Shadow Legion')&&knightWeaponCount(squad,'Chaos icon')){
         for(const when of [shoot,snap,fight])add('Chaos Icon',when,'While the Iconarch and its Chaos icon survive, '+formation+' may re-roll its Leadership test for Dark Pacts.',[formation]);
       }
-      if(body)for(const when of [...defendRanged,fight])add('Faithful Flock',when,'While the Cult Demagogue is alive and this unit leads '+formation+', every model in that formation has a 5+ invulnerable save.',[formation]);
+      if(leads)for(const when of [...defendRanged,fight])add('Faithful Flock',when,'While the Cult Demagogue is alive and this unit leads '+formation+', every model in that formation has a 5+ invulnerable save. The original Leader retains this after Bodyguard loss. An attacking unit finishes its attacks before loss of the granting model ends the effect.',[formation]);
       for(const when of [command,move,shoot,charge,stage('Fight','own')])add('Dark Ritual',when,'Once per battle in your Command phase, if the Cult Demagogue survives, invoke the ritual. Until your turn ends '+formation+' may charge after an Advance and adds 1 to its Hit and Wound rolls.',[formation]);
     }
     if(unit==='Traitor Enforcer'){
       for(const when of everyPhase)add('Mutated Bodyguard',when,'While the Traitor Ogryn survives, Character models in this unit have Feel No Pain 4+. The Traitor Enforcer can ignore each wound it would lose on a 4+.');
-      if(body)add('Brutal Example',snap,'Once per turn while the Traitor Enforcer survives and leads '+formation+', target this formation with Fire Overwatch for 0 CP, including after another unit used it this turn. Destroy one of its Bodyguard models before resolving Fire Overwatch. Only the surviving models shoot. The usual unengaged, visibility and snap-shooting restrictions apply.',[formation]);
+      if(leads&&group.bodyguard)add('Brutal Example',snap,'Once per turn while the Traitor Enforcer survives and leads '+formation+', target this formation with Fire Overwatch for 0 CP, including after another unit used it this turn. Destroy one of its Bodyguard models before resolving Fire Overwatch. Only the surviving models shoot. The usual unengaged, visibility and snap-shooting restrictions apply.',[formation]);
     }
   }
   const styrix='Chaos Questoris Knight Styrix';

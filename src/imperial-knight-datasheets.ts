@@ -5,7 +5,7 @@ import {PHASES} from './engine';
 import {eligibleKnightUpgrades,superHeavyWalkerText} from './imperial-knight-detachments';
 import {freebladeHost,isFreeblade} from './titan-support-data';
 import {KNIGHT_TRAITS} from './imperial-knight-detachments.generated';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {knightWeaponCount} from './imperial-knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
@@ -85,18 +85,7 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
   const original=new Map([...expandRoster(army),...eligible].filter(s=>allowed(s.unit)).map(s=>[s.id,s]));
   const armigers=eligible.filter(s=>s.unit.startsWith('Armiger ')).map(s=>s.id);
   const living=new Map(eligible.map(s=>[s.id,s]));
-  const bodies=new Map<string,RosterInstance>();
-  const members=new Map<string,RosterInstance[]>();
-  for(const member of eligible){
-    const joined=member.attachedTo&&knightJoinedBodyguard(army,member);
-    const body=joined&&living.get(joined.id);
-    if(!body)continue;
-    bodies.set(member.id,body);
-    const group=members.get(body.id)??[body];
-    group.push(member);
-    members.set(body.id,group);
-  }
-  const formations=eligible.filter(s=>!bodies.has(s.id));
+  const formations=knightAllyFormations(army,eligible);
   for(const s of eligible){
     const stats=KNIGHT_CARD_STATS[s.unit];
     const thundercharge=s.unit==='Knight Destrier'&&knightWeaponCount(s,'Thundershock spear')>0&&knightWeaponCount(s,'Bellatus reaper chainsword')>0;
@@ -105,10 +94,10 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     const meleeAttackBonuses=[];
     if(thundercharge)meleeAttackBonuses.push({name:'Thundercharge',amount:2});
     if(enhancement==='Bringer of Justice')meleeAttackBonuses.push({name:enhancement,amount:2});
-    const body=bodies.get(s.id),root=body??s,formation=members.get(root.id)??[root];
+    const group=formations.byMember.get(s.id)!,root=group.root,formation=group.members;
     const omnispex=formation.some(m=>knightWeaponCount(m,'Omnispex')>0);
-    const manipulus=formation.find(m=>m.unit==='Tech-priest Manipulus'&&bodies.has(m.id));
-    const marshal=formation.find(m=>m.unit==='Skitarii Marshal'&&bodies.has(m.id));
+    const manipulus=formation.find(m=>m.unit==='Tech-priest Manipulus'&&group.leaders.has(m.id));
+    const marshal=formation.find(m=>m.unit==='Skitarii Marshal'&&group.leaders.has(m.id));
     const emit=(name:string,window:ReminderWindow,summary:string,timing:Timing='during',targets:string[]=[s.id],source=stats.source,turn?:GeneratedReminder['turn'])=>{
       output.push({id:['11e-knight-card',s.id,name,window].join(':'),title:s.id+' · '+name,window,timing,turn,summary,units:targets,source,origin:'unit'});
     };
@@ -132,8 +121,8 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
       const context:string[]=[];
       if(snap)context.push('When firing Overwatch at the end of the opponent’s Movement phase:');
       if(phase==='Shooting'&&omnispex)context.push('While the Omnispex bearer in '+root.id+' survives, these ranged weapons ignore cover.');
-      if(manipulus&&!snap)context.push('While '+manipulus.id+' leads '+root.id+', Galvanic Field grants Lethal Hits.');
-      if(marshal&&!snap)context.push('While '+marshal.id+' leads '+root.id+', Control Edict allows re-rolling Hit rolls for these attacks.');
+      if(manipulus&&!snap)context.push(manipulus.id+' · Galvanic Field grants Lethal Hits to its surviving formation.');
+      if(marshal&&!snap)context.push(marshal.id+' · Control Edict allows re-rolling Hit rolls for these attacks.');
       if(s.unit==='Armiger Warglaive'&&phase==='Fight'){
         const charged=stats.weapons.filter(w=>w.phase==='Fight'&&knightWeaponCount(s,w.name)&&w.name.startsWith('Reaper chain-cleaver')).map(w=>{
           const printed=Number(w.statline?.match(/^A (\d+),/)?.[1]);
@@ -165,15 +154,15 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     if(knightWeaponCount(s,'Enhanced data-tether'))for(const window of PHASES)emit('Enhanced data-tether',window,'When a surviving bearer’s unit is targeted by your Stratagem, roll D6. Gain 1 CP on 5+.');
     if(knightWeaponCount(s,'Omnispex'))for(const window of movingAndShooting)emit('Omnispex',window,'While the bearer is alive, ranged weapons in its unit have Ignores Cover. Formation: '+formation.map(m=>m.id).join(', ')+'.',window==='Movement'?'end':'during',formation.map(m=>m.id),stats.source,window==='Movement'?'opponent':'own');
     if(s.unit==='Skitarii Marshal'){
-      const targets=formations.filter(f=>(members.get(f.id)??[f]).some(m=>m.unit.startsWith('Skitarii '))).map(f=>f.id);
+      const targets=formations.groups.filter(f=>f.members.some(m=>m.unit.startsWith('Skitarii '))).map(f=>f.root.id);
       for(const window of PHASES)emit('Servo-skull Uplink',window,'Once per battle, at the start of a phase, clear Battle-shock on one friendly Skitarii unit within 6″ of this model. Candidates: '+targets.join(', ')+'.','start',targets,stats.source,'either');
     }
     if(s.unit==='Tech-priest Manipulus')for(const window of PHASES)emit('Defend the Divine Work',window,'Once per battle at the start of any phase, all models in this unit gain a 4+ invulnerable save until phase end. Unit: '+root.id+'.','start',[root.id],stats.source,'either');
-    if(body){
-      const joined=' This applies while leading '+body.id+'.';
-      if(s.unit==='Tech-priest Dominus')for(const window of PHASES)emit('Lord of the Machine Cult',window,'Every model in this formation has Feel No Pain 5+.'+joined,'during',[body.id],stats.source,'either');
-      if(s.unit==='Tech-priest Manipulus')for(const window of attacks)emit('Galvanic Field',window,'The formation’s weapons have Lethal Hits.'+joined,'during',[body.id],stats.source,window==='Fight'?'either':'own');
-      if(s.unit==='Skitarii Marshal')for(const window of attacks)emit('Control Edict',window,'The formation may re-roll its Hit rolls.'+joined,'during',[body.id],stats.source,window==='Fight'?'either':'own');
+    if(group.leaders.has(s.id)){
+      const joined=' This applies while leading the original formation. If the Bodyguard is destroyed, surviving Leader and Support models retain it. If an attack destroys the source, keep the benefit until the attacking unit finishes its attacks.';
+      if(s.unit==='Tech-priest Dominus')for(const window of PHASES)emit('Lord of the Machine Cult',window,'Every model in this formation has Feel No Pain 5+.'+joined,'during',[root.id],stats.source,'either');
+      if(s.unit==='Tech-priest Manipulus')for(const window of attacks)emit('Galvanic Field',window,'The formation’s weapons have Lethal Hits.'+joined,'during',[root.id],stats.source,window==='Fight'?'either':'own');
+      if(s.unit==='Skitarii Marshal')for(const window of attacks)emit('Control Edict',window,'The formation may re-roll its Hit rolls.'+joined,'during',[root.id],stats.source,window==='Fight'?'either':'own');
     }
   }
   for(const origin of original.values()){

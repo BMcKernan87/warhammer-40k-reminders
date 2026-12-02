@@ -1,6 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {CHAOS_KNIGHT_SHEETS} from './chaos-knights-data.generated';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {CHAOS_KNIGHT_STRATAGEMS,CHAOS_KNIGHT_TRAITS,CHAOS_KNIGHT_UPGRADES} from './chaos-knight-detachments.generated';
@@ -35,15 +35,8 @@ function chaosGroups(army:ChaosArmy,roster:readonly RosterInstance[]){
  const titan=native.filter(s=>trait(s)?.walker),dogs=native.filter(s=>trait(s)?.dog);
  const promoted=new Set(resolvedWarDogCharacterIds(army,roster));
  const characters=native.filter(s=>trait(s)?.character||promoted.has(s.id));
- const joinedDamned=new Map<string,RosterInstance[]>();
- for(const member of roster.filter(s=>trait(s)?.damned)){
-  const key=knightJoinedBodyguard(army,member)?.id??member.id;
-  const group=joinedDamned.get(key)??[];
-  group.push(member);
-  joinedDamned.set(key,group);
- }
- const formations=[...joinedDamned].map(([id,members])=>({
-  body:members.find(s=>s.id===id)??members[0],accursed:members.some(s=>s.unit==='Accursed Cultists')
+ const formations=knightAllyFormations(army,roster.filter(s=>trait(s)?.damned)).groups.map(f=>({
+  body:f.root,accursed:f.members.some(s=>s.unit==='Accursed Cultists')
  }));
  const damned=formations.map(f=>f.body);
  const abhorrent=native.filter(s=>trait(s)?.abhorrent);
