@@ -9,6 +9,9 @@ on:
       - src/necron-retinues.ts
       - src/reminders-11th.ts
       - scripts/import-wahapedia-11e.mjs
+      - src/necron-model-loadouts.ts
+      - src/NecronRoster.tsx
+      - src/necron-weapon-cues.ts
       - src/necron-wargear.ts
       - src/necron-remaining-detachments.ts
       - src/necron-battlefield-rules.ts

@@ -2,7 +2,7 @@ import {NECRON_LOADOUTS} from './necron-wargear';
 import type {RosterInstance} from './roster-instances';
 
 // These datasheets combine independent per-model weapon or equipment choices.
-export const modelLoadoutUnits = new Set(['Canoptek Wraiths', 'Tomb Blades', 'Canoptek Spyders']);
+export const modelLoadoutUnits = new Set(['Canoptek Wraiths', 'Tomb Blades', 'Canoptek Spyders', 'Canoptek Macrocytes', 'Canoptek Tomb Crawlers']);
 export interface ModelLoadout {
   primary?: string;
   gear: string[];
@@ -29,9 +29,34 @@ function distribute(previous: (string | undefined)[], counts: Record<string, num
   return result.map(choice => choice ?? unassigned[next++]);
 }
 
+const crawlerWeapons=['Twin gauss reaper','Transdimensional isolator'] as const;
+const pairedCrawlers='One twin gauss reaper and one transdimensional isolator';
+const macrocyteReplacements=['Atomiser beam and nanoscarab projector','Accelerator mandible'] as const;
+
+// These are replacements of the ordinary gun, one of each special weapon per squad.
+export function singleReplacementWeapons(squad:RosterInstance):readonly string[]|undefined{
+ if(squad.unit==='Canoptek Tomb Crawlers')return crawlerWeapons;
+ if(squad.unit==='Canoptek Macrocytes')return [squad.equipment??NECRON_LOADOUTS[squad.unit].primary![0],...macrocyteReplacements];
+}
+
+function replacementCounts(squad:RosterInstance,models:number,choices:readonly string[]):Record<string,number>{
+ const counts:Record<string,number>={[choices[0]]:models};
+ for(const replacement of choices.slice(1)){
+  const n=squad.unit==='Canoptek Tomb Crawlers'?Number(squad.equipment===pairedCrawlers):squad.wargear?.[replacement]??0;
+  counts[replacement]=n;
+  counts[choices[0]]-=n;
+ }
+ return counts;
+}
+
 export function modelLoadoutRows(squad: RosterInstance, models: number): ModelLoadout[] {
   const sheet = NECRON_LOADOUTS[squad.unit];
   const old = Array.from({length:models}, (_, i) => squad.modelLoadouts?.[i]);
+  const replacements=singleReplacementWeapons(squad);
+  if(replacements){
+    const names=distribute(old.map(row=>row?.primary),replacementCounts(squad,models,replacements));
+    return names.map(primary=>({primary,gear:[]}));
+  }
   const weapon = squad.equipment ?? sheet.primary?.[0];
   const primary = distribute(old.map(row => row?.primary), squad.weaponCounts ?? (weapon ? {[weapon]:models} : {}));
   const rows = primary.map(primary => ({primary, gear:[] as string[]}));
@@ -47,6 +72,17 @@ export function applyModelLoadouts(squad: RosterInstance, models: number, rows: 
   const sheet = NECRON_LOADOUTS[squad.unit];
   if (!modelLoadoutUnits.has(squad.unit) || !Array.isArray(rows) || rows.length !== models) {
     throw Error('Expected one loadout per model on a supported datasheet');
+  }
+  const replacements=singleReplacementWeapons(squad);
+  if(replacements){
+    if(rows.some(row=>!row||!replacements.includes(row.primary??'')||!Array.isArray(row.gear)||row.gear.length))
+      throw Error('Choose one printed weapon or replacement per model');
+    const counts=tally(rows.map(row=>row.primary!));
+    if(replacements.slice(1).some(name=>(counts[name]??0)>1))throw Error('Only one model can take each specialist replacement');
+    const crawlers=squad.unit==='Canoptek Tomb Crawlers';
+    const equipment=crawlers?(counts[crawlerWeapons[1]]?pairedCrawlers:'Two twin gauss reapers'):replacements[0];
+    const wargear=crawlers?undefined:Object.fromEntries(macrocyteReplacements.filter(name=>counts[name]).map(name=>[name,counts[name]]));
+    return {...squad,models,equipment,weaponCounts:undefined,wargear,modelLoadouts:rows.map(row=>({primary:row.primary,gear:[]}))};
   }
   for (const row of rows) {
     if (!row || typeof row !== 'object' || !Array.isArray(row.gear) ||
@@ -71,7 +107,8 @@ function sameCounts(a: Record<string, number> = {}, b: Record<string, number> = 
 export function validModelLoadouts(squad: RosterInstance, models: number, inheritedEquipment?: string): boolean {
   if (squad.modelLoadouts === undefined) return true;
   try {
-    const derived = applyModelLoadouts(squad, models, squad.modelLoadouts);
+    const effective=squad.equipment||!inheritedEquipment?squad:{...squad,equipment:inheritedEquipment};
+    const derived = applyModelLoadouts(effective, models, squad.modelLoadouts);
     // Match expandRoster's saved-equipment precedence. A legacy unit-wide choice
     // still applies to instances without their own primary or distribution.
     const primary = squad.equipment ?? inheritedEquipment ?? NECRON_LOADOUTS[squad.unit].primary?.[0];

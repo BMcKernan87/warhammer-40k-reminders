@@ -501,7 +501,14 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     // Gun multiplicity is not the same thing as bearer count. A two-model
     // Spyder unit can carry four particle beamers, not merely two.
     const quantity=profile.weaponsPerBearer?' ('+profile.weaponsPerBearer+' weapons per equipped model)':'';
-    const text=[profile.weapon+bearers+quantity+(abilities.length?' — '+abilities.join(', '):''),profile.note,card.statline];
+    const assigned=squad.modelLoadouts?.flatMap((model,index)=>{
+      if(squad.unit==='Canoptek Tomb Crawlers'&&phase==='shoot')return model.primary===profile.weapon?[index+1]:[];
+      if(squad.unit==='Canoptek Macrocytes'&&phase==='shoot')return model.primary===(profile.optional??profile.primary)?[index+1]:[];
+      return (profile.optional&&model.gear.includes(profile.optional)||profile.primary&&model.primary===profile.primary)?[index+1]:[];
+    });
+    const individual=assigned?.length&&assigned.length<squad.modelLoadouts!.length
+      ?' · '+(assigned.length===1?'model ':'models ')+assigned.join(', '):'';
+    const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,card.statline];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
   }
   return {text:descriptions.join(' '),hasAbilities};

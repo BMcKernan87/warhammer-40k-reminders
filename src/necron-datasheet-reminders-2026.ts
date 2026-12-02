@@ -259,6 +259,11 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
         let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster);
         if(!summary)continue;
+        if((rule.id==='macro-projector'||rule.id==='macro-mandible')&&squad.modelLoadouts){
+          const choice=rule.id==='macro-projector'?'Atomiser beam and nanoscarab projector':'Accelerator mandible';
+          const index=squad.modelLoadouts.findIndex(model=>model.primary===choice);
+          if(index>=0)summary+=' The declared bearer is model '+(index+1)+' in '+squad.id+'.';
+        }
         if(rule.id==='chronometron'&&formation?.members.some(m=>m.unit==='Overlord with translocation shroud'))
           summary+=' Translocation Shroud allows every model in this formation to cross models and terrain horizontally during that Normal move. Keep the 5″ limit and finish clear of other models and their bases.';
         const snapAttack=window==='Movement'&&snapAttackAbilities.has(rule.id);

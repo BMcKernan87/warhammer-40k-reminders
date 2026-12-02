@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {modelLoadoutRows, modelLoadoutUnits, type ModelLoadout} from './necron-model-loadouts';
+import {modelLoadoutRows, modelLoadoutUnits, singleReplacementWeapons, type ModelLoadout} from './necron-model-loadouts';
 import {NECRON_RETINUES,eligibleRetinueBodies,setRetinue,formationBodyguardStrength} from './necron-retinues';
 import {legalWarlordCandidates,resolvedWarlord,selectWarlord} from './necron-muster-legality';
 import {NECRON_SUPPORTS} from './attachments';
@@ -30,6 +30,7 @@ function redistribute(squad:RosterInstance,choices:readonly string[],choice:stri
 function ModelEquipment({squad,models,edit}:{squad:RosterInstance;models:number;edit:Edit}) {
   const [draft,setDraft]=useState<ModelLoadout[]>();
   const sheet=NECRON_LOADOUTS[squad.unit];
+  const replacements=singleReplacementWeapons(squad);
   if(!draft)return <button className="secondary" onClick={()=>setDraft(modelLoadoutRows(squad,models))}>Edit equipment by model</button>;
   function update(index:number,row:ModelLoadout) {
     setDraft(previous=>previous?.map((item,i)=>i===index?row:item));
@@ -37,11 +38,15 @@ function ModelEquipment({squad,models,edit}:{squad:RosterInstance;models:number;
   return <div className="model-equipment">
     {draft.map((row,index)=><fieldset className="loadout-controls" key={index}>
       <legend>Model {index+1}</legend>
-      {sheet.primary&&<label>Primary weapon <select aria-label={'Primary weapon for model '+(index+1)+' in '+squad.id}
+      {replacements&&<label>Weapon <select aria-label={'Weapon for model '+(index+1)+' in '+squad.id}
+        value={row.primary} onChange={e=>update(index,{primary:e.target.value,gear:[]})}>
+        {replacements.map((choice,i)=><option key={choice} disabled={i>0&&draft.some((other,j)=>j!==index&&other.primary===choice)}>{choice}</option>)}
+      </select></label>}
+      {!replacements&&sheet.primary&&<label>Primary weapon <select aria-label={'Primary weapon for model '+(index+1)+' in '+squad.id}
         value={row.primary} onChange={e=>update(index,{...row,primary:e.target.value})}>
         {sheet.primary.map(choice=><option key={choice}>{choice}</option>)}
       </select></label>}
-      {sheet.slots?.map(slot=>{
+      {!replacements&&sheet.slots?.map(slot=>{
         const current=row.gear.find(item=>slot.choices.includes(item))??'';
         const label=slot.choices.join(' / ');
         return <label key={label}>{label} <select aria-label={label+' for model '+(index+1)+' in '+squad.id}
