@@ -39,3 +39,22 @@ it('flags an impossible Psyker allegiance and conflicting marks on another copy 
  expect(skipped).toEqual(expect.arrayContaining(['Mark of Khorne on Sorcerer#1','Conflicting Marks of Chaos on Chaos Lord#1: Tzeentch, Nurgle','Enhancement: Eye of Tzeentch on Chaos Lord']));
  expect(generate11thReminders(army).some(r=>r.sourceRuleId==='000008357002')).toBe(false);
 });
+
+it('accepts the manual’s plural Panoply label on one of the three promoted Houndpack War Dogs',()=>{
+ const {army,skipped}=importList('Chaos Knights\nHoundpack Lance\nWar Dog Brigand\n  • Enhancement: Panoply of the Cursed Knights\nWar Dog Karnivore\nWar Dog Stalker');
+ expect(skipped).toEqual([]);
+ expect(army.upgrades2026?.['War Dog Brigand#1']).toBe('Panoply of the Cursed Knight');
+ expect(rosterCost2026(army).entries.map(e=>e.enhancementPoints??0)).toEqual([15,0,0]);
+ expect(generate11thReminders(army).some(r=>r.title.includes('Panoply of the Cursed Knight')&&r.units?.includes('War Dog Brigand#1'))).toBe(true);
+});
+
+it.each([
+ ['Final Howl (Aura)','opponent','Wound rolls of 1'],['Loping Predator','own','Advance'],['Panoply of the Cursed Knight','either','enemy Fire Overwatch'],
+] as const)('places %s in the applicable Movement turn for these War Dogs', (upgrade,turn,trigger)=>{
+ const {army}=importList('Chaos Knights\nHoundpack Lance\nWar Dog Brigand\n  • Enhancement: '+upgrade+'\nWar Dog Karnivore\nWar Dog Stalker');
+ const movement=generate11thReminders(army).filter(r=>r.title==='War Dog Brigand#1 · '+upgrade&&r.window==='Movement');
+ expect(movement).toHaveLength(1);
+ expect(movement[0].turn).toBe(turn);
+ expect(movement[0].summary).toContain(trigger);
+ expect(movement[0].units).toEqual(upgrade==='Final Howl (Aura)'?['War Dog Brigand#1','War Dog Karnivore#1','War Dog Stalker#1']:['War Dog Brigand#1']);
+});

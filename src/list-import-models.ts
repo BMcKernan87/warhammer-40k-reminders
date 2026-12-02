@@ -7,7 +7,9 @@ export function normalize(text:string):string {
 // Darkflight Pursuit's October card specifically spells the Upgrade tag "Upgarde".
 export function enhancementLabelKey(name:string):string{
  const stripped=name.replace(/\s*\((?:aura|upgrade|upgarde)\)/gi,'').replace(/^\s*the\s+/i,'');
- return normalize(stripped).replace(/^relocational optimiser$/,'prelocational optimiser');
+ // The manual and faction rules also differ in these two complete names.
+ return normalize(stripped).replace(/^relocational optimiser$/,'prelocational optimiser')
+  .replace(/^panoply of the cursed knights$/,'panoply of the cursed knight');
 }
 
 export const singular=(name:string)=>name.split(' ').map(word=>word.length>3?word

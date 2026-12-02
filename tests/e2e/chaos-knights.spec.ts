@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {verifyPrint} from './printed-phases';
 
 async function add(page:Page,unit:string){
   await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
@@ -29,4 +30,26 @@ test('four identical Houndpack War Dogs keep the nominated Characters, Warlord a
   const print=page.getByRole('region',{name:'Printable army reminders'});
   await expect(print.getByText(/Loping Predator/).first()).toBeVisible();
   await expect(print.locator('h3').filter({hasText:'Pre-battle'})).toBeVisible();
+});
+
+test('a saved Houndpack keeps the manual’s armour on its selected War Dog in Movement and print',async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./');
+  await page.getByLabel('Army list').fill(['Chaos Knights','Houndpack Lance','War Dog Brigand',
+    '  • Enhancement: Panoply of the Cursed Knights','War Dog Karnivore','War Dog Stalker'].join('\n'));
+  await page.getByRole('button',{name:'Import list',exact:true}).click();
+  await page.reload();
+  const bearer='War Dog Brigand#1',title=bearer+' · Panoply of the Cursed Knight';
+  await expect(page.getByLabel('11th upgrade for squad '+bearer,{exact:true})).toHaveValue('Panoply of the Cursed Knight');
+  await page.getByRole('button',{name:'Play reminders'}).click();
+  await page.getByLabel('Show phase').selectOption('Movement');
+  const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+  const armour=sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+  await expect(armour).toHaveCount(1);
+  await expect(armour).toContainText('Either turn');
+  await expect(armour).toContainText('enemy Fire Overwatch');
+  await expect(armour.locator('.rule-subjects')).toHaveText('Roster: '+bearer);
+  await page.emulateMedia({media:'print'});
+  await expect(page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true})).toHaveCount(3);
+  await verifyPrint(page,info);
 });
