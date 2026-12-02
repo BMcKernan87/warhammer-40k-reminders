@@ -3,7 +3,7 @@ import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArkPassengers,necronTransportFormations} from './necron-retinues';
-import {CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
+import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
 import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponSummary} from './necron-weapon-cues';
@@ -292,7 +292,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
         if(chargeReaction)output.push({...reminder,id:id+'-heroic-intervention',turn:'opponent',timing:'end',
-          summary:'When this unit uses Heroic Intervention at the end of the enemy Charge phase. '+(rule.id==='charge-reroll'?'You may re-roll its Charge roll.':summary)+candidates});
+          summary:'When this unit uses Heroic Intervention'+(formation&&canUseUnnaturalAggression(army,formation)?' or Unnatural Aggression':'')+' at the end of the enemy Charge phase. '+(rule.id==='charge-reroll'?'You may re-roll its Charge roll.':summary)+candidates});
         if(rule.id==='wraith-form'&&formation){
           const options=army.detachments2026??[];
           const has=(key:string)=>formation.members.some(m=>necronKeywords[key]?.has(m.unit));
@@ -525,7 +525,8 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    const chargers=(mode:'standard'|'intervention')=>bladesCandidates.filter(root=>canDeclareCharge(key=>root.members.some(m=>necronKeywords[key]?.has(m.unit)),mode)).map(root=>root.id);
    const normal=chargers('standard'),reactive=chargers('intervention');
    if(normal.length)emit('blades','Phaeron of the Blades (Aura)','Charge','If selected this battle round, friendly non-Monster Necron units within 6″ of the surviving Szarekh model may re-roll charge rolls.','during',normal,'own');
-   if(reactive.length)emit('blades-intervention','Phaeron of the Blades (Aura)','Charge','When an eligible unit uses Heroic Intervention, it may re-roll its Charge roll if Phaeron of the Blades was selected this round and the unit is within 6″ of the surviving Szarekh model.','end',reactive,'opponent');
+   const cursedChargers=bladesCandidates.filter(root=>canUseUnnaturalAggression(army,root)).map(root=>root.id);
+   if(reactive.length)emit('blades-intervention','Phaeron of the Blades (Aura)','Charge','When an eligible unit uses Heroic Intervention, it may re-roll its Charge roll if Phaeron of the Blades was selected this round and the unit is within 6″ of the surviving Szarekh model.'+(cursedChargers.length?' The same re-roll applies to Unnatural Aggression for '+cursedChargers.join(', ')+'.':''),'end',reactive,'opponent');
    emit('blades','Phaeron of the Blades (Aura)','Fight','If selected this battle round, eligible friendly non-Monster units within 6″ of Szarekh add 1 to melee Strength.','during',nonMonsters,'either');
    for(const window of attackWindows)emit('stars','Phaeron of the Stars (Aura)',window,'If selected this battle round, when friendly non-Monster Necron units within 6″ of the surviving Szarekh model make permitted attacks, re-roll Wound rolls of 1. Hit rolls of 1 can also be re-rolled except when using snap shooting. Snap shooting, including Fire Overwatch, cannot re-roll Hit rolls or score Critical Hits.','during',nonMonsters);
    for(const window of PHASES)emit('menhirs','Triarchal Menhirs',window,'If Szarekh is destroyed, all remaining Triarchal Menhirs are also destroyed.');
