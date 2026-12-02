@@ -18,10 +18,11 @@ try{
   const names=new Map(catalog.CATALOG[faction].units.map(u=>[key(u),u]));
   let count=0;
   for(const unit of rows){
-   if(unit.leaderTo?.length&&unit.supportTo?.length)throw Error('Conflicting attachment roles on '+unit.name);
-   const list=unit.leaderTo??unit.supportTo??[];
-   const printedRole=unit.supportTo?'support':'leader';
-   for(const printed of list){
+   const dualRole=!!unit.leaderTo?.length&&!!unit.supportTo?.length;
+   if(dualRole&&(manual.slug!=='space-marines'||unit.name!=='Cato Sicarius'))throw Error('Unknown dual attachment role on '+unit.name);
+   const roles=[...(unit.leaderTo??[]).map(printed=>({printed,printedRole:'leader'})),
+    ...(unit.supportTo??[]).map(printed=>({printed,printedRole:'support'}))];
+   for(const {printed,printedRole} of roles){
     const target=published.get(key(printed));
     // Other-supplement units, Legends and keyword permissions such as
     // Battleline Imperium Infantry are outside this named, same-page count.
@@ -33,6 +34,13 @@ try{
     let army=roster.individualArmy({...catalog.newSelection(faction),detachments2026:detachments});
     army=catalog.addSelectionUnit(catalog.addSelectionUnit(army,actor),body);
     const [source,root]=roster.expandRoster(army);
+    // Captain of the Honour Guard (Cato's 11e card) changes his slot as
+    // soon as Calgar is in the army. Test that pair sharing the same unit.
+    if(dualRole&&printedRole==='support'){
+     army=catalog.addSelectionUnit(army,'Marneus Calgar');
+     const calgar=roster.expandRoster(army).find(s=>s.unit==='Marneus Calgar');
+     army=roster.setInstanceAttachment(army,calgar.id,root.id);
+    }
     try{
      if(attachments.rosterAttachmentRole(faction,actor,army)!==printedRole)throw Error('incorrect '+printedRole+' role');
      const joined=roster.setInstanceAttachment(army,source.id,root.id);
