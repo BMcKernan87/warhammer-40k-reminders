@@ -28,3 +28,6 @@ jobs:
         run: node scripts/import-knight-datasheet-rules.mjs --current --chaos
       - name: Compare the published profiles to the application
         run: git diff --exit-code -- src/chaos-knight-weapon-data.generated.ts
+      - run: npm install --no-audit --no-fund
+      - name: Exercise every legal size and weapon combination through the phase sheet
+        run: node scripts/check-chaos-knight-weapon-effects.mjs
