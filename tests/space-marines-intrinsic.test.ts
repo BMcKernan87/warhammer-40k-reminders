@@ -158,7 +158,43 @@ describe('Space Marines current timing and equipped deployment',()=>{
  it('requires actual banner Ancient and does not duplicate the Spectrus Helix ability',()=>{
   const a=army(['Victrix Honour Guard']);expect(rules(a,'Banner of Macragge')).toEqual([]);
   const b=equip(a,'Victrix Honour Guard','Chapter Ancient');expect(rules(b,'Banner of Macragge').length).toBeGreaterThan(0);
+  expect(rules(a,'Secured objective · banner')).toEqual([]);
+  expect(rules(b,'Secured objective · banner').map(r=>r.window)).toEqual(['Command','Movement','Shooting','Charge','Fight']);
   const c=equip(army(['Spectrus Kill Team']),'Spectrus Kill Team','Helix Gauntlet');expect(rules(c,'Helix Gauntlet')).toHaveLength(1);
+ });
+ it('offers the Rhino discount exactly at the core Smokescreen trigger and preserves its saved identity',()=>{
+  const cards=spaceMarineIntrinsicReminders(army(['Rhino'])).filter(r=>r.title.startsWith('Veiling Smoke'));
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toMatchObject({window:'Shooting',timing:'start',turn:'opponent',units:['Rhino#1']});
+  expect(cards[0].id.endsWith(':Shooting:opponent:during')).toBe(true);
+  expect(cards[0].summary).toMatch(/obscured.*Benefit of Cover/);
+ });
+ it('applies charge rolls and charge-end effects during a permitted reactive charge',()=>{
+  for(const [unit,title] of [['Captain In Terminator Armour','Unstoppable Valour'],['Deathwatch Terminator Squad','Terminatus Assault'],['Assault Intercessors With Jump Packs','Hammer of Wrath'],['Aethon Shaan','Master of Shadows · chosen infantry']]){
+   const cards=rules(army([unit]),title);
+   expect(cards.map(r=>[r.window,r.turn,r.timing]),unit).toEqual([['Charge','own','during'],['Charge','opponent','end']]);
+  }
+  expect(rules(army(['Brutalis Dreadnought']),'Brutalis Charge').every(r=>r.turn==='own')).toBe(true);
+ });
+ it('preserves the old defensive checkmark and gives opposing Movement a separate reminder',()=>{
+  const cards=rules(army(['Redemptor Dreadnought']),'Duty Eternal');
+  expect(cards.filter(r=>r.window==='Movement').map(r=>[r.turn,r.timing,r.id.split(':').pop()])).toEqual([['own','during','end'],['opponent','during','during']]);
+  expect(new Set(cards.map(c=>c.id)).size).toBe(5);
+ });
+ it('only offers a Lieutenant a doctrine that a qualifying Captain could have selected',()=>{
+  const lieutenant='Lieutenant',applied='Demi-company Commander · selected doctrine';
+  for(const armyWithoutAcumen of [army([lieutenant]),army([lieutenant,'Captain Titus'])]){
+   expect(spaceMarineIntrinsicReminders(armyWithoutAcumen).filter(r=>r.title.startsWith('Demi-company Commander'))).toEqual([]);
+  }
+  const withAcumen=army([lieutenant,'Captain']);
+  expect(rules(withAcumen,applied,without(withAcumen,'Captain')).length).toBeGreaterThan(0);
+  expect(spaceMarineIntrinsicReminders(withAcumen,without(withAcumen,'Captain')).some(r=>r.title.startsWith('Demi-company Commander ('))).toBe(false);
+ });
+ it('prints the actual Librarius cost, per-phase repeat limit and per-round allowance',()=>{
+  const a=army(['Chief Librarian Tigurius','Librarian']);
+  expect(text(a,'Prescience (psychic level 2)')).toMatch(/Once per phase.*2 psychic levels.*battle round/);
+  expect(text(a,'Telepathic Assault (psychic level 1)')).toMatch(/1 psychic level from/);
+  expect(text(a,'Force Dome (psychic level 1)')).toContain('effect still applies');
  });
  it('keeps the Eliminator alternative to one enemy and expires it when the unit has shot',()=>{
   const t=text(army(['Eliminator Squad']),'Special-issue Optics and Ammunition');expect(t).toContain('choose one enemy unit within 24″');expect(t).toContain('until this formation has shot');

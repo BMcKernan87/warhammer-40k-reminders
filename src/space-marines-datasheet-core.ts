@@ -11,13 +11,13 @@ import {chapterBattleFormations,chapterPartRoster} from './space-marine-chapters
 import {spaceMarineCargoFormations} from './space-marines-transports';
 import {spaceMarineHasDeepStrike,spaceMarineHasInfiltrators,spaceMarineScoutRange,selectedSpaceMarineUpgrade} from './space-marines-upgrades';
 import {aircraftCoreReminders} from './aircraft-core';
-import {printCombatProfiles,printFiringDeck,printFormationDeployment,type ProfileStage} from './faction-card-profiles';
+import {defenceStages as defence,printCombatProfiles,printFiringDeck,printFormationDeployment,type ProfileStage} from './faction-card-profiles';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
 const key=(s:string)=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const core=(army:ArmySelection,s:RosterInstance)=>spaceMarineCards(army.faction)[s.unit]?.core??[];
 const fitted=(army:ArmySelection,s:RosterInstance,item:string)=>spaceMarineModelLoadouts(s,army.faction).some(m=>m.items.some(i=>key(i)===key(item)))||spaceMarineWeaponCount(s,item,army.faction)>0;
-const defence:readonly ProfileStage[]=[['Shooting','opponent','during'],['Movement','own','during','end'],['Movement','opponent','during'],['Shooting','own','during'],['Fight','either','during']];
+
 type FormationInput=readonly RosterInstance[]|{members:readonly RosterInstance[];split?:{rootId:string}};
 const membersOf=(group:FormationInput):readonly RosterInstance[]=>'members' in group?group.members:group;
 const formationRoster=(group:FormationInput,roster:readonly RosterInstance[])=>{

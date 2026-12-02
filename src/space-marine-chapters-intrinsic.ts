@@ -1,6 +1,7 @@
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
-import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import type {GeneratedReminder} from './generated-reminders';
+import {chargeRollStages,defenceStages as defence,rangedDefenceStages,type ProfileStage as Step} from './faction-card-profiles';
 import {CHAPTER_CARDS} from './space-marine-chapters-card-profiles.generated';
 import {CHAPTER_INTRINSIC_INVENTORY} from './space-marine-chapters-intrinsic.generated';
 import {spaceMarineCard} from './space-marines-card-data';
@@ -13,10 +14,10 @@ import {SPACE_MARINE_DOCTRINE_EFFECTS} from './space-marines-doctrines';
 import {spaceMarineWeaponText} from './space-marines-weapons';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
-type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
+
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'],command:Step=['Command','own','during'],pre:Step=['Pre-battle','either','during'];
 const charge:Step=['Charge','own','during'],snap:Step=['Movement','opponent','end'],enemyShooting:Step=['Shooting','opponent','during'],enemySnap:Step=['Movement','own','end'];
-const ranged:readonly Step[]=[shoot,snap,enemyShooting],defence:readonly Step[]=[enemyShooting,enemySnap,shoot,fight];
+const ranged:readonly Step[]=[shoot,snap,enemyShooting];
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']),startPhase=PHASES.map((p):Step=>[p,'either','start']),endPhase=PHASES.map((p):Step=>[p,'either','end']);
 const key=(s:string)=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const sourceExpiry=' The actual ability source must survive. If its last source is destroyed by an attack, retain the benefit until that attacking unit finishes its attacks.';
@@ -70,7 +71,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id]){
    if(!recipients.length)return;const name=canonical(unit,title);
    const scoped=part?part.root.id+': '+summary+' Apply this reminder to this separate part; Leader/Support sources in the other part do not contribute.':summary;
-   for(const [window,turn,timing] of steps)result.push({id:['11e-chapter-native',army.faction,id,part?.key??'whole',name,window,turn,timing].join(':'),title:part?part.root.id+' · '+name:name,window,turn,timing,summary:scoped,units:[...new Set([id,...recipients])],source:chapter[unit].source,origin:'unit'});
+   for(const [window,turn,timing,savedTiming=timing] of steps)result.push({id:['11e-chapter-native',army.faction,id,part?.key??'whole',name,window,turn,savedTiming].join(':'),title:part?part.root.id+' · '+name:name,window,turn,timing,summary:scoped,units:[...new Set([id,...recipients])],source:chapter[unit].source,origin:'unit'});
   }
   const effect=(title:string,steps:readonly Step[],summary:string,recipients=formation)=>add(title,steps,summary+sourceExpiry,recipients);
   switch(unit){
@@ -98,7 +99,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
    case 'Death Company Dreadnought':add('Driven by Fury',[enemyShooting],'After an enemy finishes shooting in the opponent’s Shooting phase, if those attacks hit this formation, it may surge up to D6+1″. Losing a wound or model is not required.'+surge,formation);break;
    case 'Baal Predator':effect('Overcharged Engines',[move],'This formation may re-roll Advance rolls.');break;
    case 'Death Company Marines':effect('An Honourable Death in Combat',normalAttacks,'While below Starting Strength, this formation’s attacks have Sustained Hits 1. While below half Starting Strength, use Sustained Hits 2 instead; exactly half is not below half. Use the original whole attached formation’s Starting Strength.'+snapLimit);break;
-   case 'Death Company Marines With Jump Packs':effect('Savage Fury',[charge],'This formation adds 1 to Charge rolls.');break;
+   case 'Death Company Marines With Jump Packs':effect('Savage Fury',chargeRollStages,'This formation adds 1 to Charge rolls.');break;
    case 'Blood Angels Captain':
     add('Finest Hour',[fight],'Once per battle for this unit, when its formation is selected to fight, this actual Captain’s melee attacks gain +3 Attacks and Devastating Wounds until the Fight phase ends. Other models do not gain this personal bonus.');
     add('Strategic Acumen',[command],'Choose one Combat Doctrine for this formation until the start of your next Command phase. This unit-specific choice does not spend an army-wide doctrine selection and does not permit an additional simultaneous doctrine by itself. '+doctrineText,formation);break;
@@ -127,8 +128,8 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     add('Teleport Homer',[pre],'At battle start, you may place one Teleport Homer token for this unit on the battlefield. It is a marker, not a model. An enemy ending any move within 1″ removes it.',formation);
     add('Teleport Homer',[snap],'Once per battle for this unit, when using Rapid Ingress, use its remaining Teleport Homer token for −1CP. Set up within 3″ of that token and not within 8″ of an enemy, then remove the token. This does not change normal reserve arrival timing.',formation);
     add('Teleport Homer · enemy movement',[['Movement','either','during'],['Charge','either','during'],fight],'Remove this formation’s remaining Teleport Homer token immediately if an enemy ends any move within 1″ of it, including a reaction in your turn. The removed token cannot then reduce Rapid Ingress’s cost.',formation);break;
-   case 'Ravenwing Darkshroud':effect('Icon of Old Caliban',[enemyShooting,enemySnap,shoot],'Friendly Dark Angels formations within 6″ of this actual Darkshroud unit have Stealth, granting the Benefit of Cover against ranged attacks. Merely being an eligible roster recipient does not establish range.',darkAngelIds);break;
-   case 'Nephilim Jetfighter':effect('Lightning-fast Manoeuvres',[enemyShooting,enemySnap,shoot],'Ranged attacks targeting this formation subtract 1 from Wound rolls.');break;
+   case 'Ravenwing Darkshroud':effect('Icon of Old Caliban',rangedDefenceStages,'Friendly Dark Angels formations within 6″ of this actual Darkshroud unit have Stealth, granting the Benefit of Cover against ranged attacks. Merely being an eligible roster recipient does not establish range.',darkAngelIds);break;
+   case 'Nephilim Jetfighter':effect('Lightning-fast Manoeuvres',rangedDefenceStages,'Ranged attacks targeting this formation subtract 1 from Wound rolls.');break;
    case 'Ravenwing Dark Talon':add('Stasis Bomb',[['Fight','opponent','end']],'At the end of the opponent’s Fight phase, choose one visible enemy unit within 24″ of this unit, excluding Aircraft and units with Lone Operative. It is slowed until the end of the opponent’s next Movement phase. When selected to move in that phase, unless it Remains Stationary, roll D6: on 1–4 it suffers D3 mortal wounds and −2″ Move; on 5–6 it suffers 2D3 mortal wounds and −3″ Move.');break;
    case 'Ravenwing Black Knights':effect('Knights of Caliban',[fight],'If this formation made a Charge move this turn, its melee attacks have Anti-Monster 4+ and Anti-Vehicle 4+: an unmodified Wound roll of 4+ is critical against either target type.');break;
    case 'Land Speeder Vengeance':add('Storm of Vengeance',[enemyShooting],'Once per turn for this unit, after an enemy finishes shooting in the opponent’s Shooting phase, if those attacks destroyed a friendly Dark Angels unit within 6″ of this formation, this formation may use normal shooting against only that attacking enemy. Normal target eligibility still applies; rules restricted to your Shooting phase do not trigger. '+spaceMarineWeaponText(army,squad,'Shooting'),formation);break;
@@ -140,7 +141,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     effect('Intractable Will',[fight],holdDead('a model in this formation','Roll D6; succeed on 4+.'));
     effect('The Spiritshield Helm',eachPhase,'This formation has Feel No Pain 3+ against psychic attacks and mortal wounds.');break;
    case 'Lion El’jonson':
-    effect('Dark Angels Bodyguard',[enemyShooting,enemySnap,shoot],'While this unit is within 3″ of a friendly Dark Angels Infantry unit, it has Lone Operative: enemies more than 12″ away cannot see it or target it with Indirect Fire.');
+    if(tagged('DARK ANGELS','INFANTRY').length)effect('Dark Angels Bodyguard',rangedDefenceStages,'While this unit is within 3″ of a friendly Dark Angels Infantry unit, it has Lone Operative: enemies more than 12″ away cannot see it or target it with Indirect Fire.');
     effect("The Emperor's Shield",defence,'Attacks targeting this formation with Strength greater than its Toughness subtract 1 from Wound rolls.');
     add('Primarch of the First Legion',[['Command','own','start']],'At the start of your Command phase, choose up to two of Mist-wreathed Shadow Realms, Martial Exemplar and No Hiding from the Watchers. Only the selected abilities are available until the start of your next Command phase.');
     effect('The Watchers',eachPhase,'This formation has Feel No Pain 4+ against psychic attacks and mortal wounds.');
@@ -151,12 +152,12 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
    case 'Ravenwing Command Squad':
     if(physical.some(m=>m.model==='Ravenwing Ancient'))effect('Astartes Banner',endPhase,'While this unit contains its actual surviving Ravenwing Ancient, models in this formation have +1 Objective Control.');
     if(physical.some(m=>m.model==='Ravenwing Champion')){
-     effect('Honour or Death',[move,charge],'While this unit contains its actual surviving Ravenwing Champion, this formation adds 1 to Advance and Charge rolls.');
+     effect('Honour or Death',[move,...chargeRollStages],'While this unit contains its actual surviving Ravenwing Champion, this formation adds 1 to Advance and Charge rolls.');
      add('Honour or Death',[['Charge','opponent','end']],'While the actual Ravenwing Champion survives, targeting this formation with Heroic Intervention costs 1CP less. This alone does not allow an extra use of that Stratagem.',formation);
     }
     if(physical.some(m=>m.model==='Ravenwing Apothecary'))add('Narthecium',[command],'While this unit contains its actual surviving Ravenwing Apothecary, this formation heals D3+1 wounds.'+healing,formation);break;
    case 'Inner Circle Companions':
-    effect('Braziers of Judgement',[enemyShooting,enemySnap,shoot],'This formation has Stealth, granting the Benefit of Cover against ranged attacks.');
+    effect('Braziers of Judgement',rangedDefenceStages,'This formation has Stealth, granting the Benefit of Cover against ranged attacks.');
     effect('Braziers of Judgement',[fight],'Melee attacks targeting this formation subtract 1 from Hit rolls.');
     effect('Emnity for the Unworthy',normalAttacks,'This formation’s attacks add 1 to Hit rolls against an enemy Character unit. This grants no Precision.'+snapLimit);break;
 
@@ -164,7 +165,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     if(physical.some(m=>m.model==='Cenobyte Servitor'))add('Temple Relics',[['Command','own','start']],'At the start of your Command phase, only if this unit contains at least one actual surviving Cenobyte Servitor, choose up to one Temple Relic. Grimaldus has only that selected ability until the start of your next Command phase. Losing the last Servitor after selection does not end the already selected relic; Grimaldus must still survive to provide it.');
     add('Faithful Cenobytes',eachPhase,'If the actual Chaplain Grimaldus model is destroyed, destroy this unit’s remaining Cenobyte Servitor models as well. Each actual Cenobyte Servitor uses 0 transport spaces, while still counting as a physical model for starting strength and other rules.');
     effect('Litanies of the Devout',[fight],'This formation may re-roll melee Hit rolls.');
-    effect('Banner of the Emperor Victorious',[move,charge],'Only if this is Grimaldus’s selected Temple Relic, this formation adds 1 to Advance and Charge rolls until the start of your next Command phase. This selected relic requires the surviving Grimaldus model, not the continued survival of a Servitor.');
+    effect('Banner of the Emperor Victorious',[move,...chargeRollStages],'Only if this is Grimaldus’s selected Temple Relic, this formation adds 1 to Advance and Charge rolls until the start of your next Command phase. This selected relic requires the surviving Grimaldus model, not the continued survival of a Servitor.');
     effect('Column from the Major Altar',defence,'Only if this is Grimaldus’s selected Temple Relic, this formation has +1 Toughness until the start of your next Command phase. This selected relic requires the surviving Grimaldus model, not the continued survival of a Servitor.');
     effect('Water from the Stoup of Elucidation',[fight],'Only if this is Grimaldus’s selected Temple Relic, this formation’s melee attacks improve AP by 1 until the start of your next Command phase. This selected relic requires the surviving Grimaldus model, not the continued survival of a Servitor.');break;
    case 'Castellan':add('Vehement Aggression',[fight],'When this formation is selected to fight, you may make a Leadership roll. Until this Fight phase ends, its melee attacks may re-roll Hit rolls of 1 regardless of that result; if the roll succeeds, they may also re-roll Wound rolls of 1. This is a Leadership roll, not a Battle-shock roll.',formation);break;
@@ -173,7 +174,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     effect('Crusade of Wrath',[fight],'This formation’s melee attacks have +1 Attacks and +1 Strength.');break;
    case 'Emperor’s Champion':
     add('Armour of Faith',defence,'Attacks allocated to the actual Emperor’s Champion model have −1 Damage, to a minimum of 1. Other models do not gain this personal reduction.');
-    effect("Sigismund's Heir",[charge],'This formation adds 1 to Charge rolls.');break;
+    effect("Sigismund's Heir",chargeRollStages,'This formation adds 1 to Charge rolls.');break;
    case 'Marshal':
     effect('Inspirational Exemplar',[fight],'This formation’s melee attacks add 1 to Hit rolls.');
     add('Pious Fervour',[fight],'When this formation is selected to fight, you may give this actual Marshal’s melee attacks +1 Attacks per enemy unit within 6″ of the Marshal, to a maximum of +3 Attacks, until this Fight phase ends. Count enemy units, not models; attached comrades do not gain this personal bonus.');break;
@@ -212,12 +213,12 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
    case 'Grey Hunters':effect('Cunning Hunters',[fight],'In the Fight phase, while this formation is within range of an objective, its melee attacks have +1 Strength and improve AP by 1. It need not control that objective.');break;
    case 'Iron Priest':
     add('Gift of the Iron Wolf',[move],'At the start or end of this formation’s move in your Movement phase, choose up to one friendly Space Wolves Vehicle model within 3″ of this actual Iron Priest. That model heals D3 wounds and its attacks may ignore Hit- and Wound-roll modifiers until the start of your next Movement phase. Do not choose the same Vehicle model for this ability more than once per phase; it does not ignore BS/WS modifiers or permit snap Hit modifications.',wolfVehicleIds);
-    add('Iron Priest',[enemyShooting,enemySnap,shoot],'While this actual Iron Priest is within 3″ of a friendly Space Wolves Vehicle unit, the Priest model has Lone Operative. An attached formation benefits only when every surviving model has Lone Operative; this does not grant it to unqualified Bodyguards.');
-    add('Judgement of the Omnissiah',attacks,'This actual Iron Priest’s attacks may re-roll Wound rolls against an enemy engaged with a friendly Space Wolves Vehicle unit. This is personal to the Priest; it does not grant Hit re-rolls or require the Priest’s own unit to be engaged.');break;
+    if(wolfVehicleIds.length)add('Iron Priest',rangedDefenceStages,'While this actual Iron Priest is within 3″ of a friendly Space Wolves Vehicle unit, the Priest model has Lone Operative. An attached formation benefits only when every surviving model has Lone Operative; this does not grant it to unqualified Bodyguards.');
+    if(wolfVehicleIds.length)add('Judgement of the Omnissiah',attacks,'This actual Iron Priest’s attacks may re-roll Wound rolls against an enemy engaged with a friendly Space Wolves Vehicle unit. This is personal to the Priest; it does not grant Hit re-rolls or require the Priest’s own unit to be engaged.');break;
    case 'Wulfen':effect('Savage Frenzy',[['Movement','either','during'],fight],'When an enemy engaged with this formation, with neither Monster nor Vehicle, makes a Fall Back move, it must use desperate escape. If that enemy is Battle-shocked, subtract 1 from its Hazard rolls.');break;
    case 'Murderfang':
     effect('Murder-maker',[fight],'In the Fight phase, when an actual friendly Wulfen model within 6″ of this Murderfang unit is destroyed before that model’s formation has been selected to fight, roll D6. On 4+, retain that model until its own formation has fought or the phase ends, whichever comes first, then remove it. Only models with Wulfen qualify; sharing a formation with a Wulfen model is insufficient.',wulfenIds);
-    effect('Bestial Fury',[move,charge],'This formation may re-roll Advance and Charge rolls.');break;
+    effect('Bestial Fury',[move,...chargeRollStages],'This formation may re-roll Advance and Charge rolls.');break;
    case 'Arjac Rockfist':
     add('Champion of the Kingsguard',attacks,'This actual Arjac model’s attacks against a Character unit may re-roll Hit rolls of 1 and Wound rolls of 1. Other models do not gain these personal re-rolls. During permitted snap shooting, only the Wound re-roll remains available.'+snapLimit);
     effect('Anvil of Endurance',[fight],holdDead('a model in this formation','Roll D6; succeed on 4+.'));break;
@@ -226,7 +227,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
    case 'Fenrisian Wolves':
     add('Predatory Instinct',[['Movement','opponent','during']],'Once per battle round for this unit, when an enemy ends a move within 8″ of this formation in the opponent’s Movement phase, if this formation is unengaged it may make a Normal move up to D6″. A Normal move cannot finish engaged.',formation);
     effect('Hunting Hounds',endPhase,'While this formation is not Battle-shocked and within 6″ of a friendly Space Wolves Character model without Wulfen, every model in this formation has +1 Objective Control.');break;
-   case 'Venerable Dreadnought':effect('Fervour of the Ancients',[move,charge],'Friendly Space Wolves formations within 6″ of this actual Venerable Dreadnought unit add 1 to Advance and Charge rolls.',wolfIds);break;
+   case 'Venerable Dreadnought':effect('Fervour of the Ancients',[move,...chargeRollStages],'Friendly Space Wolves formations within 6″ of this actual Venerable Dreadnought unit add 1 to Advance and Charge rolls.',wolfIds);break;
    case 'Wolf Priest':
     add('Healing Balms',[command],'This formation heals D3+1 wounds.'+healing,formation);
     effect('Litany of Hate',[fight],'This formation’s melee attacks have Lance: add 1 to Wound rolls if the formation made a Charge move this turn.');break;
@@ -268,7 +269,7 @@ export function chapterIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   const add=(title:string,steps:readonly Step[],summary:string,recipients=astartesIds)=>{
    if(!recipients.length)return;
    const scoped=id+(originalPart?' / '+originalPart.root.id:'')+': '+summary+(originalPart?' This effect remains with its original declared part; it does not transfer to the other part.':'');
-   for(const [window,turn,timing] of steps)result.push({id:['11e-chapter-lasting',army.faction,id,originalPart?.key??'whole',title,window,turn,timing].join(':'),title:originalPart?originalPart.root.id+' · '+title:title,window,turn,timing,summary:scoped,units:[...new Set([id,...recipients])],source:chapter[unit].source,origin:'unit'});
+   for(const [window,turn,timing,savedTiming=timing] of steps)result.push({id:['11e-chapter-lasting',army.faction,id,originalPart?.key??'whole',title,window,turn,savedTiming].join(':'),title:originalPart?originalPart.root.id+' · '+title:title,window,turn,timing,summary:scoped,units:[...new Set([id,...recipients])],source:chapter[unit].source,origin:'unit'});
   };
   if(unit==='Blood Angels Captain')add('Strategic Acumen · selected doctrine',[move,shoot,charge,fight],'Only if this formation already received Strategic Acumen’s chosen doctrine, it stays active until the start of your next Command phase. '+doctrineText+persistent,own);
   if(unit==='Chief Librarian Mephiston'){
