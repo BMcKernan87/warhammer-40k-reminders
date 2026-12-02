@@ -16,17 +16,21 @@ function weapons(rows:Sheet,who:string,window:string,turn:string){
 }
 const legal=(a:ReturnType<typeof army>)=>expect(rosterFindings(a).filter(f=>f.severity==='error')).toEqual([]);
 
-it('separates the mixed weapons, joined retinue, Torrent and normal return fire from snap shooting',()=>{
+it('separates both whole-squad Immortal choices, joined retinue, Torrent and normal return fire from snap shooting',()=>{
  const body='Immortals',mage='Plasmancer',lord='Imotekh the Stormlord',retinue='Cryptothralls';
  let a=army({[body]:2,[mage]:1,[lord]:1,[retinue]:1},lord);
  a=setInstanceAttachment(setInstanceAttachment(a,id(mage),id(body)),id(lord),id(body));
- a=setRetinue(setInstanceWeaponCounts(a,id(body),{'Gauss blaster':3,'Tesla carbine':2}),id(retinue),id(body));
+ expect(()=>setInstanceWeaponCounts(a,id(body),{'Gauss blaster':3,'Tesla carbine':2})).toThrow(/same primary weapon/);
+ a=setRetinue(a,id(retinue),id(body));
  legal(a);
+ const tesla=generate11thReminders(setInstanceEquipment(a,id(body),'Tesla carbine'));
  const rows=generate11thReminders(JSON.parse(JSON.stringify(a)));
  for(const turn of ['own','opponent']){
   const guns=weapons(rows,id(body),'Shooting',turn);
-  expect(guns).toMatch(/Gauss blaster \(3 originally equipped models.*Lethal Hits.*Plasmancer#1 makes a successful unmodified 5\+/);
-  expect(guns).toMatch(/Tesla carbine \(2 originally equipped models.*Sustained Hits 2.*Plasmancer#1 makes a successful unmodified 5\+/);
+  expect(guns).toMatch(/Gauss blaster.*Lethal Hits.*Plasmancer#1 makes a successful unmodified 5\+/);
+  expect(guns).not.toContain('Tesla carbine');
+  expect(weapons(tesla,id(body),'Shooting',turn)).toMatch(/Tesla carbine.*Sustained Hits 2.*Plasmancer#1 makes a successful unmodified 5\+/);
+  expect(weapons(tesla,id(body),'Shooting',turn)).not.toContain('Gauss blaster');
   for(const unit of [mage,retinue])expect(weapons(rows,id(unit),'Shooting',turn)).toContain('Plasmancer#1 makes a successful unmodified 5+');
   const gunsOfLord=weapons(rows,id(lord),'Shooting',turn);
   expect(gunsOfLord.split('Staff of the Destroyer')[0]).toContain('hits automatically');
@@ -93,4 +97,17 @@ it('keeps the Skorpekh grant on the original formation and triples only Orikanâ€
  expect(weapons(rows,id(warriors),'Fight','either')).not.toContain('The Stars Are Right');
  const last=expandRoster(a).filter(s=>s.unit!==blades&&s.unit!==warriors);
  expect(weapons(necronDatasheetReminders2026(a,last),id(lord),'Fight','either')).toContain('Skorpekh Lord#1 grants Lethal Hits');
+});
+
+it('assigns the ranged threshold to both legally mixed Warrior profiles in the same firing unit',()=>{
+ const body='Necron Warriors',mage='Plasmancer',lord='Overlord';
+ let a=army({[body]:1,[mage]:1,[lord]:1,Deathmarks:1},lord);
+ a=setInstanceAttachment(a,id(mage),id(body));
+ a=setInstanceWeaponCounts(a,id(body),{'Gauss flayer':6,'Gauss reaper':4});
+ legal(a);
+ const rows=generate11thReminders(a);
+ for(const turn of ['own','opponent']){
+  const guns=weapons(rows,id(body),'Shooting',turn);
+  expect(guns).toMatch(/Gauss flayer \(6 originally equipped models.*successful unmodified 5\+.*Gauss reaper \(4 originally equipped models.*successful unmodified 5\+/);
+ }
 });

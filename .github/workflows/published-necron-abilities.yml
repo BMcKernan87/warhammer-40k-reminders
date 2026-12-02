@@ -65,7 +65,8 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --retry 3 'https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf' -o "$RUNNER_TEMP/core.pdf"
           pdftotext -raw "$RUNNER_TEMP/core.pdf" "$RUNNER_TEMP/necron-core.txt"
-          node scripts/check-necron-joined-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt"
+          curl --fail --silent --show-error --location --retry 3 'https://wahapedia.ru/wh40k11ed/the-rules/core-rules/' -o "$RUNNER_TEMP/current-11e-core.html"
+          node scripts/check-necron-joined-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt" "$RUNNER_TEMP/current-11e-core.html"
       - name: Exercise published Stratagem effects on twelve legal detachment armies
         run: node scripts/check-necron-detachment-stratagems.mjs "$RUNNER_TEMP/necron-review/review.json"
       - name: Exercise all Necron enhancements and mandatory bindings

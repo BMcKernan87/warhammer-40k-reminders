@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 
-const [reviewPath,corePath]=process.argv.slice(2);
+const [reviewPath,corePath,currentCorePath]=process.argv.slice(2);
 const review=JSON.parse(await readFile(reviewPath,'utf8'));
 assert.equal(review.edition,11);
 const plain=s=>String(s??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/\s+/g,' ').toLowerCase().trim();
@@ -20,7 +20,11 @@ const printedCore=conditions=>{
 };
 const destruction=printedCore(['19.02','last model that started the battle in an attached unit is destroyed']);
 const surviving=printedCore(['19.04','continue to benefit','bodyguard unit is destroyed']);
-const snap=printedCore(['15.09','not critical hits','cannot re-roll hit rolls']);
+const snap=printedCore(['15.09','unmodified hit roll of 6','cannot re-roll hit rolls']);
+// App data 963 (30 September) added the Critical Hit sentence after the June PDF.
+// https://gdmissions.app/11th/rules/changelog?v=963
+const currentCore=key(await readFile(currentCorePath,'utf8'));
+assert.match(currentCore,/snapshooting1509.{0,470}unmodifiedhitrollof6.{0,115}(?:those|these)hitsarenotcriticalhits.{0,45}cannotrerollhitrolls/,'current 11e snap-shooting amendment');
 const checks=[
  ['Plasmancer','Harbinger of Destruction',/while this model is leading.*ranged attack.*5\+.*critical hit/],
  ['Lokhust Lord','Destroyer Cult',/while this model is leading.*ranged attack.*5\+.*critical hit/],
@@ -63,5 +67,5 @@ try{
    assert(!weapon(body,'Movement','opponent').includes(who+'#1 makes a successful unmodified 5+'));
   }
  }
- console.log('Four printed character grants, seven legal formations and the Vengeful Stars reaction agree with '+review.revision+' (Datasheets_abilities SHA-256 '+review.hashes.Datasheets_abilities+'). Publisher core pp. '+[destruction,surviving,snap].join(', ')+' confirm destruction, original-formation duration and snap exclusions.');
+ console.log('Four printed character grants, seven legal formations and the Vengeful Stars reaction agree with '+review.revision+' (Datasheets_abilities SHA-256 '+review.hashes.Datasheets_abilities+'). Publisher core pp. '+[destruction,surviving,snap].join(', ')+' confirm destruction, original-formation duration and snap Hit rolls. The current reproduced Core 15.09 confirms the September Critical Hit amendment.');
 }finally{await server.close();}
