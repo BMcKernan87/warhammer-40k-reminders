@@ -68,14 +68,19 @@ it('retains allied normal reaction buffs without granting Hit bonuses during Ove
  const ordinary={...army,detachments2026:['Army of Faith']};
  expect(assignedAgentReminders(ordinary).some(r=>r.id.endsWith('sororitas-reaction'))).toBe(false);
 });
-it('enforces current Catechism keyword scope without resurrecting the superseded Repentia attachment',()=>{
- let army=build(['Canoness','Canoness with Jump Pack','Palatine','Ministorum Priest','Repentia Squad'], 'Strike Force',['Penitent Host']);
- army=selectUpgrade2026(army,id('Canoness'),'Catechism of Divine Penitence');
- expect(sororitasKeywords(army,squad(army,'Canoness'))).toContain('PENITENT');
- for(const name of ['Canoness','Palatine','Ministorum Priest'])expect(instanceBodyguards(army,squad(army,name))).not.toContain('Repentia Squad');
- expect(()=>join(army,'Canoness','Repentia Squad')).toThrow();
- army=selectUpgrade2026(army,id('Canoness'),null);army=selectUpgrade2026(army,id('Canoness with Jump Pack'),'Catechism of Divine Penitence');
- expect(sororitasKeywords(army,squad(army,'Canoness with Jump Pack'))).toContain('PENITENT');
+it.each(['Canoness','Canoness with Jump Pack','Palatine','Ministorum Priest'])('lets only the paid %s lead a Repentia Squad, and releases it when the grant is removed',bearer=>{
+ let army=build([bearer,bearer,'Repentia Squad','Repentia Squad'],'Strike Force',['Penitent Host']);
+ const selected=id(bearer,2),body=id('Repentia Squad',2);
+ expect(()=>setInstanceAttachment(army,selected,body)).toThrow();
+ army=selectUpgrade2026(army,selected,'Catechism of Divine Penitence');
+ expect(sororitasKeywords(army,squad(army,bearer,2))).toContain('PENITENT');
+ expect(instanceBodyguards(army,squad(army,bearer,1))).not.toContain('Repentia Squad');
+ army=setInstanceAttachment(army,selected,body);
+ expect(sororitasFormations(army).find(f=>f.root.id===body)?.members.map(s=>s.id)).toEqual([body,selected]);
+ expect(rosterCost2026(army).entries.find(s=>s.id===selected)?.enhancementPoints).toBe(15);
+ const removed=selectUpgrade2026(army,selected,null);
+ expect(squad(removed,bearer,2).attachedTo).toBeUndefined();
+ expect(()=>setInstanceAttachment(removed,selected,body)).toThrow();
 });
 it('counts complete mixed-model attached formations in native transports, including an allied Inquisitor',()=>{
  let army=build(['Aestred Thurga And Agathae Dolan','Dialogus','Battle Sisters Squad','Sororitas Rhino','Immolator','Saint Celestine','Seraphim Squad','Triumph Of Saint Katherine','Inquisitor']);

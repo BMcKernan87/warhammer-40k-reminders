@@ -1,3 +1,4 @@
+import {spaceMarineMusterAllows} from './space-marines-muster-data';
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {spaceMarineKeywords} from './space-marines-keywords';
@@ -42,7 +43,7 @@ function permission(u:Upgrade,tags:Set<string>,unit:string,deepStrike:boolean):b
  }
 }
 export function eligibleChapterUpgrades(army:ArmySelection,unit:string,id?:string):ChapterUpgradeOption[]{
- if(!isSpaceMarineChapterArmy(army)||!spaceMarineCard(unit,army.faction))return [];
+ if(!isSpaceMarineChapterArmy(army)||!spaceMarineCard(unit,army.faction)||!spaceMarineMusterAllows(army,unit))return [];
  const selected=chapterSelectedDetachments(army),roster=expandRoster(army),found=roster.find(s=>s.unit===unit&&(!id||s.id===id));
  if(id&&!found)return [];
  const squad=found??{id:unit,unit},tags=spaceMarineKeywords(army,squad),models=spaceMarineModelLoadouts(squad,army.faction);

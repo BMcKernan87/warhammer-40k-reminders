@@ -216,10 +216,11 @@ it('scopes Font to its actual formation, Touched to the Character model, and Pin
  b=selectUpgrade2026(b,id('Chaos Lord with Jump Pack'),'Pact of Cursed Pinions');
  expect(csmKeywords(b,squad(b,'Chaos Lord with Jump Pack'))).toContain('DAEMON');expect(csmKeywords(b,squad(b,'Raptors'))).not.toContain('DAEMON');
 });
-it('grants only the selected Sorrowscent bearer the extra Warp Talon attachment and removes it with the enhancement',()=>{
- let a=build(['Chaos Lord with Jump Pack','Chaos Lord with Jump Pack','Warp Talons'],['Nightmare Hunt']);
+it.each([['Nightmare Hunt','Sorrowscent Vulture',35],['Murdertalon Raiders','Pact of Cursed Pinions',20]] as const)('uses the printed Warp Talons grant in %s on its one paid bearer',(detachment,enhancement,cost)=>{
+ let a=build(['Chaos Lord with Jump Pack','Chaos Lord with Jump Pack','Warp Talons'],[detachment]);
  expect(instanceBodyguards(a,squad(a,'Chaos Lord with Jump Pack'))).not.toContain('Warp Talons');
- a=selectUpgrade2026(a,id('Chaos Lord with Jump Pack'),'Sorrowscent Vulture');
+ a=selectUpgrade2026(a,id('Chaos Lord with Jump Pack'),enhancement);
+ expect(rosterCost2026(a).entries.find(s=>s.id===id('Chaos Lord with Jump Pack'))?.enhancementPoints).toBe(cost);
  expect(instanceBodyguards(a,squad(a,'Chaos Lord with Jump Pack'))).toContain('Warp Talons');
  expect(instanceBodyguards(a,squad(a,'Chaos Lord with Jump Pack',2))).not.toContain('Warp Talons');
  a=join(a,'Chaos Lord with Jump Pack','Warp Talons');a=selectUpgrade2026(a,id('Chaos Lord with Jump Pack'),null);

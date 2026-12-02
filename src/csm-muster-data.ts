@@ -34,5 +34,8 @@ export function csmMarksCompatible(army:ArmySelection,a:RosterInstance,b:RosterI
  return !!ma&&ma===mb;
 }
 export function csmAdditionalBodyguards(army:ArmySelection,leader:RosterInstance):readonly string[]{
- return leader.unit==='Chaos Lord with Jump Pack'&&csmHasUpgrade(army,leader,'Nightmare Hunt','Sorrowscent Vulture')?['Warp Talons']:[];
+ if(leader.unit!=='Chaos Lord with Jump Pack')return [];
+ const canLeadTalons=csmHasUpgrade(army,leader,'Nightmare Hunt','Sorrowscent Vulture')||
+  csmHasUpgrade(army,leader,'Murdertalon Raiders','Pact of Cursed Pinions');
+ return canLeadTalons?['Warp Talons']:[];
 }

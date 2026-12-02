@@ -95,17 +95,18 @@ describe('Sororitas current source-backed detachments',()=>{
   expect(by(a,'000008469003')[0].units).not.toContain(id(rhino));
   expect(by(a,'000008469006')[0].summary).toMatch(/has not fought.*after the attacker.*No roll/);
  });
- it('uses current Catechism keyword changes without resurrecting stale MFM Repentia Leader metadata',()=>{
+ it('applies the Catechism keyword to its bearer and the Field Manual attachment to the actual Repentia formation',()=>{
   for(const bearer of [canoness,jump,palatine,priest]){
    const a=equip(force([penitent],bearer),bearer,'Catechism of Divine Penitence');
    expect(sororitasKeywords(a,a.instances![0]).has('PENITENT')).toBe(true);
    expect(by(a,'000009030004')[0].units).toEqual([id(bearer)]);
    expect(by(a,'000009029005')[0].summary).toMatch(/Only the bearer model gains.*other models gain no/);
   }
-  for(const bearer of [canoness,palatine,priest]){
+  for(const bearer of [canoness,jump,palatine,priest]){
    const a=join(equip(force([penitent],bearer,'Repentia Squad'),bearer,'Catechism of Divine Penitence'),bearer,'Repentia Squad');
    expect(SORORITAS_SHEETS.find(s=>s.unit===bearer)?.bodyguards).not.toContain('Repentia Squad');
-   expect(sororitasFormations(a).find(f=>f.root.unit==='Repentia Squad')?.members).toHaveLength(1);
+   expect(sororitasFormations(a).find(f=>f.root.unit==='Repentia Squad')?.members.map(s=>s.id)).toEqual([id('Repentia Squad'),id(bearer)]);
+   expect(by(a,'000009029005')[0]).toMatchObject({units:[id('Repentia Squad')],summary:expect.stringContaining('leads Repentia Squad#1')});
   }
   expect(by(equip(force([flame],canoness),canoness,'Catechism of Divine Penitence'),'000009029005')).toEqual([]);
  });

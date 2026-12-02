@@ -1,8 +1,9 @@
 import {isSpaceMarineFaction} from './space-marines-factions';
 import type {ArmySelection} from './catalog';
-import {spaceMarineNativeSheet,spaceMarineSheets,spaceMarineAgentName} from './space-marines-data';
+import {spaceMarineNativeSheet,spaceMarineSheet,spaceMarineSheets,spaceMarineAgentName} from './space-marines-data';
 import {SPACE_MARINE_CHAPTER_FACTIONS} from './space-marines-factions';
 import type {Faction} from './catalog';
+import type {Datasheet2026} from './datasheets-2026';
 import {alliedTitanAndKnightNames,isWarhound} from './titan-support-data';
 
 export const SM_CHAPTERS=['DEATHWATCH','IMPERIAL FISTS','IRON HANDS','RAVEN GUARD','SALAMANDERS','ULTRAMARINES','WHITE SCARS','BLOOD ANGELS','DARK ANGELS','BLACK TEMPLARS','SPACE WOLVES'] as const;
@@ -32,11 +33,10 @@ export function spaceMarineChapterConflict(army:ArmySelection):string|undefined{
 export function spaceMarineChapter(army:ArmySelection):SpaceMarineChapter|undefined{
  const selected=spaceMarineChapters(army);return selected.size===1?[...selected][0]:undefined;
 }
-export function spaceMarineMusterUnits(army:ArmySelection):string[]{
- if(!isSpaceMarineFaction(army.faction))return [];
+function allowedMarineSheet(army:ArmySelection){
  const selected=spaceMarineChapters(army),support=spaceMarineHasDetachment(army,'Deathwatch Support'),blackSpear=spaceMarineHasDetachment(army,'Black Spear Task Force');
  const veteranRecruits=selected.has('DEATHWATCH');
- return [...spaceMarineSheets(army.faction).filter(sheet=>{
+ return (sheet:Datasheet2026)=>{
   const chapter=spaceMarinePrintedChapter(sheet.unit,army.faction);
   if(chapter&&!(support&&chapter==='DEATHWATCH')&&selected.size&&![...selected].every(c=>c===chapter))return false;
   if(veteranRecruits&&['Scout Squad','Terminator Squad','Terminator Assault Squad'].includes(sheet.unit))return false;
@@ -44,5 +44,17 @@ export function spaceMarineMusterUnits(army:ArmySelection):string[]{
   if(army.faction==='Black Templars'&&sheet.keywords?.includes('ADEPTUS ASTARTES')&&sheet.keywords?.includes('PSYKER'))return false;
   if(isWarhound(sheet.unit))return false;
   return true;
- }).map(s=>s.unit),...alliedTitanAndKnightNames(army).filter(isWarhound)];
+ };
+}
+
+export function spaceMarineMusterAllows(army:ArmySelection,unit:string):boolean{
+ if(!isSpaceMarineFaction(army.faction))return false;
+ if(isWarhound(unit))return alliedTitanAndKnightNames(army).includes(unit);
+ const sheet=spaceMarineSheet(unit,army.faction);
+ return !!sheet&&allowedMarineSheet(army)(sheet);
+}
+export function spaceMarineMusterUnits(army:ArmySelection):string[]{
+ if(!isSpaceMarineFaction(army.faction))return [];
+ const units=spaceMarineSheets(army.faction).filter(allowedMarineSheet(army)).map(s=>s.unit);
+ return [...units,...alliedTitanAndKnightNames(army).filter(isWarhound)];
 }

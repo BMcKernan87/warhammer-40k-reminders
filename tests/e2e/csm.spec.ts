@@ -138,3 +138,27 @@ test('a pasted Pactbound Chaos Lord keeps the matching marked bodyguard and its 
  await expect(card).toContainText('8+');await expect(card).toContainText('Legionaries#1');await expect(card).not.toContainText('Legionaries#2');
  await page.emulateMedia({media:'print'});await verifyPrint(page,info);
 });
+
+test('Murdertalon Raiders can attach only their Pact bearer to Warp Talons and keep its personal Fight effect',async({page},info)=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Chaos Space Marines');
+ await page.getByRole('checkbox',{name:/Murdertalon Raiders/}).check();
+ const lord='Chaos Lord with Jump Pack',body='Warp Talons#1',title='Pact of Cursed Pinions';
+ for(const unit of [lord,lord,'Warp Talons']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await field(page,'11th upgrade for squad',lord,2).selectOption(title);
+ await field(page,'Attach squad',lord,2).selectOption(body);
+ await page.reload();
+ await expect(field(page,'Attach squad',lord,2)).toHaveValue(body);
+ await expect(field(page,'Attach squad',lord).locator('option[value="'+body+'"]')).toHaveCount(0);
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(phaseCard(page,title)).toContainText('leads '+body);
+ await page.getByLabel('Show phase').selectOption('Fight');
+ await expect(phaseCard(page,title)).toContainText('Only the actual bearer’s melee attacks gain +1 Attacks');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title).filter({hasText:'leads '+body})).toHaveCount(1);
+ await verifyPrint(page,info);
+});
