@@ -63,9 +63,11 @@ jobs:
           node scripts/check-necron-reanimation.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt"
       - name: Compare equipped character grants and return fire with the publisher and current cards
         run: |
-          curl --fail --silent --show-error --location --retry 3 'https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf' -o "$RUNNER_TEMP/core.pdf"
+          curl --fail --silent --show-error --location --connect-timeout 10 --max-time 40 --retry 2 'https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf' -o "$RUNNER_TEMP/core.pdf"
           pdftotext -raw "$RUNNER_TEMP/core.pdf" "$RUNNER_TEMP/necron-core.txt"
-          curl --fail --silent --show-error --location --retry 3 'https://wahapedia.ru/wh40k11ed/the-rules/core-rules/' -o "$RUNNER_TEMP/current-11e-core.html"
+          if ! curl --fail --silent --show-error --location --connect-timeout 10 --max-time 30 --retry 1 'https://wahapedia.ru/wh40k11ed/the-rules/core-rules/' -o "$RUNNER_TEMP/current-11e-core.html"; then
+            curl --fail --silent --show-error --location --connect-timeout 10 --max-time 30 --retry 2 'https://gdmissions.app/11th/rules/changelog?v=963' -o "$RUNNER_TEMP/current-11e-core.html"
+          fi
           node scripts/check-necron-joined-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt" "$RUNNER_TEMP/current-11e-core.html"
       - name: Exercise published Stratagem effects on twelve legal detachment armies
         run: node scripts/check-necron-detachment-stratagems.mjs "$RUNNER_TEMP/necron-review/review.json"

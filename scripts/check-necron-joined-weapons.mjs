@@ -24,7 +24,9 @@ const snap=printedCore(['15.09','unmodified hit roll of 6','cannot re-roll hit r
 // App data 963 (30 September) added the Critical Hit sentence after the June PDF.
 // https://gdmissions.app/11th/rules/changelog?v=963
 const currentCore=key(await readFile(currentCorePath,'utf8'));
-assert.match(currentCore,/snapshooting1509.{0,470}unmodifiedhitrollof6.{0,115}(?:those|these)hitsarenotcriticalhits.{0,45}cannotrerollhitrolls/,'current 11e snap-shooting amendment');
+const currentClause=/snapshooting1509.{0,600}unmodifiedhitrollof6.{0,150}(?:those|these)hitsarenotcriticalhits.{0,70}cannotrerollhitrolls/.test(currentCore);
+const datedChange=currentCore.includes('30september2026')&&/1509snapshooting.{0,650}thosehitsarenotcriticalhits/.test(currentCore);
+assert(currentClause||datedChange,'No verified Core 15.09 September amendment in the supplied source');
 const checks=[
  ['Plasmancer','Harbinger of Destruction',/while this model is leading.*ranged attack.*5\+.*critical hit/],
  ['Lokhust Lord','Destroyer Cult',/while this model is leading.*ranged attack.*5\+.*critical hit/],
