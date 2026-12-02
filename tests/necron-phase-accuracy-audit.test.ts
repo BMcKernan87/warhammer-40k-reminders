@@ -40,7 +40,7 @@ describe('11e source-checked missing phase cues',()=>{
  it('places the Silent King auras in correct phases and distinguishes Szarekh from Menhirs',()=>{
   const a=army('The Silent King');
   expect(named(a,'Phaeron of the Stars').map(r=>r.window)).toEqual(['Shooting','Fight','Movement']);
-  expect(named(a,'Phaeron of the Blades').map(r=>r.window)).toEqual(['Charge','Fight']);
+  expect(named(a,'Phaeron of the Blades').map(r=>[r.window,r.turn,r.timing])).toEqual([['Charge','own','during'],['Charge','opponent','end'],['Fight','either','during']]);
   expect(named(a,'Relentless March')[0].window).toBe('Movement');
   expect(named(a,'Triarch Abilities')[0].summary).toContain('battle round');
   expect(named(a,'Deadly Demise D6+3').every(r=>r.summary.includes('not a Menhir'))).toBe(true);

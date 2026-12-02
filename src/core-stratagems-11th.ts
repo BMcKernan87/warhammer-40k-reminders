@@ -3,6 +3,9 @@ import type {RosterInstance} from './roster-instances';
 
 export interface ArmyFormation {id:string; body:RosterInstance; members:RosterInstance[]}
 const source='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
+export function canDeclareCharge(has:(keyword:string)=>boolean,mode:'standard'|'intervention'='standard'):boolean{
+ return !has('AIRCRAFT')&&!has('FORTIFICATION')&&(mode==='standard'||!has('VEHICLE')||has('CHARACTER')||has('WALKER'));
+}
 export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:string,id?:string)=>readonly string[], hasGun:(s:RosterInstance)=>boolean, modelRestrictions:(unit:string,keyword:string)=>readonly string[]):GeneratedReminder[]{
  const withKeyword=(formation:ArmyFormation,keyword:string)=>formation.members.some(s=>keywords(s.unit,s.id).includes(keyword));
  const eligible=(predicate:(f:ArmyFormation)=>boolean)=>roots.filter(predicate).map(f=>f.id);
@@ -12,9 +15,9 @@ export function coreStratagemReminders(roots:ArmyFormation[], keywords:(unit:str
   const names=modelRestrictions(s.unit,'CHARACTER');
   return names.length?[s.id+' qualifies through '+names.join(', ')+' while that model survives.']:[];
  })).join(' ');
- const canCharge=(f:ArmyFormation)=>!withKeyword(f,'AIRCRAFT')&&!withKeyword(f,'FORTIFICATION');
+ const canCharge=(f:ArmyFormation)=>canDeclareCharge(key=>withKeyword(f,key));
  const vehicleMonster=eligible(f=>canCharge(f)&&(withKeyword(f,'VEHICLE')||withKeyword(f,'MONSTER')));
- const heroic=eligible(f=>canCharge(f)&&(!withKeyword(f,'VEHICLE')||withKeyword(f,'CHARACTER')||withKeyword(f,'WALKER')));
+ const heroic=eligible(f=>canDeclareCharge(key=>withKeyword(f,key),'intervention'));
  const ingress=eligible(f=>!withKeyword(f,'AIRCRAFT')&&!withKeyword(f,'FORTIFICATION'));
  const overwatch=eligible(f=>!withKeyword(f,'TITANIC')&&f.members.some(hasGun));
  const out:GeneratedReminder[]=[];

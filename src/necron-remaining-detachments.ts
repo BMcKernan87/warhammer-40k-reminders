@@ -1,4 +1,5 @@
 import type {ArmySelection} from './catalog';
+import {canDeclareCharge} from './core-stratagems-11th';
 import {verifiedUnitSizes2026} from './datasheets-2026';
 import {necronBattleFormations} from './necron-battle-units';
 import {resolvedWarlord} from './necron-muster-legality';
@@ -78,7 +79,10 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
   const destroyer=(s:RosterInstance)=>k['DESTROYER CULT'].has(s.unit)||(selected.includes('Cursed Legion')&&((upgrade(s)==='Murdermind'&&k.CRYPTEK.has(s.unit))||(upgrade(s)==='Destroyer Ankh'&&[...OVERLORD_BEARERS,'Catacomb Command Barge'].includes(s.unit))));
   const hunters=matching(s=>destroyer(s)||s.unit==='Flayed Ones');
   const ranged=armed(matching(destroyer));
-  emit('annihilation-protocol-charge','Annihilation Protocol','Charge','Destroyer Cult and Flayed Ones units may re-roll charges; add 1 if any declared target is below half strength.',hunters);
+  const chargers=(mode:'standard'|'intervention')=>formations.filter(f=>hunters.includes(f.id)&&canDeclareCharge(key=>f.members.some(m=>k[key]?.has(m.unit)),mode)).map(f=>f.id);
+  const chargeEffect='You may re-roll the unit’s Charge roll. Add 1 if at least one declared target is below Half-strength.';
+  emit('annihilation-protocol-charge','Annihilation Protocol','Charge',chargeEffect,chargers('standard'),'during','own');
+  emit('annihilation-protocol-intervention','Annihilation Protocol','Charge','When this formation uses Heroic Intervention at the end of the enemy Charge phase. '+chargeEffect,chargers('intervention'),'end','opponent');
   emit('annihilation-protocol-shoot','Annihilation Protocol','Shooting','Destroyer Cult units improve ranged AP by 1 when attacking their closest eligible target.',ranged);
   emit('annihilation-protocol-movement','Annihilation Protocol','Movement','When making permitted ranged attacks in the Movement phase, including Fire Overwatch, Destroyer Cult units improve AP by 1 against their closest eligible target. This benefit does not itself permit shooting.',ranged);
   for(const phase of attackPhases){

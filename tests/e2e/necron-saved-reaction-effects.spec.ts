@@ -93,3 +93,25 @@ for (const width of [390, 1280]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('prints Starshatter Wraith Form and the enemy charge triggers from a reopened army',async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./');
+  await page.getByLabel('Army list').fill('Necrons\nStarshatter Arsenal\nTechnomancer\n  • Warlord\nCanoptek Wraiths\nSkorpekh Lord\nTriarch Praetorians');
+  await page.getByRole('button',{name:'Import list',exact:true}).click();
+  await page.reload();
+  await expect(page.getByRole('checkbox',{name:/Starshatter Arsenal/})).toBeChecked();
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+  await sheet.getByLabel('Show phase').selectOption('Shooting');
+  const wraith=sheet.locator('.check').filter({hasText:'Wraith Form · Reactive Reposition'});
+  await expect(wraith).toContainText('one D6 per surviving model');
+  await page.emulateMedia({media:'print'});
+  const printed=page.getByRole('region',{name:'Printable army reminders'});
+  const phase=(name:string)=>printed.locator('section').filter({has:page.getByRole('heading',{name,exact:true})});
+  await expect(phase('Shooting')).toContainText('Wraith Form · Reactive Reposition');
+  await expect(phase('Movement')).not.toContainText('Wraith Form · Reactive Subroutines');
+  await expect(phase('Charge').getByText('Skorpekh Lord#1 · Crimson Harvest',{exact:true})).toHaveCount(2);
+  await expect(phase('Charge').getByText('Triarch Praetorians#1 · Relentless Combatants',{exact:true})).toHaveCount(2);
+  await verifyPrint(page,info);
+});

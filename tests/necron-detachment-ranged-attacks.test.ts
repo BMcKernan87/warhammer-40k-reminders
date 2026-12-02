@@ -12,7 +12,7 @@ const phases = (a: ReturnType<typeof force>, title: string) =>
 describe('Detachment buffs for units or models with ranged weapons', () => {
   it('keeps defensive stratagems for melee-only Destroyers and omits their offensive shooting options', () => {
     const a = force('Annihilation Legion','Skorpekh Destroyers');
-    expect(phases(a,'Annihilation Protocol')).toEqual(['Charge']);
+    expect(generate11thReminders(a).filter(r=>r.title==='Annihilation Protocol').map(r=>[r.window,r.turn,r.timing])).toEqual([['Charge','own','during'],['Charge','opponent','end']]);
     expect(phases(a,'The Spoor of Frailty')).toEqual(['Fight']);
     expect(phases(a,'Masks of Death')).toEqual(['Shooting','Fight']);
     expect(phases(a,'Insanity’s Ire')).toEqual(['Shooting']);
