@@ -1,6 +1,6 @@
 import {useMemo, useState} from 'react';
 import type {ArmyProfile} from './profiles';
-import {grouped11thReminders} from './reminders-11th';
+import {armySetup11th, grouped11thReminders} from './reminders-11th';
 import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import {completionKey} from './rules';
 
@@ -32,6 +32,7 @@ export function ReminderSheet({profile, onCompleted}: Props) {
       ...group, reminders: [...group.reminders].sort((a,b) => order[a.timing] - order[b.timing]),
     }));
   }, [army]);
+  const setup = useMemo(() => armySetup11th(army), [army]);
   const [phase, setPhase] = useState<ReminderWindow | 'all'>('all');
   const [showCompleted, setShowCompleted] = useState(false);
   const checked = new Set(completed);
@@ -63,14 +64,18 @@ export function ReminderSheet({profile, onCompleted}: Props) {
         {group.reminders.map(rule => <p key={rule.id}><strong>{rule.title}</strong> ({timingLabel(rule)}) — {rule.summary}<Subjects rule={rule}/></p>)}
       </section>)}
     </section>
-    <section className="panel" aria-label="Phase reminders"><h2>Reminders</h2><p className="muted">{armyLabel}</p>
+    <section className="panel"><h2>11th-edition army setup</h2><p>{armyLabel}</p>
+      {setup.filter(item => item.label !== 'Choose your 11th-edition detachments' || !army.detachments2026?.length).map(item =>
+        <p key={item.label}><strong>{item.label}</strong> · {item.description}</p>)}
+      <button className="secondary" onClick={() => window.print()}>Print reminders</button>
+    </section>
+    <section className="panel"><h2>Phase reminders</h2>
       <div className="unit-form"><label>Show phase <select value={phase} onChange={event => setPhase(event.target.value as typeof phase)}>
         <option value="all">All phases</option>
         {groups.map(group => <option key={group.window}>{group.window}</option>)}
       </select></label>
       <label><input type="checkbox" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)}/> Show completed reminders</label>
       {groups.some(group => group.reminders.some(rule => isChecked(rule))) && <button className="secondary" onClick={resetSheet}>Clear checkmarks</button>}
-      <button className="secondary" onClick={() => window.print()}>Print reminders</button>
       </div>
       {groups.filter(group => phase === 'all' || group.window === phase).map(group => <section key={group.window}>
         <h3>{group.window}</h3>

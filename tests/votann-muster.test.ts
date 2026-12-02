@@ -3,8 +3,10 @@ import {newSelection,addSelectionUnit,type ArmySelection} from '../src/catalog';
 import {rosterCost2026,verifiedUnitSizes2026} from '../src/datasheets-2026';
 import {knightJoinedBodyguard} from '../src/leader-eligibility';
 import {generate11thReminders} from '../src/reminders-11th';
+import {rosterFindings} from '../src/roster-findings';
 import {autoAttachUnambiguousInstances,expandRoster,individualArmy,setInstanceAttachment,setInstanceModelCount} from '../src/roster-instances';
 import {votannKeywords} from '../src/votann-muster-data';
+import {votannUnitLimit,votannWarlordCandidates,selectVotannWarlord} from '../src/votann-muster';
 import {votannCargoOption,votannTransportFindings} from '../src/votann-transports';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {VOTANN_MANUAL} from './fixtures/votann-manual';
@@ -36,6 +38,25 @@ describe('current Kin mustering and formation transport rules',()=>{
    const invalid=build([unit,fortress]);
    expect(()=>setInstanceAttachment(invalid,unit+'#1',fortress+'#1')).toThrow();
   }
+ });
+ it('chooses the model that actually has Character and identifies a missing Warlord',()=>{
+  const a=build([grim,master,'Ûthar the Destined',warriors]);
+  expect(votannWarlordCandidates(a).map(s=>s.unit)).toEqual([grim,master,'Ûthar the Destined']);
+  expect(votannKeywords(a,first(a,grim),'CORV').has('CHARACTER')).toBe(false);
+  expect(votannKeywords(a,first(a,master),'Ironkin Assistant').has('CHARACTER')).toBe(false);
+  expect(votannKeywords(a,first(a,grim),'Grimnyr').has('CHARACTER')).toBe(true);
+  expect(rosterFindings(a).map(f=>f.code)).toContain('warlord-required');
+  expect(rosterFindings(selectVotannWarlord(a,grim+'#1')).map(f=>f.code)).not.toContain('warlord-required');
+  expect(()=>selectVotannWarlord(a,warriors+'#1')).toThrow();
+ });
+ it('makes Beserks Battleline only in Dêlve and permits its legal priced character enhancement',()=>{
+  const a={...build([grim,'Cthonian Beserks']),battleSize2026:'Incursion' as const};
+  expect(votannUnitLimit(a,'Cthonian Beserks')).toBe(4);
+  expect(votannUnitLimit({...a,detachments2026:['Hearthfyre Arsenal']},'Cthonian Beserks')).toBe(2);
+  expect(votannUnitLimit(a,'Ûthar the Destined')).toBe(1);
+  expect(votannUnitLimit(a,'Slaughterbound')).toBe(0);
+  expect(cost(selectUpgrade2026(a,grim+'#1','Multiwave System Jammer'))).toBe(cost(a)+10);
+  expect(()=>selectUpgrade2026(a,'Cthonian Beserks#1','Multiwave System Jammer')).toThrow();
  });
  it('reserves distinct Yaegir halves for their initiating Carrier before permitting a Sagitaur to use the remainder',()=>{
   expect(codes(build([sag,scouts]))).toContain('sagitaur-passengers');

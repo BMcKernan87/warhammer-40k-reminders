@@ -3,6 +3,7 @@ import {importList, detectFaction} from '../src/list-import';
 import {validateSelection} from '../src/catalog';
 import {expandRoster} from '../src/roster-instances';
 import {grouped11thReminders} from '../src/reminders-11th';
+import {rosterFindings} from '../src/roster-findings';
 
 const GW_APP = `Dynasty Strike (2000 Points)
 
@@ -106,10 +107,11 @@ describe('list import', () => {
     expect(groups.some(g => g.reminders.length > 0)).toBe(true);
   });
 
-  it('trusts the list even when it breaks Detachment Point limits', () => {
+  it('preserves an editable import while identifying an illegal Detachment Point combination', () => {
     const {army} = importList('Necrons\nAwakened Dynasty\nCanoptek Court\nHypercrypt Legion\nAnnihilation Legion\nOverlord (85 Points)');
     expect(army.detachments2026!.length).toBeGreaterThan(2);
-    expect(validateSelection(army)).toBe(true);
+    expect(validateSelection(army)).toBe(false);
+    expect(rosterFindings(army)).toContainEqual(expect.objectContaining({code:'detachment-points',severity:'error'}));
   });
 
   it('prefers a chapter over the generic Space Marines faction', () => {

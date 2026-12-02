@@ -8,6 +8,7 @@ import {astraWarlordCandidates} from '../src/astra-muster-data';
 import {ASTRA_DETACHMENTS,ASTRA_UPGRADES} from '../src/astra-detachments.generated';
 import {astraMilitarumDetachmentReminders} from '../src/astra-militarum-detachments';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {rosterFindings} from '../src/roster-findings';
 
 // Publisher's September 30 Astra Militarum v1.3 pack, PDF page 24:
 // https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_astra_militarum-1hevkhdpmv-stfkch2tsz.pdf
@@ -30,6 +31,14 @@ it.each(['Scare Gas Grenades','Survival Gear','Tripwires'])('rejects %s on an Og
   expect(availableUpgrades2026(army,bearer)).toEqual([]);
   expect(()=>selectUpgrade2026(army,bearer.id,name)).toThrow(/unavailable/);
  }
+});
+
+it.each(['Ogryn Bodyguard','Ogryn Bodyguard#1'])('detects a saved prohibited enhancement assigned through %s',key=>{
+ const army={...joined(build()),upgrades2026:{[key]:'Tripwires'}};
+ expect(upgradeError2026(army)).toMatch(/unavailable/);
+ expect(validateSelection(JSON.parse(JSON.stringify(army)))).toBe(false);
+ expect(rosterFindings(army)).toContainEqual(expect.objectContaining({code:'invalid-11e-upgrade',severity:'error'}));
+ expect(astraMilitarumDetachmentReminders(army).some(r=>r.title.includes('Tripwires'))).toBe(false);
 });
 
 it('keeps a permitted Command Squad enhancement with its Loyal Protector and excludes the Protector from Warlord candidates',()=>{

@@ -13,6 +13,7 @@ import {aeldariBattleFocusReminders} from '../src/aeldari-battle-focus';
 import {aeldariDatasheetCoreReminders} from '../src/aeldari-datasheet-core';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount,autoAttachUnambiguousInstances,reconcileInstanceAttachments,removeRosterInstance,validateRosterInstances} from '../src/roster-instances';
 import {knightLoadoutFor,setKnightGear} from '../src/knight-loadouts';
+import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026,eligibleUpgrades2026} from '../src/upgrades-2026';
 import {instanceBodyguards,rosterAttachmentRole,knightJoinedBodyguard} from '../src/leader-eligibility';
 import {detachmentBudget} from '../src/edition-2026';
@@ -27,6 +28,7 @@ function build(units:string[],detachments=['Warhost'],size:ArmySelection['battle
 }
 const squad=(a:ArmySelection,unit:string,n=1)=>a.instances!.find(s=>s.id===id(unit,n))!;
 const join=(a:ArmySelection,leader:string,body:string,leaderCopy=1,bodyCopy=1)=>setInstanceAttachment(a,id(leader,leaderCopy),id(body,bodyCopy));
+const errors=(a:ArmySelection)=>rosterFindings(a).filter(f=>f.severity==='error').map(f=>f.code);
 const cargo=(a:ArmySelection,carrier:string,n=1)=>aeldariCargoFormations(a,squad(a,carrier,n));
 
 it('exposes the full current 76-sheet catalog and excludes Legends',()=>{
@@ -53,6 +55,44 @@ it('uses current detachment costs, dispositions and the shared Acrobatic unique 
  const saved=migrateSavedArmy({...build(['Troupe Master'],["Serpent's Brood"]),units:{Vyper:1},instances:[{id:'Vyper#1',unit:'Vyper',models:1}]}) as ArmySelection;
  expect(saved.detachments2026).toEqual(['Serpent’s Brood']);expect(saved.units).toEqual({Vypers:1});expect(saved.instances?.[0].unit).toBe('Vypers');
 });
+it('gates all eleven Ynnari datasheets and keeps actual Asuryani, Harlequin and Epic Hero keywords',()=>{
+ const normal=build(['Farseer','Troupe Master','Corsair Voidscarred','Yvraine','Asurmen']);
+ expect(aeldariMusterUnits(normal)).toHaveLength(65);expect(aeldariMusterUnits(normal)).not.toContain('Yvraine');
+ expect(errors(normal)).toContain('aeldari-ineligible');
+ expect(aeldariKeywords(normal,squad(normal,'Farseer'))).not.toContain('YNNARI');
+ expect(aeldariKeywords(normal,squad(normal,'Troupe Master'))).not.toContain('ASURYANI');
+ const devoted={...normal,detachments2026:['Devoted of Ynnead']};
+ expect(aeldariMusterUnits(devoted)).toHaveLength(76);
+ expect(aeldariKeywords(devoted,squad(devoted,'Farseer'))).toContain('YNNARI');
+ expect(aeldariKeywords(devoted,squad(devoted,'Asurmen'))).not.toContain('YNNARI');
+ expect(errors(devoted)).toContain('aeldari-ynnari-epic-heroes');
+ expect(errors(build(['Yvraine','The Visarch','The Yncarne'],['Devoted of Ynnead']))).not.toContain('aeldari-ynnari-epic-heroes');
+});
+it('requires a permitted Warlord and enforces Travelling Players without converting Support units into Characters',()=>{
+ const normal=build(['Farseer','Troupe Master','Shadowseer','Solitaire','Warlock','Spiritseer']);
+ expect(aeldariWarlordCandidates(normal).map(s=>s.unit)).toEqual(['Farseer','Warlock','Spiritseer']);
+ expect(()=>selectAeldariWarlord(normal,id('Troupe Master'))).toThrow();
+ const host={...normal,detachments2026:['Ghosts of the Webway']};
+ expect(aeldariWarlordCandidates(host).map(s=>s.unit)).toEqual(['Farseer','Troupe Master','Shadowseer','Warlock','Spiritseer']);
+ expect(()=>selectAeldariWarlord(host,id('Solitaire'))).toThrow();
+ expect(aeldariUnitLimit(normal,'Death Jester')).toBe(1);expect(aeldariUnitLimit({...host,battleSize2026:'Incursion'},'Death Jester')).toBe(3);
+ expect(aeldariUnitLimit(host,'Troupe')).toBe(6);expect(aeldariUnitLimit(normal,'Troupe')).toBe(3);
+ const devoted=build(['Farseer','Yvraine','The Visarch'],['Devoted of Ynnead']);
+ expect(aeldariWarlordCandidates(devoted).map(s=>s.unit)).toEqual(['Yvraine']);expect(resolvedAeldariWarlord(devoted)?.unit).toBe('Yvraine');
+ expect(()=>selectAeldariWarlord(devoted,id('Farseer'))).toThrow();
+ expect(errors(build(['Farseer'],['Devoted of Ynnead']))).toContain('aeldari-devoted-warlord');
+});
+it('uses the exact current Leader and mandatory Support lists with no invented Spiritseer attachment',()=>{
+ const a=build(['Farseer','Warlock','Warlock Conclave','Guardian Defenders','Spiritseer','Wraithguard']);
+ expect(instanceBodyguards(a,squad(a,'Farseer'))).toEqual(['Guardian Defenders','Storm Guardians']);
+ expect(rosterAttachmentRole('Aeldari','Spiritseer')).toBeNull();
+ expect(rosterAttachmentRole('Aeldari','Warlock')).toBe('support');
+ const joined=join(join(a,'Farseer','Guardian Defenders'),'Warlock','Guardian Defenders');
+ expect(knightJoinedBodyguard(joined,squad(joined,'Warlock'))?.unit).toBe('Guardian Defenders');
+ expect(()=>join(joined,'Warlock Conclave','Guardian Defenders')).toThrow();
+ expect(errors(joined)).toContain('mandatory-support');
+ expect(()=>join(a,'Spiritseer','Wraithguard')).toThrow();
+});
 it('retains the MFM Skyrunner eligibility and counts a nested Support once in the same formation',()=>{
  const a=build(['Farseer Skyrunner','Farseer Skyrunner','Warlock Skyrunners','Windriders']);
  expect(instanceBodyguards(a,squad(a,'Farseer Skyrunner'))).toEqual(['Warlock Skyrunners','Windriders']);
@@ -65,6 +105,20 @@ it('retains the MFM Skyrunner eligibility and counts a nested Support once in th
  expect(aeldariFormations(joined,surviving)).toHaveLength(1);expect(aeldariFormations(joined,surviving)[0].members).toHaveLength(2);
  const intermediateLost=joined.instances!.filter(s=>s.unit!=='Warlock Skyrunners'&&s.id!==id('Farseer Skyrunner',2));
  expect(aeldariFormations(joined,intermediateLost)).toHaveLength(1);
+});
+it('joins one optional Support Artillery independently of a Leader and Support and removes stale links',()=>{
+ let a=build(['Farseer','Warlock','Guardian Defenders','D-cannon Platform','Shadow Weaver Platform','Wave Serpent']);
+ a=join(join(a,'Farseer','Guardian Defenders'),'Warlock','Guardian Defenders');
+ expect(errors(a)).not.toContain('mandatory-support');
+ a=setAeldariArtillery(a,id('D-cannon Platform'),id('Guardian Defenders'));
+ expect(validateSelection(a)).toBe(true);expect(aeldariFormations(a).find(g=>g.root.id===id('Guardian Defenders'))?.models).toBe(14);
+ expect(aeldariArtilleryHosts(a,id('Shadow Weaver Platform'))).toEqual([]);
+ expect(()=>setAeldariArtillery(a,id('Shadow Weaver Platform'),id('Guardian Defenders'))).toThrow();
+ expect(cargo(a,'Wave Serpent')).toEqual([]);
+ expect(aeldariArtilleryReminders(a).find(r=>r.units.includes(id('D-cannon Platform')))?.summary).toContain('separate Support Artillery slot');
+ const removed=removeRosterInstance(a,id('Guardian Defenders'));
+ expect(squad(removed,'D-cannon Platform').retinueTo).toBeUndefined();
+ expect(reconcileInstanceAttachments({...a,instances:a.instances!.filter(s=>s.unit!=='Guardian Defenders'),units:{...a.units,'Guardian Defenders':0}}).instances?.find(s=>s.unit==='D-cannon Platform')?.retinueTo).toBeUndefined();
 });
 it('counts every Guardian platform and attached model against a Wave Serpent’s twelve spaces',()=>{
  let a=join(build(['Farseer','Guardian Defenders','Wave Serpent','Warlock']),'Farseer','Guardian Defenders');

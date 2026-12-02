@@ -1,14 +1,14 @@
 # Warhammer 40K Reminders
 
-The 40k version of [AoS Reminders](https://www.aosreminders.com): paste your army list and get every rule you need to remember, grouped by phase, ready to check off or print.
+The 40k version of [AoS Reminders](https://www.aosreminders.com): build or import an army and get the relevant rules grouped by phase, ready to check off or print.
 
-1. **Import your list.** Paste an export from the Warhammer 40,000 app or New Recruit / ListForge, or type one unit per line (`2x Necron Warriors`). The faction, detachments, units and enhancements are read from the list. Anything that can't be matched is listed so you can add it by hand.
-2. **Or pick it yourself.** Choose a faction, tick your detachments and add units.
-3. **Play.** Reminders are grouped by phase, from pre-battle to the end of the battle round. Tick them off as you go, filter to one phase, or print the whole sheet.
+1. **Import or build your army.** Paste an export from the Warhammer 40,000 app, New Recruit / ListForge, or choose the faction, battle size, detachments, units and model counts in the builder.
+2. **Configure it.** Select model-specific weapons and wargear, enhancements, upgrades and formation attachments. The builder calculates known points and Detachment Points and reports illegal selections.
+3. **Play.** Applicable reminders are grouped by phase and timing, with turn ownership and conditional follow-ups. Check them off digitally or print the full sheet.
 
-Armies are saved in your browser. The app trusts your list as written: it doesn't check points or list legality.
+Armies and reminder progress are saved in the browser. Imported lists remain fully editable, and unmatched lines are reported instead of being discarded silently.
 
-Data import and rules verification notes for maintainers follow.
+Source import and rules verification notes for maintainers follow.
 
 ## 11th-edition Necron datasheet import
 

@@ -4,8 +4,10 @@ import {addSelectionUnit,newSelection,validateSelection,type ArmySelection} from
 import {rosterCost2026,verifiedUnitSizes2026} from '../src/datasheets-2026';
 import {SORORITAS_SHEETS} from '../src/sororitas-data';
 import {sororitasAgentName,sororitasMusterUnits,sororitasKeywords} from '../src/sororitas-army-data';
+import {sororitasWarlordCandidates,selectSororitasWarlord,sororitasUnitLimit} from '../src/sororitas-muster';
 import {sororitasCargoFits,sororitasCargoFormations,sororitasDedicatedSatisfied,sororitasFormations,sororitasSplitCargoFormations} from '../src/sororitas-transports';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount} from '../src/roster-instances';
+import {rosterFindings} from '../src/roster-findings';
 import {selectUpgrade2026,upgradeError2026} from '../src/upgrades-2026';
 import {assignedAgentReminders} from '../src/assigned-agent-reminders';
 import {instanceBodyguards} from '../src/leader-eligibility';
@@ -21,6 +23,7 @@ function build(units:string[],size:ArmySelection['battleSize2026']='Strike Force
 }
 const squad=(army:ArmySelection,unit:string,n=1)=>army.instances!.find(s=>s.id===id(unit,n))!;
 const join=(army:ArmySelection,leader:string,body:string)=>setInstanceAttachment(army,id(leader),id(body));
+const errors=(army:ArmySelection)=>rosterFindings(army).filter(f=>f.severity==='error').map(f=>f.code);
 
 it.each(SORORITAS_SHEETS.map(s=>[s.unit,s] as const))('%s resolves every legal strength through the real roster and current native price',(unit,sheet)=>{
  const army=build([unit]);
@@ -30,6 +33,19 @@ it.each(SORORITAS_SHEETS.map(s=>[s.unit,s] as const))('%s resolves every legal s
   const entry=rosterCost2026(selected).entries[0];
   expect(entry.points!-(entry.wargearPoints??0)).toBe(sheet.pointsBySize![sheet.sizes.find(n=>n>=models)!]);
  }
+});
+it('keeps native and assigned Priests, Sanctifiers and Sisters rules and prices distinct',()=>{
+ const army=build(['Canoness','Ministorum Priest','Ministorum Priest (Assigned Agent)','Sanctifiers','Sanctifiers (Assigned Agent)','Battle Sisters Squad','Sisters of Battle Squad']);
+ expect(sororitasAgentName('Ministorum Priest')).toBeUndefined();
+ expect(sororitasAgentName('Sanctifiers')).toBeUndefined();
+ expect(sororitasAgentName('Ministorum Priest (Assigned Agent)')).toBe('Ministorum Priest');
+ const reminders=assignedAgentReminders(army);
+ expect(reminders.some(r=>r.units?.includes(id('Sanctifiers')))).toBe(false);
+ expect(reminders.some(r=>r.units?.includes(id('Sanctifiers (Assigned Agent)'))&&r.summary.includes('Command Re-roll'))).toBe(true);
+ expect(reminders.some(r=>r.units?.includes(id('Ministorum Priest')))).toBe(false);
+ expect(new Set(rosterCost2026(army).entries.map(e=>e.id)).size).toBe(7);
+ expect(rosterCost2026(army).unknownUnits).toEqual([]);
+ expect(sororitasWarlordCandidates(army).map(s=>s.unit)).toEqual(['Canoness','Ministorum Priest']);
 });
 it('allows one actual Leader and Support on legal bodyguards without permitting two of either role',()=>{
  let army=build(['Canoness','Palatine','Dialogus','Hospitaller','Battle Sisters Squad','Dominion Squad','Inquisitor']);
@@ -84,6 +100,24 @@ it('one split supplies exactly two distinct passenger units and never an extra w
  expect(sororitasDedicatedSatisfied(unsplit)).toBe(false);
  const tooLarge=join(join(build(['Aestred Thurga And Agathae Dolan','Dialogus','Battle Sisters Squad','Immolator','Immolator']),'Aestred Thurga And Agathae Dolan','Battle Sisters Squad'),'Dialogus','Battle Sisters Squad');
  expect(sororitasDedicatedSatisfied(tooLarge)).toBe(false); // 6 + 7 cannot occupy two six-seat vehicles.
+});
+it('does not treat an orphaned invalid Leader as spare legal cargo',()=>{
+ const army=build(['Dialogus','Battle Sisters Squad','Immolator']);
+ const invalid={...army,instances:army.instances!.map(s=>s.unit==='Dialogus'?{...s,attachedTo:'missing'}:s)};
+ expect(sororitasCargoFormations(invalid,squad(invalid,'Immolator'))).toEqual([]);
+ expect(errors(invalid)).toContain('mandatory-support');
+});
+it('uses the real Warlord requirement, battle-size caps and allied exclusions',()=>{
+ let army=build(['Canoness','Morvenn Vahl','Inquisitor','Armiger Warglaive'],'Incursion');
+ expect(sororitasWarlordCandidates(army).map(s=>s.unit)).toEqual(['Morvenn Vahl']);
+ expect(()=>selectSororitasWarlord(army,id('Canoness'))).toThrow();
+ expect(()=>selectSororitasWarlord(army,id('Inquisitor'))).toThrow();
+ expect(sororitasUnitLimit(army,'Battle Sisters Squad')).toBe(4);
+ expect(sororitasUnitLimit(army,'Paragon Warsuits')).toBe(2);
+ expect(sororitasUnitLimit(army,'Morvenn Vahl')).toBe(1);
+ expect(sororitasMusterUnits(army)).not.toContain('Warhound Titan');
+ expect(sororitasMusterUnits(army)).not.toContain('Repressor');
+ army=addSelectionUnit(army,'Inquisitor Greyfax');expect(errors(army)).toContain('assigned-agents-character');
 });
 it('exempts Hagiomnifex from the army cap while retaining one enhancement per attached formation',()=>{
  let army=build(['Canoness','Canoness','Palatine','Canoness with Jump Pack','Dialogus','Battle Sisters Squad'],'Strike Force',['Army of Faith','Sanctified Orators']);

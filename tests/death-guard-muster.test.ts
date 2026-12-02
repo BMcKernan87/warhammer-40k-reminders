@@ -8,12 +8,14 @@ import {deathGuardCargoFormations,deathGuardFormations,deathGuardTransportRemind
 import {deathGuardLoadout} from '../src/death-guard-loadouts';
 import {autoAttachUnambiguousInstances,individualArmy,setInstanceAttachment,setInstanceModelCount} from '../src/roster-instances';
 import {setKnightGear} from '../src/knight-loadouts';
+import {rosterFindings} from '../src/roster-findings';
 import {initialStore} from '../src/profiles';
 import {openSavedArmies} from '../src/saved-armies';
 const build=(units:string[],d='Tallyband Summoners',size:ArmySelection['battleSize2026']='Strike Force')=>{
  let a=individualArmy({...newSelection('Death Guard'),detachments2026:[d],battleSize2026:size});for(const u of units)a=addSelectionUnit(a,u);return a;
 };
 const id=(u:string)=>u+'#1',find=(a:ArmySelection,u:string)=>a.instances!.find(s=>s.unit===u)!;
+const errors=(a:ArmySelection)=>rosterFindings(a).filter(f=>f.severity==='error').map(f=>f.code);
 it('musters and prices all 36 battle and Tallyband sheets, including variable Terminator strengths and subsequent copies',()=>{
  expect(DEATH_GUARD_SHEETS).toHaveLength(36);
  for(const sheet of DEATH_GUARD_SHEETS){
@@ -50,6 +52,17 @@ it('allows only the Blightbringer to add a second Leader on Poxwalkers, then acc
  a=setInstanceAttachment(a,id('Typhus'),null);a=setInstanceAttachment(a,id('Malignant Plaguecaster'),id('Poxwalkers'));
  expect(deathGuardCargoFormations(a,find(a,'Chaos Rhino')).find(g=>g.root.unit==='Poxwalkers')?.spaces).toBe(12);
 });
+it('gates Plague Legions, their half-army allowance, native Warlord role, Shamblerot Poxwalker limit and Dreadblade allowance',()=>{
+ let a=build(['Lord of Poxes','Great Unclean One','Rotigus','War Dog Brigand'],'Tallyband Summoners','Incursion');
+ expect(errors(a)).toContain('plague-legions-allowance');
+ expect(deathGuardWarlordCandidates(a).map(s=>s.unit)).toEqual(['Lord of Poxes']);
+ expect(()=>selectDeathGuardWarlord(a,id('Rotigus'))).toThrow();
+ expect(deathGuardUnitLimit(a,'Knight Abominant')).toBe(0);a=addSelectionUnit(a,'Knight Abominant');expect(errors(a)).toContain('dreadblade-allowance');
+ expect(deathGuardMusterUnits(a)).not.toContain('Chaos Warhound Titan');
+ const shamble={...a,detachments2026:['Shamblerot Vectorium']};
+ expect(deathGuardUnitLimit(shamble,'Poxwalkers')).toBe(4);expect(deathGuardUnitLimit(a,'Poxwalkers')).toBe(2);
+ expect(deathGuardMusterUnits(shamble)).not.toContain('Rotigus');expect(errors(shamble)).toContain('dg-ineligible');
+});
 it('charges Defiler weapons per held gun, in addition to its later-copy price',()=>{
  let a=build(['Defiler','Defiler']);const slot=deathGuardLoadout('Defiler')!.slots.find(s=>s.choices.some(c=>c.items.includes('Hades lascannon')&&c.items.includes('Heavy reaper autocannon')))!;
  const pair=slot.choices.find(c=>c.items.includes('Hades lascannon')&&c.items.includes('Heavy reaper autocannon'))!;
@@ -64,4 +77,24 @@ it('reopens historical Death Lord and Mortarion detachment names without changin
   expect(store.store.profiles[0].army.detachments2026).toEqual([name.replace("'",'’')]);
   expect(store.store.profiles[0].army.instances).toEqual(a.instances);
  }
+});
+it('opens an exact 1000-point army with a full two-Leader Rhino, a second Marine squad and three Blightlords with their Lord',()=>{
+ let a=build(['Lord of Poxes','Tallyman','Plague Marines','Plague Marines','Chaos Rhino','Blightlord Terminators','Lord of Virulence','Chaos Land Raider','Poxwalkers','Icon Bearer'],'Shamblerot Vectorium','Incursion');
+ a=setInstanceModelCount(a,id('Plague Marines'),10);
+ for(const leader of ['Lord of Poxes','Tallyman'])a=setInstanceAttachment(a,id(leader),id('Plague Marines'));
+ a=setInstanceAttachment(a,id('Lord of Virulence'),id('Blightlord Terminators'));
+ a=setInstanceAttachment(a,id('Icon Bearer'),'Plague Marines#2');a=selectDeathGuardWarlord(a,id('Lord of Virulence'));
+ const saved=openSavedArmies(JSON.parse(JSON.stringify(initialStore(a)))).store.profiles[0].army;
+ expect(rosterCost2026(saved).total).toBe(1000);expect(errors(saved)).toEqual([]);
+ const reminders=deathGuardTransportReminders(saved);
+ expect(reminders.find(r=>r.title==='Chaos Rhino#1 · Declare passengers')?.summary).toContain('Plague Marines#1 (12 spaces)');
+ expect(reminders.find(r=>r.title==='Chaos Land Raider#1 · Declare passengers')?.summary).toContain('Blightlord Terminators#1 (8 spaces)');
+});
+it('opens a legal 2000-point Tallyband with all six Plague Legions allies, Typhus with Deathshroud and native Mortarion as Warlord',()=>{
+ let a=build(['Mortarion','Rotigus','Great Unclean One','Nurglings','Plaguebearers','Plague Drones','Beasts of Nurgle','Typhus','Deathshroud Terminators','Plague Marines','Malignant Plaguecaster','Chaos Rhino','Plagueburst Crawler','Helbrute']);
+ a=setInstanceAttachment(a,id('Typhus'),id('Deathshroud Terminators'));a=setInstanceAttachment(a,id('Malignant Plaguecaster'),id('Plague Marines'));
+ const saved=openSavedArmies(JSON.parse(JSON.stringify(initialStore(a)))).store.profiles[0].army;
+ expect(rosterCost2026(saved).total).toBe(2000);expect(errors(saved)).toEqual([]);
+ expect(resolvedDeathGuardWarlord(saved)?.unit).toBe('Mortarion');
+ expect(deathGuardCargoFormations(saved,find(saved,'Chaos Rhino')).map(g=>g.root.unit)).toEqual(['Plague Marines']);
 });

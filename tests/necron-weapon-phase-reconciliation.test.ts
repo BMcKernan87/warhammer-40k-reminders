@@ -4,6 +4,7 @@ import {individualArmy,expandRoster,setInstanceAttachment,setInstanceModelCount,
 import {selectWarlord} from '../src/necron-muster-legality';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {rosterFindings} from '../src/roster-findings';
 import {generate11thReminders,grouped11thReminders} from '../src/reminders-11th';
 const army=(...units:string[])=>individualArmy(units.reduce((a,u)=>addSelectionUnit(a,u),newSelection('Necrons')));
 const id=(a:ReturnType<typeof army>,unit:string)=>expandRoster(a).find(s=>s.unit===unit)!.id;
@@ -71,3 +72,39 @@ function fullRoster(){
  a=setInstanceAttachment(a,id(a,'Overlord'),id(a,'Necron Warriors'));
  return selectWarlord(a,id(a,'Overlord'));
 }
+function checkSheet(a:ReturnType<typeof army>,cost:number){
+ expect(validateSelection(a)).toBe(true);
+ expect(rosterCost2026(a).total).toBe(cost);
+ expect(rosterFindings(a).filter(f=>f.severity==='error')).toEqual([]);
+ const r=generate11thReminders(a);
+ expect(new Set(r.map(x=>x.id)).size).toBe(r.length);
+ expect(grouped11thReminders(a).flatMap(g=>g.reminders)).toHaveLength(r.length);
+ expect(r.every(x=>x.source)).toBe(true);
+ expect(r.filter(x=>x.title==='Reanimation Protocols · D3 wounds')).toHaveLength(1);
+ return r;
+}
+describe('full Strike Force roster phase sheets against recorded point snapshot',()=>{
+ it('generates a 1995-point Awakened Dynasty with three valid attached formations',()=>{
+  let a={...fullRoster(),detachments2026:['Awakened Dynasty']};
+  a=setInstanceAttachment(a,id(a,'Plasmancer'),id(a,'Immortals')) as typeof a;
+  a=selectUpgrade2026(a,id(a,'Overlord'),'Veil of Darkness') as typeof a;
+  a=selectUpgrade2026(a,id(a,'Technomancer'),'Nether-realm Casket') as typeof a;
+  const r=checkSheet(a,1995);
+  expect(r.filter(x=>x.title==='Command Protocols').every(x=>x.units?.length===3)).toBe(true);
+  expect(r.some(x=>x.title.includes('Harbinger of Destruction')&&x.units?.includes(id(a,'Immortals')))).toBe(true);
+  expect(r.some(x=>x.title.includes('Power Matrix'))).toBe(false);
+  expect(r.some(x=>x.title.includes('Nether-realm Casket'))).toBe(true);
+ });
+ it('generates a 2000-point Canoptek Court plus Hand of the Dynasty with priced Upgrades',()=>{
+  let a={...fullRoster(),detachments2026:['Canoptek Court','Hand of the Dynasty']};
+  a=setInstanceAttachment(a,id(a,'Plasmancer'),id(a,'Necron Warriors')) as typeof a;
+  a=selectUpgrade2026(a,id(a,'Technomancer'),'Hyperphasic Fulcrum') as typeof a;
+  a=selectUpgrade2026(a,id(a,'Plasmancer'),'Autodivinator') as typeof a;
+  a=selectUpgrade2026(a,id(a,'Immortals'),'Tools of Dominion') as typeof a;
+  const r=checkSheet(a,2000);
+  expect(r.some(x=>x.title.includes('Power Matrix')&&x.units?.includes(id(a,'Canoptek Wraiths')))).toBe(true);
+  expect(r.some(x=>x.title.includes('Hyperphasic Fulcrum')&&x.units?.includes(id(a,'Canoptek Wraiths')))).toBe(true);
+  expect(r.some(x=>x.title.includes('Tools of Dominion')&&x.units?.includes(id(a,'Immortals')))).toBe(true);
+  expect(r.some(x=>x.title==='Command Protocols')).toBe(false);
+ });
+});

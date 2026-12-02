@@ -4,6 +4,7 @@ import {individualArmy,expandRoster,setInstanceAttachment,setInstanceModelLoadou
 import {setRetinue} from '../src/necron-retinues';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
 import {generate11thReminders} from '../src/reminders-11th';
+import {battlefieldReminders} from '../src/necron-battlefield';
 import {createBattle} from '../src/engine';
 
 // Primary Core Rules 05.03, 15.08–09, 19.04, 24.24 and 24.33:
@@ -41,6 +42,26 @@ describe('Necron attack effects during Movement reactions',()=>{
   expect(rows[0]).toMatchObject({turn:'either',timing:'during',units:['Chronomancer#1','Immortals#1']});
   expect(rows[0].summary).toMatch(/Fire Overwatch.*Stealth.*Benefit of Cover/);
   expect(movement(army('Immortals'),'Timesplinter Mantle')).toEqual([]);
+ });
+
+ it('keeps mixed Tomb Blade optics on their actual bearers during Overwatch and incoming fire',()=>{
+  const a=setInstanceModelLoadouts(army('Tomb Blades','Tomb Blades'),'Tomb Blades#1',[
+   {primary:'Twin gauss blaster',gear:['Nebuloscope']},
+   {primary:'Twin tesla carbine',gear:['Shadowloom']},
+   {primary:'Particle beamer',gear:['Shadowloom']},
+  ]);
+  const scopes=movement(a,'Nebuloscope');
+  expect(scopes).toHaveLength(1);
+  expect(scopes[0]).toMatchObject({turn:'opponent',timing:'end',units:['Tomb Blades#1']});
+  expect(scopes[0].summary).toMatch(/when using Fire Overwatch.*surviving Nebuloscope bearers.*Ignores Cover.*1 originally equipped.*Twin gauss blaster/);
+  expect(scopes[0].summary).not.toMatch(/Twin tesla carbine|Particle beamer/);
+  expect(movement(a,'Shadowloom')).toMatchObject([{turn:'either',units:['Tomb Blades#1'],summary:expect.stringMatching(/surviving shadowloom bearers|Surviving shadowloom bearers/)}]);
+  expect(movement(a,'Shadowloom')[0].summary).toContain('only if every model in the unit has Stealth');
+  const battle={...createBattle(),phase:'Movement' as const,player:'B' as const};
+  expect(battlefieldReminders(a,battle,'overwatch',{action:'overwatch',squadId:'Tomb Blades#1'}).some(r=>r.ruleId==='nebuloscope')).toBe(true);
+  expect(battlefieldReminders(a,{...battle,player:'A'},'targeted',{action:'targeted',squadId:'Tomb Blades#1'}).some(r=>r.ruleId==='tomb-shadowloom')).toBe(true);
+  expect(movement(army('Tomb Blades'),'Nebuloscope')).toEqual([]);
+  expect(movement(army('Tomb Blades'),'Shadowloom')).toEqual([]);
  });
 
  it('keeps printed Stealth and conditional Lone Operative defenses available against Movement shooting',()=>{

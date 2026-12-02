@@ -3,6 +3,7 @@ import {addSelectionUnit,newSelection,validateSelection,type ArmySelection} from
 import {expandRoster,individualArmy,removeRosterInstance,setInstanceEquipment,setInstanceModelCount,setInstanceModelLoadouts} from '../src/roster-instances';
 import {modelLoadoutRows} from '../src/necron-model-loadouts';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {rosterFindings} from '../src/roster-findings';
 import {grouped11thReminders} from '../src/reminders-11th';
 import {initialStore} from '../src/profiles';
 import {openSavedArmies,storeSavedArmies} from '../src/saved-armies';
@@ -25,6 +26,23 @@ function savedIncursion():ArmySelection {
 }
 const sheet=(army:ArmySelection)=>grouped11thReminders(army).flatMap(group=>group.reminders);
 describe('reopening a 1,000-point Skyshroud Incursion with mixed saved equipment representations',()=>{
+  it('resolves inherited guns, individual mixed weapons, attached characters, costs and named upgrades',()=>{
+    const reopened=openSavedArmies(JSON.parse(JSON.stringify(initialStore(savedIncursion()))));
+    expect(reopened.retained).toEqual([]);
+    const army=reopened.store.profiles[0].army;
+    expect(rosterFindings(army).filter(f=>f.severity==='error')).toEqual([]);
+    expect(rosterCost2026(army).total).toBe(1000);
+    const rules=sheet(army);
+    const guns=rules.filter(r=>r.window==='Shooting'&&r.title.includes('Ranged weapon abilities'));
+    expect(guns.find(r=>r.title.startsWith(first))?.summary).toContain('Twin tesla carbine');
+    expect(guns.find(r=>r.title.startsWith(second))?.summary).toContain('Particle beamer');
+    expect(guns.find(r=>r.title.startsWith(second))?.summary).not.toContain('Twin tesla carbine');
+    expect(guns.find(r=>r.title.startsWith('Triarch Stalker'))?.summary).toContain('Heavy gauss cannon array');
+    expect(rules.some(r=>r.title.includes('Recursive Reanimation')&&r.units?.includes(first))).toBe(true);
+    expect(rules.some(r=>r.title.includes('Recursive Reanimation')&&r.units?.includes(second))).toBe(false);
+    expect(rules.some(r=>r.title.includes('Harbinger of Destruction')||r.title.includes('Canoptek Court'))).toBe(false);
+    expect(new Set(rules.map(r=>r.id)).size).toBe(rules.length);
+  });
   it('keeps surviving bearer assignments across intermediate strengths, deletion, re-add and profile persistence',()=>{
     const original=savedIncursion();
     let army=individualArmy(original);
