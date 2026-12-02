@@ -53,7 +53,14 @@ try{
       for(const phase of phases){
        const r=one(sheet,phase,extra(key,phase),demise?[/is destroyed/i,/on 6/i,/within 6″/i,/mortal wounds/i]:[/each wound/i,/roll D6/i,/is not lost/i],'either');
        assert.deepEqual(r.units,[source]);
-       if(ability.parameter)assert(r.title.includes(String(ability.parameter).replace(/["″]/g,'')),unit+' / printed '+ability.parameter);
+       if(ability.parameter){
+        const [value,scope]=String(ability.parameter).split(/\s+(?=\()/);
+        assert(r.title.includes(value),unit+' / printed '+ability.parameter);
+        if(scope){
+         assert.equal(scope,'(Szarekh model only)');
+         assert.match(r.summary,/Szarekh \(not a Menhir\)/);
+        }
+       }
       }
       break;
      }
