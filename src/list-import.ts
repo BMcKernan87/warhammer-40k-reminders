@@ -7,7 +7,7 @@ import {selectRosterWarlord} from './roster-warlord';
 import {NECRON_LOADOUTS,slotLimit} from './necron-wargear';
 import {countedDetail,groupListedModels,itemKey,modelKey,normalize,singular,type Detail} from './list-import-models';
 import {isSpaceMarineFaction} from './space-marines-factions';
-import {importMarineGear,marineImportRoles} from './list-import-marines';
+import {importModelEquipment,marineImportRoles} from './list-import-model-equipment';
 export {normalize} from './list-import-models';
 import {modelLoadoutUnits,type ModelLoadout} from './necron-model-loadouts';
 import {knightLoadoutFor,validKnightGear} from './knight-loadouts';
@@ -321,6 +321,41 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
       catch { skipped.push(desiredModels + ' models for ' + entry.unit); }
     }
     const details = entry.details.map(({text}) => text.replace(POINTS, '').trim()).filter(Boolean);
+    if(faction==='Necrons'){
+      for(const sid of entry.ids){
+        const squad=expandRoster(army).find(s=>s.id===sid)!;
+        try{army=importNecronGear(army,squad,entry.details,roles);}
+        catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
+      }
+      continue;
+    }
+    if(isSpaceMarineFaction(faction)||faction==='T’au Empire'){
+      for(const sid of entry.ids){
+        const squad=expandRoster(army).find(s=>s.id===sid)!;
+        try{
+          const gear=importModelEquipment(army,squad,entry.details,roles);
+          if(Object.keys(gear).length)army={...army,instances:expandRoster(army).map(s=>s.id===sid?{...s,knightGear:gear}:s)};
+        }catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
+      }
+      continue;
+    }
+    const option = equipmentOption(army, entry.unit);
+    const choice = option?.choices.find(c => details.some(d => contains(normalize(d), normalize(c))));
+    if (option && choice && choice !== option.defaultChoice) {
+      for (const sid of entry.ids) { try { army = setInstanceEquipment(army, sid, choice); } catch { /* keep the printed default */ } }
+    }
+    if (faction === 'Orks') for (const sid of entry.ids) {
+      const squad = expandRoster(army).find(x => x.id === sid);
+      if (!squad) continue;
+      const imported = importedOrkGear(entry.unit, squad.models, entry.details);
+      if (imported.gear) army = {...army, instances: expandRoster(army).map(x => x.id === sid ? {...x, knightGear: imported.gear} : x)};
+      if (imported.unmatched.length) skipped.push(imported.unmatched.join(', ') + ' on ' + entry.unit);
+    }
+  }
+  // Prototype weapons and other equipment-dependent upgrades must see the
+  // fitted bearer, even when the export lists the enhancement before the gun.
+  for(const entry of pending){
+    const details=entry.details.map(({text})=>text.replace(POINTS,'').trim()).filter(Boolean);
     const id = entry.ids[0];
     if (!id) continue;
     const upgrades = eligibleUpgrades2026(army, entry.unit, id);
@@ -338,40 +373,16 @@ export function importList(text: string, factionOverride?: Faction): ImportResul
         continue;
       }
       if (upgrade) {
+        const assigned = army.upgrades2026?.[id];
+        if (assigned && assigned !== upgrade.name) {
+          skipped.push(upgrade.name+' on '+id+' already carrying '+assigned);
+          continue;
+        }
+        if (assigned === upgrade.name) continue;
         try { army = selectUpgrade2026(army, id, upgrade.name); } catch { skipped.push(upgrade.name + ' on ' + entry.unit); }
         continue;
       }
       if (/^enhancements?\s*:/i.test(detail)) skipped.push(detail + ' on ' + entry.unit);
-    }
-    if(faction==='Necrons'){
-      for(const sid of entry.ids){
-        const squad=expandRoster(army).find(s=>s.id===sid)!;
-        try{army=importNecronGear(army,squad,entry.details,roles);}
-        catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
-      }
-      continue;
-    }
-    if(isSpaceMarineFaction(faction)){
-      for(const sid of entry.ids){
-        const squad=expandRoster(army).find(s=>s.id===sid)!;
-        try{
-          const gear=importMarineGear(army,squad,entry.details,roles);
-          if(Object.keys(gear).length)army={...army,instances:expandRoster(army).map(s=>s.id===sid?{...s,knightGear:gear}:s)};
-        }catch(error){skipped.push(error instanceof Error?error.message:'Equipment on '+sid);}
-      }
-      continue;
-    }
-    const option = equipmentOption(army, entry.unit);
-    const choice = option?.choices.find(c => details.some(d => contains(normalize(d), normalize(c))));
-    if (option && choice && choice !== option.defaultChoice) {
-      for (const sid of entry.ids) { try { army = setInstanceEquipment(army, sid, choice); } catch { /* keep the printed default */ } }
-    }
-    if (faction === 'Orks') for (const sid of entry.ids) {
-      const squad = expandRoster(army).find(x => x.id === sid);
-      if (!squad) continue;
-      const imported = importedOrkGear(entry.unit, squad.models, entry.details);
-      if (imported.gear) army = {...army, instances: expandRoster(army).map(x => x.id === sid ? {...x, knightGear: imported.gear} : x)};
-      if (imported.unmatched.length) skipped.push(imported.unmatched.join(', ') + ' on ' + entry.unit);
     }
   }
   // Some enhancements grant a new attachment role. Resolve any now-unambiguous
