@@ -2,6 +2,7 @@ import type {ArmySelection} from './catalog';
 import {equippedItems,type KnightSlot} from './knight-gear-options';
 import {countedDetail,groupListedModels,itemKey,modelKey,type Detail} from './list-import-models';
 import type {RosterInstance} from './roster-instances';
+import {tauLoadout,tauModelLoadouts,validTauGear} from './tau-loadouts';
 import {spaceMarineLoadout,spaceMarineModelLoadouts,validSpaceMarineGear} from './space-marines-loadouts';
 
 type Gear=Record<string,string>;
@@ -20,10 +21,12 @@ export function marineImportRoles(unit:string,faction:string,models?:number):str
     ? choice.name.split(' + ').map(role=>role.replace(/^\d+ × /,'')) : [choice.name]));
 }
 
-export function importMarineGear(army:ArmySelection,squad:RosterInstance,details:readonly Detail[],roles:ReadonlySet<string>){
+export function importModelEquipment(army:ArmySelection,squad:RosterInstance,details:readonly Detail[],roles:ReadonlySet<string>){
   const {unit,models}=squad,faction=army.faction;
-  const kit=(gear:Gear)=>spaceMarineLoadout(unit,models,faction,gear);
-  const physical=(gear:Gear)=>spaceMarineModelLoadouts({...squad,knightGear:gear},faction);
+  const tau=faction==='T’au Empire';
+  const kit=(gear:Gear)=>tau?tauLoadout(unit,models):spaceMarineLoadout(unit,models,faction,gear);
+  const physical=(gear:Gear)=>tau?tauModelLoadouts({...squad,knightGear:gear}):spaceMarineModelLoadouts({...squad,knightGear:gear},faction);
+  const legal=(gear:Gear)=>tau?validTauGear(unit,gear,models):validSpaceMarineGear(unit,gear,models,faction);
   let gear:Gear={...squad.knightGear};
   const {groups,loose}=groupListedModels(details,roles);
   if(!kit(gear))return gear;
@@ -33,14 +36,18 @@ export function importMarineGear(army:ArmySelection,squad:RosterInstance,details
   function fit(fields:(field:KnightSlot)=>boolean,score:(g:Gear)=>number){
     let remaining=score(gear);
     while(remaining>0){
-      let best=gear,bestScore=remaining;
+      let best=gear,bestScore=remaining,bestExtra=Infinity;
       for(const field of kit(gear)!.slots.filter(fields)){
         for(const choice of field.choices){
           if(choice.name===(gear[field.name]??field.choices[0].name))continue;
           const proposed={...gear,[field.name]:choice.name};
-          if(!validSpaceMarineGear(unit,proposed,models,faction))continue;
+          if(!legal(proposed))continue;
           const error=score(proposed);
-          if(error<bestScore){best=proposed;bestScore=error;}
+          if(error>=remaining||error>bestScore)continue;
+          // A printed T’au slot can offer both a single item and a larger
+          // bundle containing it. Fit the smaller bundle on an equal match.
+          const extra=tau?equippedItems(kit(proposed),proposed).length:0;
+          if(error<bestScore||extra<bestExtra){best=proposed;bestScore=error;bestExtra=extra;}
         }
       }
       if(best===gear)break;
@@ -54,13 +61,14 @@ export function importMarineGear(army:ArmySelection,squad:RosterInstance,details
     const name=modelKey(group.name);
     roleCounts.set(name,(roleCounts.get(name)??0)+group.size);
   }
-  if(groups.length&&fit(isRole,g=>difference(roleCounts,tally(physical(g).map(m=>modelKey(m.model)))))){
+  if(!tau&&groups.length&&fit(isRole,g=>difference(roleCounts,tally(physical(g).map(m=>modelKey(m.model)))))){
     throw Error('Model composition for '+squad.id);
   }
 
   const bearers=physical(gear),used=new Set<number>();
   const byGroup=groups.map(group=>{
     const owners=bearers.flatMap((m,index)=>!used.has(index)&&modelKey(m.model)===modelKey(group.name)?[index]:[]).slice(0,group.size);
+    if(tau&&owners.length!==group.size)throw Error('Model composition for '+squad.id);
     owners.forEach(index=>used.add(index));
     return {owners,items:group.items};
   });

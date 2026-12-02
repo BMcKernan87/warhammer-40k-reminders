@@ -138,3 +138,24 @@ test('a saved Ethereal’s optional Hover drone identifies the flying model on t
  await expect(charge).toContainText('When using Heroic Intervention');
  await verifyPrint(page,info);
 });
+
+test('a pasted prototype uses the saved Commander’s actual plasma rifles in digital and printed phases',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army list').fill(['T’au Empire','Experimental Prototype Cadre',coldstar,
+  '  • Enhancement: Plasma Accelerator Rifle','  • 2x Plasma rifle','  • 1x Gun drone'].join('\n'));
+ await page.getByRole('button',{name:'Import list',exact:true}).click();
+ await page.reload();
+ await expect(field(page,'11th upgrade for squad',coldstar)).toHaveValue('Plasma Accelerator Rifle');
+ await expect(page.getByText('Recorded 11th-edition total: 115 points',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const title=coldstar+'#1 · Plasma Accelerator Rifle';
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(phaseCard(page,title)).toContainText('2 eligible Plasma rifle');
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ await expect(phaseCard(page,title)).toContainText('one physical Plasma rifle');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title)).toHaveCount(3);
+ await expect(printCard(page,title).filter({hasText:'Fire Overwatch'})).toHaveCount(1);
+ await verifyPrint(page,info);
+});
