@@ -375,9 +375,14 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   }):_army.faction==='Necrons'?necronBattleFormations(_army,roster):formations;
   const combatKeywords=(unit:string,id?:string)=>id&&splitKeywords.has(id)?splitKeywords.get(id)!:keywords(unit,id);
   const combatHasGun=(s:RosterInstance)=>splitGuns.get(s.id)??hasGun(s);
-  result.push(...formationDeploymentReminders(_army,formations,keywords),
+  // Core 20.01 excludes Fortifications only from the starting reserve declaration.
+  // Grand Illusion redeploys them after initial setup. Hyperphasing removes
+  // unengaged units during the battle. Each deployed Starstele is its own unit.
+  const canReserveStarsteles=_army.faction==='Necrons'&&(_army.detachments2026?.includes('Hypercrypt Legion')||!!_army.units['C’tan Shard of the Deceiver']);
+  const reserveStarsteles=canReserveStarsteles?combatFormations.filter(f=>f.body.unit===CONVERGENCE_OF_DOMINION).map(f=>f.id):[];
+  result.push(...formationDeploymentReminders(_army,formations,keywords,reserveStarsteles),
    ...formationFlightReminders(_army,combatFormations,combatKeywords,modelRestrictions),
-   ...formationShootingReminders(combatFormations,combatKeywords,combatHasGun),...coreStratagemReminders(combatFormations,combatKeywords,combatHasGun,modelRestrictions));
+   ...formationShootingReminders(combatFormations,combatKeywords,combatHasGun),...coreStratagemReminders(combatFormations,combatKeywords,combatHasGun,modelRestrictions,reserveStarsteles));
   if(marines||agents||custodes||guard||greyKnights||sororitas||mechanicus||_army.faction==='Imperial Knights')result.push(...agentTransports(_army).cues);
   if(custodes)result.push(...assignedAgentReminders(_army));
   if(agents)result.push(...assignedAgentReminders(_army),...agentDetachmentReminders(_army,roster));
@@ -437,7 +442,12 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   const hand=result.find(r=>r.id==='11e-necron-hod-hypermotility');
   if(hand)result.push({...hand,id:hand.id+'-shooting',window:'Shooting',summary:'Warriors and Immortals formations have Assault on ranged attacks, including after advancing.'});
   const sky=result.find(r=>r.id==='11e-necron-skyshroud-deepstrike');
-  if(sky)result.push({...sky,id:sky.id+'-prebattle',window:'Pre-battle',timing:'start',summary:'Tomb Blades gain Deep Strike; declare reserves if eligible during battle formation setup.'});
+  if(sky){
+   sky.turn='own';
+   sky.summary='When a Tomb Blades unit makes an ingress move, Deep Strike lets it set up more than 8″ horizontally from every enemy unit, including inside the enemy deployment zone.';
+   result.push({...sky,id:sky.id+'-prebattle',window:'Pre-battle',turn:'either',timing:'start',summary:'Tomb Blades gain Deep Strike. Declare eligible units in Strategic Reserves before deployment.'},
+    {...sky,id:sky.id+'-rapid',title:'Transdimensional Deployment · Rapid Ingress',turn:'opponent',timing:'end',summary:'If a Tomb Blades unit uses Rapid Ingress at the end of the opponent’s Movement phase in round two or later, it can use Deep Strike to set up more than 8″ horizontally from every enemy unit, including inside the enemy deployment zone.'});
+  }
   const strafe=result.find(r=>r.id==='11e-necron-skyshroud-omnilocked');
   if(strafe)result.push({...strafe,id:strafe.id+'-shooting',title:'Omnilocked Strafing · carryover',window:'Shooting',summary:'If you used the stratagem when this formation Fell Back this turn, it remains eligible to shoot.'});
  }
@@ -480,7 +490,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   const monsters=roster.filter(s=>necronKeywords.MONSTER.has(s.unit));
   const formations=necronBattleFormations(_army,roster);
   const others=formations.filter(f=>!f.members.some(s=>necronKeywords.MONSTER.has(s.unit)));
-  const emit=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',units?:string[])=>result.push({id:'11e-necron-pantheon-'+id,title,window,timing,summary,source,origin:'detachment',units:units??(id.startsWith('mass-')||id.startsWith('entropy-')?others.map(f=>f.id):formations.map(f=>f.id))});
+  const emit=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',units?:string[],turn?:GeneratedReminder['turn'])=>result.push({id:'11e-necron-pantheon-'+id,title,window,timing,...(turn?{turn}:{}),summary,source,origin:'detachment',units:units??(id.startsWith('mass-')||id.startsWith('entropy-')?others.map(f=>f.id):formations.map(f=>f.id))});
   if(monsters.length){
    for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const){
     emit('cosmic-'+window.toLowerCase(),'Cosmic Distortion · Distortion Fields',window,'At phase start, each Monster may suffer 3 mortal wounds to extend its 6″ aura to 9″ for this phase. Enemies within the aura unravel; attacks targeting them improve AP by 1.','start',monsters.map(s=>s.id));
@@ -490,11 +500,17 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
    emit('melding','Phase Melding · 1CP','Movement','Opponent’s turn: when an unravelling enemy selects Fall Back, target an engaged friendly Necron unit. All enemy models take Desperate Escape tests; subtract 1 if battle-shocked.');
    if(others.length)for(const window of ['Shooting','Fight'] as const)emit('mass-'+window.toLowerCase(),'Mass Transmogrification · 1CP',window,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'After a friendly Monster destroys an enemy that was unravelling at phase start, activate Reanimation for a non-Monster Necron unit within 6″ of that Monster. Once per turn.');
    for(const m of monsters){
-    const bound=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during')=>emit(id+'-'+m.id,m.id+' · '+title,window,summary,timing,[m.id]);
+    const bound=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',turn?:GeneratedReminder['turn'])=>emit(id+'-'+m.id,m.id+' · '+title,window,summary,timing,[m.id],turn);
     if(m.unit==='C’tan Shard of the Deceiver')for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)bound('singularity-'+window.toLowerCase(),'Singularity Matrix',window,'Once per turn, when the opponent targets their unit within 12″ of the living bearer with a Stratagem, you may increase that use’s CP cost by 1.');
-    if(m.unit==='C’tan Shard of the Nightbringer')bound('goad','Quantum Goad','Charge','May charge after Advancing.');
+    if(m.unit==='C’tan Shard of the Nightbringer'){
+     bound('goad-advance','Quantum Goad · Advance','Movement','This shard may Advance and still declare a charge later in your turn. Check its other charge restrictions separately.','during','own');
+     bound('goad','Quantum Goad','Charge','May charge after Advancing. Check other restrictions before selecting charge targets.','during','own');
+    }
     if(m.unit==='C’tan Shard of the Void Dragon')bound('damper','Animus Damper','Shooting','Once per turn at the start of opponent’s Shooting phase, select a visible enemy Vehicle. It takes a Leadership test; its attacks suffer −1 Hit this phase, and −1 Wound if it fails.','start');
-    if(m.unit==='Transcendent C’tan')bound('tether','Reletavistic Tether','Movement','Your turn: when making an ingress or advance move with Transdimensional Displacement, may end more than 6″ horizontally from enemies instead of more than 8″; if within 8″, cannot charge this turn.');
+    if(m.unit==='Transcendent C’tan'){
+     bound('tether','Reletavistic Tether','Movement','When using this binding with Transdimensional Displacement for an ingress or Advance move in your turn, the shard can finish more than 6″ horizontally from all enemies. If it finishes within 8″ of any enemy it cannot declare a charge for the rest of this turn.','during','own');
+     bound('tether-charge','Reletavistic Tether · charge restriction','Charge','If this shard used its binding and ended that move within 8″ of any enemy, it cannot declare a charge this turn. If it finished more than 8″ from every enemy, apply its normal charge eligibility, including any restriction from Advancing.','during','own');
+    }
    }
   }
   for(const window of ['Shooting','Fight'] as const){

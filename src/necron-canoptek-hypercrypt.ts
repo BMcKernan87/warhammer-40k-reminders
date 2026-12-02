@@ -1,3 +1,4 @@
+import {canDeclareCharge} from './core-stratagems-11th';
 import type {ArmySelection} from './catalog';
 import {necronBattleFormations} from './necron-battle-units';
 import {resolvedWarlord} from './necron-muster-legality';
@@ -28,7 +29,7 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
  const armedFormations=new Set(formations.filter(f=>f.members.some(hasNecronRangedWeapon)).map(f=>f.id));
  const armedCourtModels = formations.filter(f=>f.members.some(s=>(k.CRYPTEK.has(s.unit)||canoptek.has(s.unit))&&hasNecronRangedWeapon(s))).map(f=>f.id);
  const emit=(id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',units?:string[],turn?:GeneratedReminder['turn'])=>result.push({id:'11e-necron-'+id,title,window,timing,summary,source:COURT_HYPERCRYPT_SOURCE,origin:'detachment',units,...(turn?{turn}:{})});
- const bearer=(s:RosterInstance,id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during')=>emit(id+'-'+s.id,s.id+' · '+title,window,summary,timing,[...new Set([s.id,...(attached(s)?[root(s)!.id]:[])])]);
+ const bearer=(s:RosterInstance,id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',turn?:GeneratedReminder['turn'])=>emit(id+'-'+s.id,s.id+' · '+title,window,summary,timing,[...new Set([s.id,...(attached(s)?[root(s)!.id]:[])])],turn);
  if(selected.includes('Canoptek Court')){
   if(courtUnits.length){
    for(const phase of ['Command','Movement','Shooting','Charge','Fight'] as const)
@@ -77,7 +78,11 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
   }
   const warlord=resolvedWarlord(army);
   if(warlord&&roster.some(s=>sameMember(warlord,s)))emit('hypercrypt-crypts','Reanimation Crypts · 1CP','Command','Your Command phase: target your surviving Necron Warlord; activate Reanimation Protocols for each friendly Necron unit in Reserves, applying applicable modifiers and surviving Bodyguard requirements.','during',[warlord.id]);
-  if(nonmonsters.length)emit('hypercrypt-precision','Cosmic Precision · 1CP','Movement','Your turn: a non-Monster unit arriving by an ingress move (including ordinary Strategic Reserves) may set up anywhere more than 6″ horizontally from enemy models. It cannot charge this turn; large-model setup rules still apply. This stratagem does not require Deep Strike or prior Hyperphasing.','during',nonmonsters);
+  if(nonmonsters.length)emit('hypercrypt-precision','Cosmic Precision · 1CP','Movement','Your turn: a non-Monster unit arriving by an ingress move (including ordinary Strategic Reserves) may set up anywhere more than 6″ horizontally from enemy models. It cannot charge this turn. This stratagem does not require Deep Strike or prior Hyperphasing. Apply the large-model setup rule if the base cannot fit within the required distance of the edge. A non-Aircraft unit using that edge exception must touch an edge and cannot shoot ranged weapons or make a Normal, Advance, Fall Back or Charge move this turn.','during',nonmonsters,'own');
+  const chargeCandidates=formations.filter(f=>canDeclareCharge(key=>f.members.some(m=>k[key]?.has(m.unit)))&&originalFormations.some(start=>
+   start.originalBody.id===f.originalBody.id&&!start.members.some(m=>k.MONSTER.has(m.unit))&&f.members.every(m=>start.members.some(o=>sameMember(o,m)))
+  )).map(f=>f.id);
+  if(chargeCandidates.length)emit('hypercrypt-precision-charge','Cosmic Precision · charge restriction','Charge','If you selected one of these formations for Cosmic Precision in your Movement phase, that formation cannot declare a charge this turn, including when the chosen placement was more than 8″ away. Other formations keep their own charge eligibility.','during',chargeCandidates,'own');
   const gateRecipients=originalFormations.filter(f=>f.members.some(s=>k.INFANTRY.has(s.unit))).flatMap(start=>{
    const current=formations.find(f=>f.originalBody.id===start.originalBody.id&&f.members.every(s=>start.members.some(original=>sameMember(original,s))));
    return current?[current.id]:[];
@@ -87,9 +92,21 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
   for(const s of roster.filter(s=>HYPERCRYPT_BEARERS.some(u=>u===s.unit))){
    switch(upgrade(s)){
     case 'Dimensional Overseer':bearer(s,'hypercrypt-overseer','Dimensional Overseer','End of opponent turn','While this bearer is on the battlefield or in Strategic Reserves, increase your Hyperphasing selection limit by one (to '+(limit+1)+').','end');break;
-    case 'Arisen Tyrant':for(const phase of ['Shooting','Fight'] as const)if(phase==='Fight'||armedFormations.has(root(s)?.id??s.id))bearer(s,'hypercrypt-tyrant-'+phase,'Arisen Tyrant',phase,'This formation re-rolls Hit rolls of 1; re-roll all Hit rolls if it was set up on the battlefield this turn.');break;
+    case 'Arisen Tyrant':{
+     const rerolls='Models in this bearer’s formation re-roll Hit rolls of 1. If this formation was set up on the battlefield this turn, they may re-roll any Hit roll instead.';
+     if(armedFormations.has(root(s)?.id??s.id))bearer(s,'hypercrypt-tyrant-Shooting','Arisen Tyrant','Shooting',rerolls,'during','own');
+     bearer(s,'hypercrypt-tyrant-Fight','Arisen Tyrant','Fight',rerolls,'during','either');
+     if(s.unit==='Hexmark Destroyer')bearer(s,'hypercrypt-tyrant-return','Arisen Tyrant · Multi-threat Eliminator','Shooting','When this Hexmark makes permitted Multi-threat Eliminator return fire in the opponent’s Shooting phase, re-roll Hit rolls of 1. If this Hexmark arrived this turn, including by Rapid Ingress in the preceding enemy Movement phase, it may re-roll any Hit roll against that attacker instead. Fire Overwatch uses snap shooting and cannot re-roll hits.','during','opponent');
+     break;
+    }
     case 'Hyperspatial Transfer Node':bearer(s,'hypercrypt-node','Hyperspatial Transfer Node','Movement','When this formation Advances, add 6″ to Move for the phase instead of rolling.');break;
-    case 'Osteoclave Fulcrum':bearer(s,'hypercrypt-osteoclave','Osteoclave Fulcrum','Pre-battle','The bearer’s formation gains Deep Strike.','start');bearer(s,'hypercrypt-osteoclave-ingress','Osteoclave Fulcrum · arrival','Movement','The formation can use Deep Strike subject to normal arrival restrictions.');break;
+    case 'Osteoclave Fulcrum':
+     // A lone Hexmark already receives all three native Deep Strike prompts.
+     if(s.unit==='Hexmark Destroyer')break;
+     bearer(s,'hypercrypt-osteoclave','Osteoclave Fulcrum','Pre-battle','All models in the bearer’s formation have Deep Strike. Declare the whole formation if selecting it for starting reserves.','start','either');
+     bearer(s,'hypercrypt-osteoclave-ingress','Osteoclave Fulcrum · arrival','Movement','When this formation makes an ingress move, every model can use Deep Strike to set up anywhere more than 8″ horizontally from all enemies, including inside the enemy deployment zone. Normal round restrictions apply.','during','own');
+     bearer(s,'hypercrypt-osteoclave-rapid','Osteoclave Fulcrum · Rapid Ingress','Movement','At the end of the opponent’s Movement phase in round two or later, if this formation uses Rapid Ingress it can set up using Deep Strike more than 8″ horizontally from every enemy unit, including inside the enemy deployment zone.','end','opponent');
+     break;
    }
   }
  }

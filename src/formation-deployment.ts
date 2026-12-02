@@ -12,7 +12,7 @@ import type {ArmyFormation} from './core-stratagems-11th';
 import {BATTLE_SIZES_2026} from './edition-2026';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 
-export function formationDeploymentReminders(army:ArmySelection,formations:ArmyFormation[],keywords:(unit:string)=>readonly string[]):GeneratedReminder[]{
+export function formationDeploymentReminders(army:ArmySelection,formations:ArmyFormation[],keywords:(unit:string)=>readonly string[],conditionalReserveUnits:readonly string[]=[]):GeneratedReminder[]{
  const out:GeneratedReminder[]=[];
  const prefix=army.faction==='Necrons'?'11e-necron-':'11e-formation-';
  const source='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
@@ -20,6 +20,8 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
   if(units.length)out.push({id:prefix+id,title,window,timing,turn:window==='Movement'||window==='End of your turn'?'own':window==='Shooting'||window==='End of opponent turn'?'opponent':'either',summary,units,source,origin:'army'});
  }
  const reserveEligible=formations.filter(f=>!keywords(f.body.unit).includes('FORTIFICATION')).map(f=>f.id);
+ const arrivals=[...new Set([...reserveEligible,...conditionalReserveUnits])];
+ const reserveBeforeBattle=conditionalReserveUnits.length>0&&!!army.units['C’tan Shard of the Deceiver'];
  const reserveLimit=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points/2;
  const entries=rosterCost2026(army).entries;
  const prices=new Map(entries.map(e=>[e.id,e.points]));
@@ -41,12 +43,12 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  add('reserve-declaration','Declare Strategic Reserves','Pre-battle','start',
   'Declare whole formations in Strategic Reserves before deployment. The starting allowance is '+reserveLimit+' points, including units embarked in reserved transports. This cap ends when the battle starts.'+aircraftAllowance+podAllowance+seedingAllowance+splitReserves,startingReserves);
  add('reserve-arrival','Strategic Reserves · ingress','Movement','during',
-  'In your Move Units step, select a unit in Strategic Reserves to arrive, normally from round two. Set it up wholly within 6″ of a battlefield edge and more than 8″ horizontally from enemies. Until round three, stay outside the enemy deployment zone. Apply any specific alternative placement or first-turn ability. An arriving unit normally cannot move again until the Charge phase. Embarked units arrive aboard their transport.',reserveEligible);
+  'In your Move Units step, select a unit in Strategic Reserves to arrive, normally from round two. Set it up wholly within 6″ of a battlefield edge and more than 8″ horizontally from enemies. Until round three, stay outside the enemy deployment zone. Apply any specific alternative placement or first-turn ability. An arriving unit normally cannot move again until the Charge phase. Embarked units arrive aboard their transport.'+(conditionalReserveUnits.length?' Each listed Starstele can return separately if a specific rule placed it in reserves after deployment.':''),arrivals);
  add('reserve-deadline','Strategic Reserves · round three deadline','End of battle round','end',
-  'At the end of battle round three, destroy reserves that have never made an ingress move. Exempt repositioned units and passengers aboard a transport that made ingress.',reserveEligible);
+  'At the end of battle round three, destroy reserves that have never made an ingress move. Exempt repositioned units and passengers aboard a transport that made ingress.'+(reserveBeforeBattle?' A Starstele placed in reserves before battle by Grand Illusion must meet this deadline.':''),reserveBeforeBattle?arrivals:reserveEligible);
  for(const window of ['End of your turn','End of opponent turn'] as const){
   add('final-reserves-'+window,'Strategic Reserves · final turn',window,'end',
-   'Only if this is the final player turn of the battle, destroy any units still in Strategic Reserves. Their destruction does not trigger rules for destroyed units.',reserveEligible);
+   'Only if this is the final player turn of the battle, destroy any units still in Strategic Reserves. Their destruction does not trigger rules for destroyed units.',arrivals);
  }
  const attached=formations.filter(f=>f.members.some(m=>m.attachedTo===f.id)).map(f=>f.id);
  const attackPhases=['Movement','Shooting','Fight'] as const;
