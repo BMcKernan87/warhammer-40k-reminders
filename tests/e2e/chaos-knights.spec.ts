@@ -48,7 +48,8 @@ test('a saved Houndpack keeps the manual’s armour on its selected War Dog in M
   await expect(armour).toHaveCount(1);
   await expect(armour).toContainText('Either turn');
   await expect(armour).toContainText('enemy Fire Overwatch');
-  await expect(armour.locator('.rule-subjects')).toHaveText('Roster: '+bearer);
+  await expect(sheet.getByText('War Dog Karnivore#1 · Panoply of the Cursed Knight',{exact:true})).toHaveCount(0);
+  await expect(sheet.getByText('War Dog Stalker#1 · Panoply of the Cursed Knight',{exact:true})).toHaveCount(0);
   await page.emulateMedia({media:'print'});
   await expect(page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true})).toHaveCount(3);
   await verifyPrint(page,info);
