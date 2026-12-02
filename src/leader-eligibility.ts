@@ -14,7 +14,7 @@ import {tauAdditionalLeaderPair} from './tau-muster-data';
 import {MECHANICUS_ARMY_SHEETS} from './mechanicus-army-data';
 import {MECHANICUS_SHEETS} from './mechanicus-data';
 import {SORORITAS_ARMY_SHEETS} from './sororitas-army-data';
-import {SORORITAS_SHEETS} from './sororitas-data';
+import {hasSororitasCatechism,SORORITAS_SHEETS} from './sororitas-data';
 import {GREY_KNIGHTS_ARMY_SHEETS,GREY_KNIGHTS_SHEETS} from './grey-knights-data';
 import {DEATH_GUARD_SHEETS,deathGuardAdditionalLeaderPair} from './death-guard-data';
 import {THOUSAND_SONS_SHEETS,thousandSonsMusterUnits,thousandSonsAdditionalBodyguards} from './thousand-sons-data';
@@ -100,6 +100,8 @@ export function instanceBodyguards(army:ArmySelection,leader:{id:string;unit:str
   const infantry=MECHANICUS_SHEETS.filter(s=>['IMPERIUM','INFANTRY','BATTLELINE'].every(tag=>s.keywords?.includes(tag)));
   return [...new Set([...base,...infantry.map(s=>s.unit)])];
  }
+ // The October Field Manual lists this extra Bodyguard on the enhancement itself.
+ if(hasSororitasCatechism(army,leader))return [...base,'Repentia Squad'];
  if(army.faction==='Adepta Sororitas'&&BATTLELINE_INQUISITORS.has(leader.unit)){
   const infantry=SORORITAS_SHEETS.filter(s=>['IMPERIUM','INFANTRY','BATTLELINE'].every(tag=>s.keywords?.includes(tag)));
   return [...new Set([...base,...infantry.map(s=>s.unit)])];

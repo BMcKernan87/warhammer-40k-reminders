@@ -215,7 +215,12 @@ export function sororitasDetachmentReminders(army:ArmySelection,roster:readonly 
    }break;
    case '000009029004':if(leading){cue('Shooting','opponent','during','While the bearer leads this formation, all its models have a 5+ invulnerable save.',unit);cue('Movement','own','end','If the enemy uses Fire Overwatch, all models in this formation retain their 5+ invulnerable save while the bearer leads it.',unit);cue('Fight','either','during','While the bearer leads this formation, all its models have a 5+ invulnerable save.',unit);}break;
    case '000008470005':cue('Shooting','opponent','during','When an attack is allocated to the bearer model, change that attack’s Damage to 1. Other models receive no protection from this enhancement.');cue('Movement','own','end','If enemy Fire Overwatch attacks are allocated to the bearer model, change their Damage to 1.');cue('Fight','either','during','When an attack is allocated to the bearer model, change that attack’s Damage to 1.');break;
-   case '000009029005':cue('Pre-battle','either','during','Only the bearer model gains the PENITENT keyword. Its attached formation is a Penitent unit, but other models gain no PENITENT keyword.',unit);break;
+   case '000009029005':{
+    const attachment=f.root.unit==='Repentia Squad'?' The bearer leads '+f.root.id+'.':
+     !leading&&active.some(s=>s.unit==='Repentia Squad')?' The bearer can lead a Repentia Squad when forming attached units.':'';
+    cue('Pre-battle','either','during','Only the bearer model gains the PENITENT keyword. Its attached formation is a Penitent unit. The other models gain no PENITENT keyword from this enhancement.'+attachment,unit);
+    break;
+   }
    case '000009033005':for(const p of phases)cue(p,'either','during','The bearer model has Feel No Pain 5+.'+(p==='Shooting'||p==='Fight'||p==='Movement'?' Its Save characteristic is 2+; other models do not gain this save.':''));break;
    // Sacred Rites and the Triptych saving-throw exception are integrated into
    // the Acts of Faith reminder, so their per-phase die limit stays in one place.

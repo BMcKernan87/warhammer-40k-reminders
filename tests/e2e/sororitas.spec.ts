@@ -101,3 +101,28 @@ test('desktop 2,000-point Hallowed Martyrs saves Vahl, paid Paragon guns and sep
  await expect(weapons).toContainText('3 × Multi-melta');await expect(weapons).not.toContainText('Heavy bolter');
  await verifyPrint(page,info);
 });
+
+test('a paid second Canoness leads Repentia after reloading and in the printed formation',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Adepta Sororitas');
+ await page.getByRole('checkbox',{name:/Penitent Host/}).check();
+ for(const unit of ['Canoness','Canoness','Repentia Squad']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ const bearer='Canoness#2',body='Repentia Squad#1';
+ await field(page,'11th upgrade for squad','Canoness',2).selectOption('Catechism of Divine Penitence');
+ await field(page,'Attach squad','Canoness',2).selectOption(body);
+ await page.reload();
+ await expect(field(page,'Attach squad','Canoness',2)).toHaveValue(body);
+ await expect(field(page,'Attach squad','Canoness').locator('option[value="'+body+'"]')).toHaveCount(0);
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ const title=bearer+' · Catechism of Divine Penitence';
+ await expect(phaseCard(page,title)).toContainText('leads '+body);
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title)).toContainText('Only the bearer model gains');
+ await expect(printCard(page,title)).toContainText('leads '+body);
+ await verifyPrint(page,info);
+});

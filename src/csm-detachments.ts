@@ -476,7 +476,13 @@ export function csmDetachmentReminders(army:ArmySelection,roster:readonly Roster
     fire(body);overwatch(body);break;
    }
    case '000010988002':protect('Every model in this actual Chaos Lord with Jump Pack formation has a 5+ invulnerable save while the Shadowcowl Talisman bearer remains, including attached Bodyguards.');break;
-   case '000010988003':mine('Pre-battle','either','Only the actual Chaos Lord with Jump Pack bearer gains Daemon. Its own melee attacks gain +1 Attacks; attached Bodyguard models do not receive either personal grant.');if(blades.length)mine('Fight','either','Only the actual bearer’s melee attacks gain +1 Attacks. This personal Daemon grant does not make its Bodyguard models Daemons.');break;
+   case '000010988003':{
+    const attachment=f.root.unit==='Warp Talons'?' The bearer leads '+f.root.id+'.':
+     !leading&&active.some(s=>s.unit==='Warp Talons')?' The bearer can lead Warp Talons when forming attached units.':'';
+    mine('Pre-battle','either','Only the actual Chaos Lord with Jump Pack bearer gains Daemon. Its own melee attacks gain +1 Attacks. Attached Bodyguard models keep their own keywords and attack characteristics.'+attachment);
+    if(blades.length)mine('Fight','either','Only the actual bearer’s melee attacks gain +1 Attacks. This personal Daemon grant does not make its Bodyguard models Daemons.');
+    break;
+   }
   }
  }
  // Explicitly timed grants continue to their stated expiry after their source
