@@ -66,3 +66,29 @@ test('an Ork Incursion expands to a 2,000-point Waaagh! with paid weapons, separ
   await expect(sheet.getByText(ability,{exact:true})).toBeVisible();
  }
 });
+
+test('Ork shooting debuffs remain visible in every affected digital and printed phase',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Orks');
+ await addUnits(page,['Mek Gunz','Rukkatrukk Squigbuggies']);
+ await page.getByLabel('Main gun for Mek Gunz#1',{exact:true}).selectOption('Bubblechukka');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const panel=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ const card=(title:string,turn:string)=>panel.locator('.check').filter({has:page.getByText(title,{exact:true})}).filter({hasText:turn});
+ await panel.getByLabel('Show phase').selectOption('Shooting');
+ await expect(card('Mek Gunz#1 · Madcap Artillery · Bubblechukka','Your turn')).toContainText('wobbled enemy');
+ await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Opponent’s turn')).toContainText('Benefit of Cover');
+ await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage','Your turn')).toContainText('until your next turn starts');
+ await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy','Opponent’s turn')).toContainText('−1 to Hit');
+ for(const phase of ['Movement','Charge'] as const){
+  await panel.getByLabel('Show phase').selectOption(phase);
+  await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Your turn')).toContainText('start of your next turn');
+ }
+ await panel.getByLabel('Show phase').selectOption('Fight');
+ await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Either turn')).toHaveCount(1);
+ await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy','Either turn')).toHaveCount(1);
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText('Mek Gunz#1 · Madcap Artillery · wobbled enemy',{exact:true})).toHaveCount(4);
+ await expect(printed.getByText('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy',{exact:true})).toHaveCount(2);
+});

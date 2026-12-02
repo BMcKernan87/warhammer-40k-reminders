@@ -1,5 +1,5 @@
 import type {ArmySelection} from './catalog';
-import type {RosterInstance} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {eligibleOrkPassengers} from './ork-muster';
@@ -21,6 +21,11 @@ const ammo=effect('Ammo Runts',[shoot],'Once per battle for this unit, when sele
 const moreDakka=effect('More Dakka',[shoot],'This formation’s ranged attacks ignore cover. While riled up, they also gain Sustained Hits 1.');
 const moreDakkaSnap=effect('More Dakka',[snap],'This formation’s ranged attacks ignore cover. Snap shooting cannot trigger Sustained Hits.');
 const bomb=(repeated:boolean)=>effect(repeated?'Bomb Squigs':'Bomb Squig',[move],(repeated?'Once per turn and twice per battle for this unit':'Once per battle for this unit')+', after a Normal move in your Movement phase, choose a visible enemy within 12″. On a 3+ it suffers D3 mortal wounds.');
+export const ORK_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ 'Ghazghkull Thraka':['SUPREME COMMANDER'],
+ 'Kill Rig':['Wurrboy (psyker level 1)'],
+ 'Weirdboy':['Waaagh! Energy (psyker level 1)'],
+};
 const personal:Record<string,CardRule[]>={
  'Warboss':[effect('Boss’ Ammo Runt',[shoot],'Once per battle for this unit, when selected to shoot in your Shooting phase, add 1 to ranged Hit rolls made by the Warboss model only.',true),effect('Might Is Right',[charge,fight],'When its unit charges, the Warboss’s own melee weapons gain 3 Attacks and 2 Strength until turn end.',true)],
  'Warboss In Mega Armour':[effect('Krushin’ Impetus',[charge],'When this formation ends a charge, pick one engaged enemy. Roll once per model in this formation engaged with that enemy. Each 3+ deals one mortal wound.')],
@@ -162,6 +167,10 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
      const name=unit==='Ghazghkull Thraka'?'Da Grand Warlord’s Ladz':unit==='Big Mek With Shokk Attack Gun'?'Support Shokka':unit==='Mozrog Skragbad'?'Beast Snagga Following':'Boss of da Hunt';
      if(nearby.length)for(const stage of [incoming,incomingSnap])emit(name,stage,'Within 3″ of one of these friendly formations, the unjoined bearer has Lone Operative. Enemies outside 12″ cannot see or target it with indirect fire. Providers: '+nearby.join(', ')+'.',[id]);
    }
+ }
+ for(const source of expandRoster(army).filter(s=>s.unit==='Rukkatrukk Squigbuggies')){
+  const summary='If '+source.id+' covered an enemy it hit with a Squig Launcha, that enemy’s attacks have −1 to Hit until the start of your next turn. This applied effect remains if the Squigbuggies are destroyed after shooting.';
+  for(const [window,turn,timing] of [incoming,fight])output.push({id:'11e-ork-card:'+source.id+':squig-barrage-target:'+window+':'+turn,title:source.id+' · Squig Barrage · covered enemy',window,turn,timing,summary,units:[source.id],source:cards[source.unit].source,origin:'unit'});
  }
  return [...output,...orkVehicleDatasheetReminders(army,eligible)];
 }
