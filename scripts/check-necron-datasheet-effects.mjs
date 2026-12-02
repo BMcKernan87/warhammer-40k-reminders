@@ -18,7 +18,7 @@ const signatures={
  'Timesplinter Mantle':['Fight','melee attacks','−1','Hit'],
  'Chronometron':['Shooting','unengaged','5″','Normal move','charge'],
  'Reanimation Nodes':['Command','Infantry','6″','Feel No Pain 6+'],
- 'Ancient Cover':['Movement','friendly or enemy','not fully visible','cover'],
+ 'Ancient Cover':['Movement','friendly or enemy','prevents from being fully visible','every model in the attacking unit','cover'],
  'Fortification':['Shooting','engaged only','Fortifications','Pistol'],
  'Bound Creation':['Fight','Cryptek','Feel No Pain 4+'],
  'Systematic Vigour':['Fight','not fought','2+','after the enemy'],
@@ -77,7 +77,7 @@ const signatures={
  'The Silent King':['Shooting','6″','Leadership by 1','Battle-shock rolls'],
  'Evasion Engrams':['Shooting','Normal move','6″','declaring a charge'],
  'Transdimensional Displacement':['Movement','Advance','no maximum distance','8 inches horizontally'],
- 'Ancient Collector':['Command','leading','objective','Level of Control','end of a phase'],
+ 'Ancient Collector':['Command','originally attached','objective','Level of Control','end of a phase'],
  'Surrogate Hosts':['Command','eligible friendly host','Ignore its destruction triggers','full wounds'],
  'Relentless Combatants':['Charge','Fell Back','re-roll','Charge roll'],
  'Targeting Relay':['Shooting','one enemy unit it hit','Benefit of Cover','end of this phase'],
@@ -155,6 +155,9 @@ export function checkNecronDatasheetEffects(review,{catalog,roster,sheets,retinu
  }
  const digest=createHash('sha256').update(JSON.stringify(reviewed)).digest('hex');
  console.log(reviewed.length+' publisher datasheet and wargear fields; source digest '+digest);
+ // December 1, 2026, 20:06:33 export. A changed source description requires
+ // rereading its card even if the previous behavioral signature still passes.
+ assert.equal(digest,'828c49dd93e7aa201882df278d08b185a524c65b042f6b5d9601e36f5b0d6a0c','Published Necron card wording changed; reconcile the affected rules before updating the source digest.');
  if(errors.length)throw Error('Source-to-sheet mismatches:\n'+errors.join('\n'));
  console.log(reviewed.length+' named effects passed through '+cache.size+' distinct legal selections at '+review.revision);
 }
