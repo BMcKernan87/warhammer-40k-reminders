@@ -33,11 +33,11 @@ describe('Cursed Legion weapons and Charge reactions',()=>{
   const shot=cold(a,'-shooting')!;
   expect(shot.units).toEqual([id('Skorpekh Destroyers')]);
   expect(shot.summary).toContain('ranged weapons equipped by Plasmancer#1.');
-  expect(shot.summary).toContain('weapons equipped by Canoptek Tomb Crawlers#1 until the turn ends');
+  expect(shot.summary).toContain('weapons equipped by Canoptek Tomb Crawlers#1 until turn end');
   expect(shot.summary).not.toContain('equipped by Skorpekh Destroyers#1');
   const fight=cold(a,'')!;
-  expect(fight.summary.split('After the first')[0]).toContain('Skorpekh Destroyers#1');
-  expect(fight.summary.split('After the first')[0]).toContain('Plasmancer#1');
+  expect(fight.summary.split('When the first')[0]).toContain('Skorpekh Destroyers#1');
+  expect(fight.summary.split('When the first')[0]).toContain('Plasmancer#1');
  });
 
  it('shows Counterfire Strength only to selected models with a real return-fire permission',()=>{

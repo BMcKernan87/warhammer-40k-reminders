@@ -44,5 +44,5 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends poppler-utils
           pdftotext -raw -f 1 -l 1 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/necron-edition.txt"
-          pdftotext -raw -f 9 -l 10 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/cursed-legion.txt"
+          pdftotext -raw -f 1 -l 18 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/cursed-legion.txt"
           node scripts/check-necron-cursed-legion.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-edition.txt" "$RUNNER_TEMP/cursed-legion.txt"

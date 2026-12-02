@@ -6,7 +6,10 @@ const [reviewPath,coverPath,pagesPath]=process.argv.slice(2);
 const normalize=text=>text.toLowerCase().replace(/<[^>]+>/g,' ').replace(/&(?:nbsp|quot|rsquo);/g,' ').replace(/\s+/g,' ').trim();
 const review=JSON.parse(await readFile(reviewPath,'utf8'));
 const cover=normalize(await readFile(coverPath,'utf8'));
-const pack=normalize(await readFile(pagesPath,'utf8'));
+const pages=(await readFile(pagesPath,'utf8')).split('\f').map(normalize);
+const pack=pages.find(p=>p.includes('unnatural aggression')&&p.includes('spreading madness')&&p.includes('methodical murder'));
+assert(pack,'missing Cursed Legion Stratagem page');
+console.log('Printed Cursed Legion activations on PDF page '+(pages.indexOf(pack)+1));
 assert.equal(review.edition,11);
 assert.match(cover,/version\s*1\.3/, 'expected the September 30 Necrons faction pack v1.3');
 const detachment=review.detachments.find(d=>d.name==='Cursed Legion');
@@ -21,10 +24,15 @@ const expectations={
  'unnatural aggression':[/one or more of those enemy units/i,/one or more eligible enemies within 6″/i],
 };
 assert.deepEqual(published.map(s=>normalize(s.name)).sort(),Object.keys(expectations).sort());
-const recordedCharge=/your unit now (?:declares|resolves) a charge.{0,300}/.exec(pack)?.[0];
+const start=pack.indexOf('unnatural aggression');
+const section=pack.slice(start);
+const effectIndex=section.indexOf('effect:');
+assert(effectIndex>=0,'missing Unnatural Aggression effect');
+const recordedCharge=section.slice(effectIndex,effectIndex+570);
+console.log('Published charge clause: '+recordedCharge.split(' ').slice(0,20).join(' '));
 assert(recordedCharge,'find the actual Unnatural Aggression effect in the pack');
 const deniesBonus=/does not receive any charge bonus|does not receive a charge bonus|does not gain (?:any |a |the )?charge bonus/.test(recordedCharge);
-console.log('Faction Pack v1.3 p.10 explicitly denies a Charge bonus: '+deniesBonus);
+console.log('Faction Pack v1.3 expressly denies a Charge bonus: '+deniesBonus);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [catalog,roster,upgrades,reminders]=await Promise.all(['catalog','roster-instances','upgrades-2026','reminders-11th'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));

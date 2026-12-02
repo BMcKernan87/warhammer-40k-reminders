@@ -38,23 +38,20 @@ export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterI
   const weapon=window==='Fight'?'melee':'ranged';
   const text=[trigger];
   if(innate.length)text.push('Always add 2 to the Strength of '+weapon+' weapons equipped by '+innate.join(', ')+'.');
-  if(conditional.length)text.push('After the first time this turn attacks by a Destroyer Cult unit destroy an enemy unit or cause it to become Below Half-strength, finish resolving that unit’s attacks. Then add 2 to the Strength of '+weapon+' weapons equipped by '+conditional.join(', ')+' until the turn ends. A kill by a Bodyguard model in a Destroyer Cult formation also qualifies.');
+  if(conditional.length)text.push('When the first Destroyer Cult unit this turn destroys an enemy unit or causes it to become Below Half-strength with its attacks, finish resolving that unit’s attacks. Then add 2 to the Strength of '+weapon+' weapons equipped by '+conditional.join(', ')+' until turn end. A kill by a Bodyguard model in a Destroyer Cult formation also qualifies.');
   add(id,'Cursed Legion · Cold Fervour',window,turn,text.join(' '),units,'during',9);
  };
  cold('cold-fervour-shooting','Shooting','own',f=>f.members,'Your Shooting phase.');
  cold('cold-fervour','Fight','either',f=>f.members,'Either Fight phase.');
  cold('cold-fervour-movement','Movement','opponent',f=>f.members.some(m=>necronKeywords.TITANIC.has(m.unit))?[]:f.members,'During permitted Fire Overwatch or Hyperspace Hunters attacks. This effect does not grant an attack.');
- cold('cold-fervour-return','Shooting','opponent',f=>{
-  if(army.detachments2026?.includes('Awakened Dynasty')&&formations.length>1&&f.members.some(m=>necronKeywords.CHARACTER.has(m.unit)))return f.members;
-  return f.members.filter(m=>m.unit==='Hexmark Destroyer');
- },'Only when Multi-threat Eliminator or another applicable rule permits return fire.');
+ cold('cold-fervour-return','Shooting','opponent',f=>f.members.filter(m=>m.unit==='Hexmark Destroyer'),'When Multi-threat Eliminator permits this Hexmark to fire at the attacking enemy.');
 
  for(const window of ['Shooting','Fight'] as const){
   const own=window==='Shooting'?'own':'either';
   const attacking=nonHeavy.filter(f=>window==='Fight'||f.members.some(hasNecronRangedWeapon));
-  add('methodical-'+window.toLowerCase(),'Methodical Murder · 1CP',window,own,'Choose a unit that has not been selected to shoot or fight this phase. Its weapons gain Sustained Hits 1 until the phase ends.',attacking.map(f=>f.id));
+  add('methodical-'+window.toLowerCase(),'Methodical Murder · 1CP',window,own,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Choose a unit that has not been selected to shoot or fight this phase. Its weapons gain Sustained Hits 1 until the phase ends.',attacking.map(f=>f.id));
   add('image-'+window.toLowerCase(),'Image of Death · 1CP',window,window==='Shooting'?'opponent':'either','Immediately after an enemy chooses its targets, select a targeted Destroyer Cult unit. Subtract 1 from Hit rolls against that unit for the rest of the phase.',destroyers.map(f=>f.id));
-  if(destroyers.length)add('mortis-'+window.toLowerCase(),'Mortis Protocols · 1CP',window,own,'Immediately after a friendly Destroyer Cult unit destroys the first enemy unit it or another friendly Destroyer Cult unit has destroyed this turn, activate Reanimation Protocols for one eligible non-Monster, non-Vehicle Necron unit within 9″ of the destroying unit.',nonHeavy.map(f=>f.id));
+  if(destroyers.length)add('mortis-'+window.toLowerCase(),'Mortis Protocols · 1CP',window,own,'Immediately after your first enemy-unit kill by a Destroyer Cult unit this turn, activate Reanimation Protocols for one eligible non-Monster, non-Vehicle Necron unit within 9″ of the destroying unit.',nonHeavy.map(f=>f.id));
  }
  for(const window of ['Shooting','Charge'] as const){
   const remaining=window==='Charge'?' If used in your Shooting phase, the same unit may still charge after Advancing. It costs no further CP and you cannot use the Stratagem on a second unit this turn.':' It can be used now for the later charge even if this unit has no ranged weapon.';
