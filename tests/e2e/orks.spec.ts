@@ -78,7 +78,7 @@ test('Ork shooting debuffs remain visible in every affected digital and printed 
  await panel.getByLabel('Show phase').selectOption('Shooting');
  await expect(card('Mek Gunz#1 · Madcap Artillery · Bubblechukka','Your turn')).toContainText('wobbled enemy');
  await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Opponent’s turn')).toContainText('Benefit of Cover');
- await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage','Your turn')).toContainText('until your next turn starts');
+ await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage','Your turn')).toContainText('Until your next turn starts');
  await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy','Opponent’s turn')).toContainText('−1 to Hit');
  for(const phase of ['Movement','Charge'] as const){
   await panel.getByLabel('Show phase').selectOption(phase);
