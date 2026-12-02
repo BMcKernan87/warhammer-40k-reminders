@@ -1,5 +1,5 @@
 import {weaponAbilityText} from './weapon-abilities-11th';
-import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
+import {necronWeaponProfiles,type NecronWeaponProfile} from './necron-weapon-profiles.generated';
 import type {RosterInstance} from './roster-instances';
 import {NECRON_LOADOUTS,currentEquipmentName} from './necron-wargear';
 import type {TriggerRule} from './necron-battlefield-rules';
@@ -461,6 +461,15 @@ export function printedNecronWeapon(unit:string,phase:WeaponPhase,name:string){
   return necronWeaponProfiles[unit]?.find(p=>p.phase===type&&key(p.name)===key(name));
 }
 
+export function weaponStatline(profile:NecronWeaponProfile,extraRange=0){
+  if(!extraRange||profile.phase!=='Ranged')return profile.statline;
+  return profile.statline.replace(/^(\d+)″/,(_,value:string)=>{
+    const range=Number(value)+extraRange;
+    const half=profile.abilities.some(a=>/^(Rapid Fire|Melta)\b/i.test(a))?', half range '+range/2+'″':'';
+    return range+'″ (including Gauntlet of Compression'+half+')';
+  });
+}
+
 function bearerCount(squad:RosterInstance,profile:WeaponCue){
   let count:number|undefined;
   if(profile.optional)count=squad.wargear?.[profile.optional];
@@ -484,7 +493,7 @@ export function necronMovementWeapons(squad:RosterInstance){
   return {assault,heavy};
 }
 
-export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false){
+export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0){
   const snap=shooting===true;
   const choices=equipped(squad,profiles[squad.unit]?.[phase]??[]);
   const descriptions:string[]=[];
@@ -508,14 +517,14 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     });
     const individual=assigned?.length&&assigned.length<squad.modelLoadouts!.length
       ?' · '+(assigned.length===1?'model ':'models ')+assigned.join(', '):'';
-    const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,card.statline];
+    const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange)];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
   }
   return {text:descriptions.join(' '),hasAbilities};
 }
 
-export function weaponSummary(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false):string{
-  return necronWeaponDetails(squad,phase,shooting).text;
+export function weaponSummary(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0):string{
+  return necronWeaponDetails(squad,phase,shooting,extraRange).text;
 }
 
 export const weaponRules:TriggerRule[]=Object.entries(profiles).flatMap(([unit,phases])=>

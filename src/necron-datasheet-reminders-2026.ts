@@ -1,3 +1,4 @@
+import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
 import {printedNecronInvulnerableSave} from './necron-save-allocation';
 import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
@@ -6,7 +7,7 @@ import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArk
 import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
-import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponSummary} from './necron-weapon-cues';
+import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponStatline,weaponSummary} from './necron-weapon-cues';
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
@@ -92,7 +93,7 @@ const circumstances:Record<string,string>={
   'overlord':'When an attack is allocated to this model.',
   'command-shield':'When the attack’s Strength is greater than the Barge’s Toughness.',
 };
-function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstance[]):string{
+function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstance[],extraRange=0):string{
   const signals=typeof rule.signal==='string'?[rule.signal]:rule.signal;
   const trigger=signals[0];
   const intro=circumstances[rule.id]??(trigger==='phaseStart'||trigger==='phaseEnd'?'':ACTIONS[trigger]+'.');
@@ -101,7 +102,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   let text=typeof rule.text==='string'?rule.text:rule.text({bearer:squad,roster,eligibleRoster:roster,battle:createBattle(),actedThisTurn:()=>false});
   if(rule.id==='charge-reroll')return 'This unit can charge even if it Fell Back this turn. You may re-roll its Charge roll.';
   if(rule.id==='skorpekh-lord')return 'When the Lord himself ends a Charge move, choose one enemy unit within Engagement Range of his model. Roll one D6. On 2–5 it suffers D3 mortal wounds, or D3+3 on a 6.';
-  if(rule.id==='hunters')return 'Once per turn. '+text+' '+weaponSummary(squad,'shoot','normal reaction');
+  if(rule.id==='hunters')return 'Once per turn. '+text+' '+weaponSummary(squad,'shoot','normal reaction',extraRange);
   if(rule.id==='optimised'){
     const selected=squad.weaponCounts?Object.entries(squad.weaponCounts).filter(([,n])=>n>0).map(([name])=>name):[squad.equipment??NECRON_LOADOUTS[squad.unit]?.primary?.[0]];
     const cues:string[]=[];
@@ -117,14 +118,14 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   if(rule.id==='ghost-repair')return 'Once per turn for this Ark, immediately after an enemy unit finishes its attacks, choose one friendly Warriors formation within 3″ that lost wounds to those attacks. Activate its Reanimation Protocols. Each Warriors formation can benefit from Repair Barge only once per turn across all Arks.';
   if(rule.id==='hex-hits')return 'Whenever this Hexmark uses Fire Overwatch, its snap shots hit on unmodified 2+; hits are not critical hits and Hit rolls cannot be re-rolled.';
   if(rule.id==='hex-overwatch')return 'Once per turn across your army, one unit with Inescapable Death may use Fire Overwatch for 0 CP, even if you already used it on a different unit this phase.';
-  if(rule.id==='hex-return')return 'Once per turn across your army: after an enemy finishes ranged attacks that targeted a friendly Necron unit within 3″ of this Hexmark model, one eligible Hexmark within 3″ of that friendly target may shoot the attacker only, if it is an eligible target. This is normal reactive shooting with the enmitic disintegrator pistols, not snap shooting; apply Ignores Cover. Do not use Inescapable Death’s 2+ snap-shot rule or other phase-locked rules.';
+  if(rule.id==='hex-return')return 'Once per turn across your army: after an enemy finishes ranged attacks that targeted a friendly Necron unit within 3″ of this Hexmark model, one eligible Hexmark within 3″ of that friendly target may shoot the attacker only, if it is an eligible target. This is normal reactive shooting with the enmitic disintegrator pistols, not snap shooting; apply Ignores Cover. Do not use Inescapable Death’s 2+ snap-shot rule or other phase-locked rules.'+(extraRange?' '+weaponSummary(squad,'shoot','normal reaction',extraRange):'');
   if(rule.id==='doomsday-still')return 'Your Movement phase: if this model remains stationary, its doomsday cannon gains Devastating Wounds until turn end.';
   if(rule.id==='timesplinter-mantle')text='This formation has Stealth (Benefit of Cover against ranged attacks if every model has Stealth); incoming melee attacks suffer −1 to Hit.';
   if(rule.id==='cover')return 'During ranged attack allocation, a friendly or enemy model that this Starstele prevents from being fully visible to every model in the attacking unit has the Benefit of Cover against that attack, unless the weapon ignores cover.';
   if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1. The aura starts at 3″; both effects apply when their respective conditions occur.';
   if(rule.id==='atomic')text='Increase the range of Mechanical Augmentation by 3″ for the rest of the battle, up to 12″.';
   if(rule.id==='orb')text+=' Across your army, you can resurrect at most one unit each turn. A given unit can benefit from an Orb only once that turn.';
-  if(rule.id==='tachyon')text+=' '+printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!.statline+'.';
+  if(rule.id==='tachyon')text+=' '+weaponStatline(printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!,extraRange)+'.';
   if(rule.id==='vault'){
     const powers=necronWeaponProfiles[squad.unit].filter(p=>p.abilities.includes("C'tan Power"));
     const choices=powers.map(p=>{
@@ -225,6 +226,8 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   const ids=new Set<string>();
   const battleRoster=necronBattleRoster(army,roster);
   const formations=necronBattleFormations(army,roster);
+  const gauntletFormations=new Set(formations.filter(f=>f.members.some(m=>upgradeName2026(army,m)==='Gauntlet of Compression'
+    &&eligibleUpgrades2026(army,m.unit).some(option=>option.name==='Gauntlet of Compression'))).map(f=>f.id));
   // A joined retinue is part of its original Bodyguard until battle end. Its
   // surviving models keep that Bodyguard's unit abilities (core 19.04), but do
   // not inherit dead original models' weapons, personal saves or wargear.
@@ -233,6 +236,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   for(const squad of [...battleRoster,...retainedBodies]){
     const retainedBody=!liveIds.has(squad.id);
     const formation=formations.find(f=>f.members.some(m=>m.id===squad.id)||(retainedBody&&f.originalBody.id===squad.id));
+    const extraRange=formation&&gauntletFormations.has(formation.id)?6:0;
     const body=formation?.leading.some(m=>m.id===squad.id)?formation.originalBody:undefined;
     for(const rule of BATTLEFIELD_RULES){
       // Include the decision in Movement as well as its consequence in Shooting.
@@ -255,9 +259,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       for(const window of windows){
         if(window==='Movement'&&rule.id.startsWith('weapons-')&&necronKeywords.TITANIC.has(squad.unit))continue;
         const weapon=rule.id.startsWith('weapons-');
-        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement'):undefined;
+        const weaponDetails=weapon?necronWeaponDetails(squad,window==='Fight'?'fight':'shoot',window==='Movement',extraRange):undefined;
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
-        let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster);
+        let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster,extraRange);
         if(!summary)continue;
         if((rule.id==='macro-projector'||rule.id==='macro-mandible')&&squad.modelLoadouts){
           const choice=rule.id==='macro-projector'?'Atomiser beam and nanoscarab projector':'Accelerator mandible';

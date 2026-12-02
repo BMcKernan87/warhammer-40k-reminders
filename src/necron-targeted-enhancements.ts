@@ -4,7 +4,7 @@ import type {necronFormationRoots} from './necron-retinues';
 import {hasNecronRangedWeapon, hasNumericNecronMove, necronKeywords} from './necron-wargear';
 import {eligibleUpgrades2026, upgradeName2026} from './upgrades-2026';
 import {expandRoster} from './roster-instances';
-import {necronBattleFormations} from './necron-battle-units';
+import {handRetaliation,necronBattleFormations} from './necron-battle-units';
 
 type Formation = ReturnType<typeof necronFormationRoots>[number];
 const source = 'https://wahapedia.ru/wh40k11ed/factions/necrons/';
@@ -43,6 +43,21 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
           summary, source, origin: 'detachment', units: targets});
       };
       switch (name) {
+        case 'Gravitic Bolas':
+          add('bolas-move', name + ' · pinned movement', 'Movement',
+            'Only if this bearer previously hit and pinned an enemy unit in your Shooting phase, subtract 2″ from that enemy unit’s Move characteristic. The effect lasts until the start of your next turn, even if the bearer leaves play. Moves with a fixed maximum use their own distance.', [original.id], 'opponent');
+          add('bolas-charge', name + ' · pinned charge', 'Charge',
+            'Only if this bearer pinned an enemy unit in your Shooting phase, subtract 2 from that unit’s Charge rolls until the start of your next turn. This applies to the enemy’s reactive charges in your turn as well as charges in its own turn.', [original.id]);
+          break;
+        case 'Gauntlet of Compression':
+          if(formation&&armed.has(formation.id)){
+            add('gauntlet-overwatch',name,'Movement',
+              'Add 6″ to the ranged weapon Range of each equipped model in this formation while the bearer is present. The weapon rows show the adjusted ranges. When using Fire Overwatch, the snap-shooting target must also be visible and within 24″ of the unit.',[formation.id],'opponent');
+            const retaliates=bearer.unit==='Hexmark Destroyer'||handRetaliation(army,formation);
+            if(retaliates)add('gauntlet-return',name+' · return fire','Shooting',
+              bearer.unit==='Hexmark Destroyer'?'When Multi-threat Eliminator permits this Hexmark to shoot the attacking enemy, use the enhanced weapon range. Measure its separate 3″ trigger to the friendly target.':'When Nanosaturation permits this formation to snap shoot the attacking enemy, use the enhanced weapon ranges and retain the separate 24″ target limit.',[formation.id],'opponent');
+          }
+          break;
         case 'Prelocational Optimiser':
           // The bearer must still supply the enhancement when selected to
           // shoot, but the original Gate and Infantry eligibility need not.
