@@ -73,6 +73,8 @@ test('mobile Ultramarines preserve 2,000 points, two Victrix specialists, actual
  await expect(desolation).toContainText('4 × Superkrak Rocket Launcher');await expect(desolation).toContainText('1 × Vengor Launcher');await expect(desolation).not.toContainText('5 × Superkrak Rocket Launcher');
  const victrix=printCard(page,'Victrix Honour Guard#1 · Ranged weapon profiles').filter({hasText:'Your turn'});await expect(victrix).toContainText('5 × Master-crafted Bolt Carbine');
  await expect(printCard(page,'Victrix Honour Guard#1 · Melee weapon profiles')).toContainText('1 × Blades of Honour');
+ await expect(printCard(page,'Captain#1 · Melee weapon profiles')).toContainText('Power Fist A 8');
+ await expect(printCard(page,'Intercessor Squad#1 · Melee weapon profiles')).not.toContainText('Finest Hour');
  const cargo=printCard(page,'Impulsor#1 · Declare passengers');await expect(cargo).toContainText('Company Heroes#1 (4 models, 4 spaces)');await expect(cargo).not.toContainText('Intercessor Squad#1');await expect(cargo).not.toContainText('Victrix Honour Guard#1');
  await expect(printCard(page,'Impulsor#1 · Orbital Comms Array')).toContainText('Scouts 6');
  await verifyPrint(page,info);
@@ -90,6 +92,9 @@ test('desktop Black Spear preserves 2,000 points, mixed Kill Teams, three paid C
  for(const name of ['Decimus Kill Team#1','Deathwatch Terminator Squad#1','Indomitor Kill Team#1'])await expect(cargo).not.toContainText(name);
  await expect(printCard(page,'Rhino#1 · Declare passengers')).toContainText('Deathwatch Veterans#1 (11 models, 11 spaces)');
  const term=printCard(page,'Deathwatch Terminator Squad#1 · Ranged weapon profiles').filter({hasText:'Your turn'});await expect(term).toContainText('3 × Cyclone Missile Launcher');await expect(term).toContainText('4 × Storm Bolter');
+ await expect(term).toContainText('Thunderous Force if used · Range 30″, half range 15″');
+ await expect(term).toContainText('Thunderous Force if used · Range 42″');
+ await expect(printCard(page,'Deathwatch Terminator Squad#1 · Melee weapon profiles')).toContainText('Might of Heroes if used · S 10');
  await expect(printCard(page,'Corvus Blackstar#1 · Ranged weapon profiles').filter({hasText:'Your turn'})).toContainText('2 × Stormstrike Missile Launcher');
  await expect(printCard(page,'Captain#1 · Melee weapon profiles')).toContainText('The Thief of Secrets');
  await verifyPrint(page,info);
