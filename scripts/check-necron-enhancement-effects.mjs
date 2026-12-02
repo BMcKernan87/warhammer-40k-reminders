@@ -21,7 +21,7 @@ const configs={
  'Atomic Disintegrators':[tech,'Shooting',/anti.monster 5\+.*anti.vehicle 5\+/,/anti.monster 5\+.*anti.vehicle 5\+/],
  'Gauntlet of Compression':[tech,'Shooting',/add 6.*range characteristic/,/range.*6″/],
  'Gravitic Bolas':[tech,'Shooting',/pinned.*subtract 2.*move.*subtract 2.*charge rolls/,/pinned.*subtract 2″.*move.*2 from its charge rolls/],
- 'Destroyer Ankh':[lord,'Fight',/add 2.*attacks characteristic.*melee weapons/,/\+2.*melee attacks|add 2.*attacks/],
+ 'Destroyer Ankh':[lord,'Fight',/add 2.*attacks characteristic.*melee weapons/,/\+2 melee weapon attacks|add 2.*attacks/],
  'Murdermind':[tech,'Movement',/destroyer cult.*add 3.*move/,/bearer alone gains 3″ move/],
  'Mark of the Nekrosor':[destroyer,'Fight',/add 1.*hit roll/,/add 1.*hit rolls/],
  'Cursed Circlet':[destroyer,'Shooting',/surge move.*d6/,/surge.*d6/],
