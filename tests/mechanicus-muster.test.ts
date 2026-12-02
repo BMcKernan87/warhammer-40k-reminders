@@ -154,3 +154,32 @@ it('reopens old Dominus and detachment names while retaining squad identity and 
  expect(saved.instances?.find(s=>s.unit==='Tech-priest Dominus')?.id).toBe('Tech-Priest Dominus#1');
  expect(saved.warlordId).toBe('Tech-Priest Dominus#1');expect(validateSelection(saved)).toBe(true);
 });
+
+it.each(['Inquisitor','Inquisitor Coteaz','Inquisitor Draxus','Inquisitor Greyfax'])('%s can lead either Hastarii datasheet through the Rangers permission without a Rangers unit',agent=>{
+ for(const target of ['Hastarii Fusiliers','Hastarii Exterminators']){
+  const before=build([agent,target,'Servitor Battleclade','Skitarii Marshal','Skorpius Dunerider']);
+  expect(()=>join(before,agent,'Servitor Battleclade')).toThrow();
+  const a=join(join(before,agent,target),'Skitarii Marshal',target);
+  const body=squad(a,target);
+  expect(mechanicusFormations(a).find(f=>f.root.id===body.id)?.members.map(s=>s.unit)).toEqual([target,agent,'Skitarii Marshal']);
+  const passengers=mechanicusCargoFormations(a,squad(a,'Skorpius Dunerider')).find(f=>f.root.id===body.id);
+  expect(passengers?.spaces).toBe(7);
+  expect(assignedAgentReminders(a).find(r=>r.title.endsWith('Authority of the Inquisition'))?.units).toContain(body.id);
+  const reopened=openSavedArmies(JSON.parse(JSON.stringify(initialStore(a))));
+  expect(reopened.retained).toEqual([]);
+  expect(squad(reopened.store.profiles[0].army,agent).attachedTo).toBe(body.id);
+ }
+});
+it('separates Greyfax’s anti-Psyker snap shots from conditional normal retaliatory fire by her Hastarii',()=>{
+ const army=join(build(['Inquisitor Greyfax','Hastarii Fusiliers'],'Strike Force',['Eradication Cohort']),'Inquisitor Greyfax','Hastarii Fusiliers');
+ const read=(a:ArmySelection)=>generate11thReminders(a).filter(r=>r.title==='Inquisitor Greyfax#1 · Psyoculum');
+ const rows=read(army),view=(phase:string)=>rows.filter(r=>r.window===phase);
+ expect(view('Movement').map(r=>[r.turn,r.timing])).toEqual([['opponent','end']]);
+ expect(view('Movement')[0].summary).toMatch(/Fire Overwatch.*Psyker.*4\+/);
+ expect(view('Shooting').map(r=>r.turn).sort()).toEqual(['opponent','own']);
+ const reactive=view('Shooting').find(r=>r.turn==='opponent')!;
+ expect(reactive.units).toEqual(['Hastarii Fusiliers#1','Inquisitor Greyfax#1']);
+ expect(reactive.summary).toContain('Analytic Reprisals');
+ expect(read({...army,detachments2026:['Rad-Zone Corps']}).some(r=>r.window==='Shooting'&&r.turn==='opponent')).toBe(false);
+ expect(read(setInstanceAttachment(army,'Inquisitor Greyfax#1',null))).toEqual([]);
+});

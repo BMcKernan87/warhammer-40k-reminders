@@ -96,9 +96,24 @@ export function instanceBodyguards(army:ArmySelection,leader:{id:string;unit:str
   const available=[...GSC_UNITS,...gscAlliedMusterUnits(army)];
   return available.includes(leader.unit)?base.filter(u=>available.includes(u)):[];
  }
- if(army.faction==='Adeptus Mechanicus'&&BATTLELINE_INQUISITORS.has(leader.unit)){
-  const infantry=MECHANICUS_SHEETS.filter(s=>['IMPERIUM','INFANTRY','BATTLELINE'].every(tag=>s.keywords?.includes(tag)));
-  return [...new Set([...base,...infantry.map(s=>s.unit)])];
+ if(army.faction==='Adeptus Mechanicus'){
+  const targets=new Set(base);
+  if(BATTLELINE_INQUISITORS.has(leader.unit)){
+   for(const sheet of MECHANICUS_SHEETS){
+    if(['IMPERIUM','INFANTRY','BATTLELINE'].every(tag=>sheet.keywords?.includes(tag)))targets.add(sheet.unit);
+   }
+  }
+  const character=MECHANICUS_ARMY_SHEETS.find(s=>s.unit===leader.unit);
+  // Faction Pack v1.4, pp. 12–15. Test the permission, irrespective of
+  // whether Rangers or Breachers are actually present in the roster.
+  if(character?.keywords?.includes('CHARACTER')){
+   if(targets.has('Skitarii Rangers')){
+    targets.add('Hastarii Exterminators');
+    targets.add('Hastarii Fusiliers');
+   }
+   if(character.attachmentRole==='leader'&&targets.has('Kataphron Breachers'))targets.add('Servitor Battleclade');
+  }
+  return [...targets];
  }
  // The October Field Manual lists this extra Bodyguard on the enhancement itself.
  if(hasSororitasCatechism(army,leader))return [...base,'Repentia Squad'];

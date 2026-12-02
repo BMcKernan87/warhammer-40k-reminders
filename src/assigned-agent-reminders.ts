@@ -3,6 +3,12 @@ import {spaceMarineAgentName} from './space-marines-data';
 import {spaceMarineMusterUnits} from './space-marines-muster-data';
 import {spaceMarineKeywords} from './space-marines-keywords';
 import {spaceMarineCargoFormations} from './space-marines-transports';
+import {mechanicusCargoFormations} from './mechanicus-transports';
+import {sororitasCargoFormations,sororitasSplitCargoFormations} from './sororitas-transports';
+import {astraCargoFormations} from './astra-transports';
+import {eligibleCustodesPassengers} from './custodes-transports';
+import {greyKnightsCargoFormations} from './grey-knights-transports';
+import {agentTransports} from './agent-transports';
 import {chapterSplitPlans} from './space-marine-chapters-splits';
 import {mechanicusMusterUnits} from './mechanicus-army-data';
 import {mechanicusKeywords} from './mechanicus-keywords';
@@ -17,7 +23,7 @@ import {knightWeaponCount,knightLoadoutFor} from './knight-loadouts';
 import {rosterCost2026} from './datasheets-2026';
 import {ASSIGNED_AGENT_SHEETS,assignedAgentHost} from './assigned-agent-data';
 import {knightJoinedBodyguard} from './leader-eligibility';
-import {expandRoster} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 
@@ -30,6 +36,14 @@ function weaponEffect(raw:string,snap:boolean){
  return weaponAbilityText(titleCase(raw),snap);
 }
 
+function hostCarriesFormation(army:ArmySelection,carrier:RosterInstance,root:string,roster:readonly RosterInstance[]):boolean{
+ if(isSpaceMarineFaction(army.faction))return spaceMarineCargoFormations(army,carrier,roster).some(f=>f.root.id===root);
+ if(army.faction==='Adeptus Custodes')return eligibleCustodesPassengers(army,carrier,roster).some(s=>s.id===root);
+ const cargo=army.faction==='Adeptus Mechanicus'?mechanicusCargoFormations:
+  army.faction==='Adepta Sororitas'?sororitasCargoFormations:
+  army.faction==='Astra Militarum'?astraCargoFormations:army.faction==='Grey Knights'?greyKnightsCargoFormations:undefined;
+ return cargo?.(army,carrier,roster).some(f=>f.root.id===root)??false;
+}
 export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
  if(army.faction!=='Imperial Agents'&&!assignedAgentHost(army.faction))return [];
  const result:GeneratedReminder[]=[];
@@ -39,6 +53,7 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
  const useLimit=doubled?'Twice per battle, at most once per battle round':'Once per battle';
  const roster=expandRoster(army);
  const parts=isSpaceMarineFaction(army.faction)&&roster.some(s=>s.knightGear?.['Battle formation']==='Split unit')?chapterSplitPlans(army,roster).filter(p=>p.valid).flatMap(p=>p.parts):[];
+ let agents:ReturnType<typeof agentTransports>|undefined;
  const traders=roster.filter(s=>s.unit==='Rogue Trader Entourage');
  for(const squad of roster){
   const unit=isSpaceMarineFaction(army.faction)?spaceMarineAgentName(squad.unit):army.faction==='Adepta Sororitas'?sororitasAgentName(squad.unit):guard?astraAgentName(squad.unit):squad.unit;
@@ -97,7 +112,10 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    emit('serum','Healing Serum','Command','While the Rejuvenat Adept is alive, if its unit is below Starting Strength, return up to D3 destroyed non-Character models to that unit.','own','start',formation);
   }
   if(unit==='Inquisitor Greyfax'&&body){
-   for(const phase of ['Movement','Shooting'] as const)emit('psyoculum','Psyoculum',phase,'Ranged attacks by models in Greyfax’s led unit critically wound Psyker units on an unmodified Wound roll of 4+.','either','during',formation);
+   const effect='Models in Greyfax’s led unit critically wound Psyker units on an unmodified ranged Wound roll of 4+.';
+   const hasHostReactions=army.faction==='Adeptus Mechanicus'||army.faction==='Adepta Sororitas';
+   emit('psyoculum','Psyoculum','Movement',(hasHostReactions?'When this formation uses Fire Overwatch at the end of the enemy Movement phase, apply Psyoculum. ':'Apply Psyoculum when a rule permits this formation to shoot during Movement. ')+effect,hasHostReactions?'opponent':'either',hasHostReactions?'end':'during',formation);
+   emit('psyoculum','Psyoculum','Shooting',effect,hasHostReactions?'own':'either','during',formation);
    for(const phase of ['Shooting','Fight'] as const)emit('no-mercy','No Mercy',phase,'Models in Greyfax’s led unit gain +1 to Hit when attacking a target below Half-strength.',phase==='Shooting'?'own':'either','during',formation);
   }
   if(unit==='Inquisitor Coteaz'){
@@ -121,16 +139,16 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    if(alternates.length)emit('assignment','Shadow Assignment','Pre-battle','When declaring formations, you may replace this model with an equal- or lower-cost different Assassin. Available replacements: '+alternates.map(x=>x.unit).join(', ')+'.');
   }
   if(body&&['Inquisitor','Inquisitor Greyfax','Inquisitor Draxus','Inquisitor Coteaz'].includes(unit)){
-   const targetSheet=ASSIGNED_AGENT_SHEETS.find(s=>s.unit===body.unit);
-   const keys=targetSheet?.keywords??[];
-   const carriers=roster.filter(s=>{
-    if(isSpaceMarineFaction(army.faction)&&spaceMarineCargoFormations(army,s,roster).some(g=>g.root.id===(part?.root.id??body.id)))return true;
-    if(s.unit==='Imperial Rhino')return keys.includes('AGENTS OF THE IMPERIUM')&&keys.includes('INFANTRY')&&!keys.includes('TERMINATOR');
-    if(s.unit==='Inquisitorial Chimera')return body.unit==='Inquisitorial Agents';
-    if(s.unit==='Sisters of Battle Immolator')return keys.includes('ORDO HERETICUS')&&keys.includes('INFANTRY');
-    return s.unit==='Corvus Blackstar'&&keys.includes('DEATHWATCH')&&keys.includes('INFANTRY');
-   });
-   if(carriers.length)for(const phase of ['Pre-battle','Movement'] as const)emit('authority','Authority of the Inquisition',phase,'While leading, the Inquisitor may embark with its Bodyguard in a transport eligible for that Bodyguard. All passengers must still fit its capacity.','either','during',formation);
+   const agentCargo=agents??=agentTransports(army);
+   const root=part?.root.id??body.id;
+   const whole=roster.filter(c=>agentCargo.eligible.get(c.id)?.includes(root)||hostCarriesFormation(army,c,root,roster));
+   const split=roster.filter(c=>!whole.includes(c)&&(agentCargo.splitPassengerIds.get(c.id)?.has(squad.id)||
+    army.faction==='Adepta Sororitas'&&sororitasSplitCargoFormations(army,c,roster).some(f=>f.root.id===root&&f.members.some(m=>m.id===squad.id))));
+   if(whole.length||split.length){
+    const available=whole.length?' The whole formation fits in '+whole.map(c=>c.id).join(' or ')+'.':'';
+    const divided=split.length?' If you split the Sisters, '+squad.id+' can ride in '+split.map(c=>c.id).join(' or ')+' only with the half it joins and only if its actual passengers fit.':'';
+    for(const phase of ['Pre-battle','Movement'] as const)emit('authority','Authority of the Inquisition',phase,'While leading, the Inquisitor may embark with its Bodyguard in a transport eligible for that Bodyguard.'+available+divided,'either','during',formation);
+   }
   }
   if(unit==='Imperial Navy Breachers'){
    for(const phase of attacks)emit('breaching','Breaching Team',phase,'Models in this unit may re-roll Wound rolls of 1, or any Wound roll when their target is within range of an objective marker.','either','during',wholeUnit);
@@ -254,14 +272,14 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
   if(army.faction==='Adeptus Mechanicus'){
    const reactions=mechanicusReactionShooting(army,squad,roster);
    if(reactions.length){
-    const ids=new Set(['weapons','no-mercy','xenos'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
+    const ids=new Set(['weapons','no-mercy','xenos','psyoculum'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
     for(const row of result.filter(r=>ids.has(r.id)&&r.turn==='own'))result.push({...row,id:row.id+'-mechanicus-reaction',turn:'opponent',summary:'Only when making normal reaction shots through '+reactions.join('; or ')+': '+row.summary});
    }
   }
   if(army.faction==='Adepta Sororitas'){
    const reactions=sororitasReactionShooting(army,squad,roster);
    if(reactions.length){
-    const ids=new Set(['weapons','no-mercy','xenos'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
+    const ids=new Set(['weapons','no-mercy','xenos','psyoculum'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
     for(const row of result.filter(r=>ids.has(r.id)&&r.turn==='own'))result.push({...row,id:row.id+'-sororitas-reaction',turn:'opponent',summary:'Only when making normal reaction shots through '+reactions.join('; or ')+': '+row.summary});
    }
   }

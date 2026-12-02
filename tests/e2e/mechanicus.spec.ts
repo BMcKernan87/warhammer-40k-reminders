@@ -109,3 +109,32 @@ test('desktop 2,000-point Haloscreed saves Thulia, attached Halo robots and fixe
  await expect(servitorGuns).toContainText('3 × Incendine igniter');await expect(servitorGuns).toContainText('1 × Meltagun');
  await verifyPrint(page,info);
 });
+
+test('a saved Greyfax and Skitarii Marshal lead five Hastarii into a transport and onto the correct reaction sheet',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Adeptus Mechanicus');
+ await page.getByRole('checkbox',{name:/Eradication Cohort/}).check();
+ const agent='Inquisitor Greyfax',body='Hastarii Fusiliers',root=body+'#1';
+ for(const unit of [agent,body,marshal,battleclade,dunerider]){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await expect(field(page,'Attach squad',agent).locator('option[value="Servitor Battleclade#1"]')).toHaveCount(0);
+ await field(page,'Attach squad',agent).selectOption(root);
+ await field(page,'Attach squad',marshal).selectOption(root);
+ await page.reload();
+ await expect(field(page,'Attach squad',agent)).toHaveValue(root);
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(phaseCard(page,dunerider+'#1 · Declare passengers')).toContainText(root+' (7 spaces)');
+ await page.getByLabel('Show phase').selectOption('Movement');
+ const title=agent+'#1 · Psyoculum';
+ await expect(phaseCard(page,title)).toHaveCount(1);
+ await expect(phaseCard(page,title)).toContainText('Fire Overwatch');
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ await expect(phaseCard(page,title).filter({hasText:'Analytic Reprisals'})).toContainText(root);
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title).filter({hasText:'Analytic Reprisals'})).toHaveCount(1);
+ await verifyPrint(page,info);
+});
