@@ -1,7 +1,7 @@
 import {currentNecronDetachment} from './necron-detachment-names';
 import {eligibleChapterUpgrades} from './space-marine-chapters-upgrades';
 import {isSpaceMarineFaction} from './space-marines-factions';
-import {eligibleSpaceMarineUpgrades} from './space-marines-upgrades';
+import {spaceMarineUpgradeOptionsByDetachment} from './space-marines-upgrades';
 import {eligibleAeldariUpgrades} from './aeldari-upgrades';
 import {eligibleDrukhariUpgrades} from './drukhari-upgrades';
 import {eligibleCsmUpgrades} from './csm-detachment-data';
@@ -29,7 +29,7 @@ import {NECRON_ENHANCEMENT_POINTS,REPEATABLE_NECRON_UPGRADES,PANTHEON_BINDINGS} 
 import {NECRON_CHARACTER_BEARERS,DESTROYER_BEARERS,OVERLORD_BEARERS,REMAINING_NECRON_SOURCE} from './necron-remaining-detachments';
 import {COURT_BEARERS,HYPERCRYPT_BEARERS,COURT_HYPERCRYPT_SOURCE} from './necron-canoptek-hypercrypt';
 import {expandRoster,reconcileInstanceAttachments} from './roster-instances';
-export interface Upgrade2026 {name:string;baseName?:string;faction:ArmySelection['faction'];detachment:string;unit:string;source:string;points?:number;repeatable?:boolean;countsTowardLimit?:boolean}
+export interface Upgrade2026 {name:string;baseName?:string;equivalentDetachments?:string[];faction:ArmySelection['faction'];detachment:string;unit:string;source:string;points?:number;repeatable?:boolean;countsTowardLimit?:boolean}
 const NECRON_SOURCE='https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf';
 export const UPGRADES_2026:readonly Upgrade2026[]=[
  {name:'Enlivened Sentinels',faction:'Necrons',detachment:'Hand of the Dynasty',unit:'Necron Warriors',source:NECRON_SOURCE},
@@ -147,7 +147,19 @@ export const UPGRADES_2026:readonly Upgrade2026[]=[
  {name:'Dread Majesty',faction:'Necrons',detachment:'Starshatter Arsenal',unit:'Overlord with translocation shroud',source:REMAINING_NECRON_SOURCE}
 ];
 export function eligibleUpgrades2026(army:ArmySelection,unit:string,id?:string):Upgrade2026[]{
- if(isSpaceMarineFaction(army.faction))return [...eligibleSpaceMarineUpgrades(army,unit,id),...eligibleChapterUpgrades(army,unit,id)].filter((u,i,all)=>all.findIndex(v=>v.name===u.name)===i).map(u=>({...u,unit,faction:army.faction,source:'https://wahapedia.ru/wh40k11ed/factions/space-marines/'}));
+ if(isSpaceMarineFaction(army.faction)){
+  const options=[...spaceMarineUpgradeOptionsByDetachment(army,unit,id),...eligibleChapterUpgrades(army,unit,id)];
+  // These Marine reprints have the same name, price and effect. Keep the
+  // existing saved name and retain each source that accepts this bearer.
+  const result=new Map<string,Upgrade2026>();
+  for(const option of options){
+   const first=result.get(option.name);
+   if(first){
+    (first.equivalentDetachments??=[first.detachment]).push(option.detachment);
+   }else result.set(option.name,{...option,unit,faction:army.faction,source:'https://wahapedia.ru/wh40k11ed/factions/space-marines/'});
+  }
+  return [...result.values()];
+ }
  if(army.faction==='Aeldari')return eligibleAeldariUpgrades(army,unit,id).map(u=>({...u,unit,faction:'Aeldari',source:'https://wahapedia.ru/wh40k11ed/factions/aeldari/'}));
  if(army.faction==='Drukhari')return eligibleDrukhariUpgrades(army,unit,id).map(u=>({...u,unit,faction:'Drukhari',source:'https://wahapedia.ru/wh40k11ed/factions/drukhari/'}));
  if(army.faction==='Chaos Space Marines')return eligibleCsmUpgrades(army,unit,id).map(u=>({...u,unit,faction:'Chaos Space Marines',source:'https://wahapedia.ru/wh40k11ed/factions/chaos-space-marines/'}));

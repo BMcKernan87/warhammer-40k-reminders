@@ -43,7 +43,7 @@ function permission(u:Upgrade,tags:Set<string>,unit:string):boolean{
   default:return true;
  }
 }
-export function eligibleSpaceMarineUpgrades(army:ArmySelection,unit:string,id?:string){
+export function spaceMarineUpgradeOptionsByDetachment(army:ArmySelection,unit:string,id?:string){
  if(!isSpaceMarineFaction(army.faction)||!spaceMarineCards(army.faction)[unit])return [];
  const selected=spaceMarineSelectedDetachments(army),roster=expandRoster(army),found=roster.find(s=>s.unit===unit&&(!id||s.id===id));
  if(id&&!found)return [];
@@ -55,9 +55,11 @@ export function eligibleSpaceMarineUpgrades(army:ArmySelection,unit:string,id?:s
   if(u.repeatable)return physical.some(m=>!spaceMarineKeywords(army,squad,m.model).has('EPIC HERO'))&&permission(u,tags,unit);
   return physical.some(m=>{const k=spaceMarineKeywords(army,squad,m.model);return k.has('CHARACTER')&&!k.has('EPIC HERO')&&permission(u,k,unit);});
  }).map(u=>({...u,bearerModels:u.repeatable?[]:[...new Set(physical.filter(m=>{const k=spaceMarineKeywords(army,squad,m.model);return k.has('CHARACTER')&&!k.has('EPIC HERO')&&permission(u,k,unit);}).map(m=>m.model))]}));
- // Beacon Angelis and Venator Omni-auspex have identical prices and effects
- // in their two detachments. Keep one stable saved name if both are supplied.
- return result.filter((u,i)=>result.findIndex(v=>v.name===u.name)===i);
+ return result;
+}
+export function eligibleSpaceMarineUpgrades(army:ArmySelection,unit:string,id?:string){
+ const options=spaceMarineUpgradeOptionsByDetachment(army,unit,id);
+ return options.filter((u,i)=>options.findIndex(v=>v.name===u.name)===i);
 }
 export function selectedSpaceMarineUpgrade(army:ArmySelection,squad:RosterInstance){
  const selected=army.upgrades2026?.[squad.id]??army.upgrades2026?.[squad.unit]??squad.enhancement;

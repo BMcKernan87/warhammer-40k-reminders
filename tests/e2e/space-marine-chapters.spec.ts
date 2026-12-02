@@ -140,3 +140,28 @@ for(const plan of CHAPTER_ACCEPTANCE_ARMIES)test((plan.battleSize==='Incursion'?
  }
  await verifyPrint(page,info);expect(errors).toEqual([]);
 });
+
+test('a Dark Angels Captain keeps one Tempered in Battle aura when its eligible detachment sources change',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army list').fill('Dark Angels\nWrath of the Rock\nCaptain\n  • Enhancement: Tempered in Battle (Wrath of the Rock)');
+ await page.getByRole('button',{name:'Import list',exact:true}).click();
+ const enhancement=field(page,'11th upgrade for squad','Captain#1');
+ await expect(enhancement).toHaveValue('Tempered in Battle');
+ await page.getByRole('checkbox',{name:/^Tacticus Firestorm Force/}).check();
+ await expect(enhancement).toHaveValue('Tempered in Battle');
+ await page.getByRole('checkbox',{name:/^Wrath of the Rock/}).uncheck();
+ await page.reload();
+ await expect(enhancement).toHaveValue('Tempered in Battle');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Command');
+ const title='Tempered in Battle · Captain#1';
+ const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ const cards=sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+ await expect(cards).toHaveCount(1);
+ await expect(cards).toContainText('Battle-shock rolls');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText(title,{exact:true})).toHaveCount(5);
+ await verifyPrint(page,info);
+});
