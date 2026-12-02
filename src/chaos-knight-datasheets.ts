@@ -5,7 +5,7 @@ import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {chaosKnightMusterUnits, CHAOS_KNIGHT_SHEETS} from './chaos-knights-data';
 import {daemonMusterUnits} from './chaos-daemons-data';
-import {resolvedWarDogCharacterIds,walkerText} from './chaos-knight-detachments';
+import {eligibleChaosKnightUpgrades,resolvedWarDogCharacterIds,walkerText} from './chaos-knight-detachments';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {knightWeaponCount} from './knight-loadouts';
 import {equippedWeaponText} from './knight-card-rules';
@@ -100,11 +100,24 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     }
     if(stats.demise)for(const when of everyPhase)add('Deadly Demise '+stats.demise,when,'On destruction roll D6 after any required emergency disembarkation. On a 6 each unit within 6″ suffers '+stats.demise+' mortal wounds. Determine random damage separately for each affected unit.');
     if(stats.damage)for(const when of everyPhase)add('Damaged',when,'At 1–'+stats.damage.threshold+' wounds remaining, subtract '+stats.damage.oc+' from this model’s Objective Control and 1 from its Hit rolls.');
+    const chosen=army.upgrades2026?.[id]??army.upgrades2026?.[unit];
+    const upgrade=!dreadblades&&chosen&&eligibleChaosKnightUpgrades(army,unit,id).some(u=>u.name===chosen)?chosen:undefined;
+    const bonuses={rangeBonus:upgrade==='Soul-Spoor Auspicator'?{name:upgrade,inches:6}:undefined,ignoresCover:upgrade==='Snarling Rivalry',
+      assault:upgrade==='Loping Predator'||upgrade==='Bestial Aspect'||upgrade==='Blade of Celerity'};
     for(const when of [shoot,fight,snap]){
       if(when===snap&&hasKeyword(squad,'TITANIC'))continue;
       const phase=when===fight?'Fight':'Shooting';
-      const text=equippedWeaponText(squad,stats,phase,when===snap);
+      const text=equippedWeaponText(squad,stats,phase,when===snap,knightWeaponCount,bonuses);
       if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text);
+    }
+    if(!dreadblades&&hasKeyword(squad,'WAR DOG')&&army.detachments2026?.includes('Houndpack Lance')){
+      for(const when of [incoming,fight]){
+        const ranged=equippedWeaponText(squad,stats,'Shooting',false,knightWeaponCount,{...bonuses,reaction:true});
+        const melee=equippedWeaponText(squad,stats,'Fight',false);
+        const options=[ranged&&'Shoot: '+ranged,melee&&'Fight: '+melee].filter(Boolean);
+        if(options.length)add('Animalistic Rage · equipped attacks',when,
+          'Only after this War Dog is destroyed before being selected to attack in this phase. Before Deadly Demise choose to shoot or fight. Only the unit that destroyed this War Dog can be targeted, and only if eligible. Shooting uses normal Hit rolls. '+options.join(' '));
+      }
     }
     if(dreadblades&&hasKeyword(squad,'TITANIC'))add('Super-heavy Walker',move,walkerText);
     // Dreadblades may bring one Titanic Knight or up to three War Dogs, never both.
@@ -120,7 +133,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
         const recipients=[...dogs,...(self&&!snapAttack?[squad]:[]),...eligibleExtras];
         if(!recipients.length)continue;
         let text=rule.text;
-        if(dogs.length)text+=' Applies to friendly War Dogs within '+grant.distance+'″ of '+id+': '+dogs.map(s=>s.id).join(', ')+'.';
+        if(dogs.length)text+=' Applies to friendly War Dogs within '+grant.distance+'″ of '+id+', or '+(grant.distance+3)+'″ while Dominion is active for this model: '+dogs.map(s=>s.id).join(', ')+'.';
         if(self&&!snapAttack)text+=' If at least two War Dogs are within this aura, Masters of the Pack also applies it to '+id+'.';
         if(eligibleExtras.length)text+=' Throne Tyrannicus can share this aura with one other Character selected within 9″ during your Command phase, until your next Command phase: '+eligibleExtras.map(s=>s.id).join(', ')+'.';
         add(rule.name,when,text,[...new Set(recipients.map(s=>s.id))]);

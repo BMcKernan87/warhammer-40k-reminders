@@ -1,3 +1,4 @@
+import {printedWeaponStatline} from './printed-weapon-statline.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
@@ -14,9 +15,7 @@ for(const sheet of review.records){
  expected.delete(sheet.unit);
  const rows=[];
  for(const w of sheet.wargear){
-  if(!['Ranged','Melee'].includes(w.type)||!w.name||![w.a,w.s,w.ap,w.d].every(v=>/^(?:\d*D\d+(?:\+\d+)?|-?\d+)$/.test(v))||!/^(-|[2-6])$/.test(w.bs_ws))throw Error('Unexpected weapon profile '+sheet.unit+' '+w.name);
-  if(w.type==='Ranged'&&!/^\d+$/.test(w.range)||w.type==='Melee'&&w.range!=='Melee')throw Error('Unexpected range '+w.name);
-  const statline=(w.type==='Ranged'?w.range+'″, ':'')+'A '+w.a+', '+(w.type==='Ranged'?'BS ':'WS ')+(w.bs_ws==='-'?'–':w.bs_ws+'+')+', S '+w.s+', AP '+w.ap+', D '+w.d;
+  const statline=printedWeaponStatline(w,sheet.unit);
   const abilities=w.description ? w.description.split(',').map(k=>title(k.trim())) : [];
   if(rows.some(p=>p.name===w.name&&p.phase===w.type))throw Error('Duplicate weapon '+sheet.unit+' '+w.name);
   rows.push({name:w.name,phase:w.type,statline,abilities});

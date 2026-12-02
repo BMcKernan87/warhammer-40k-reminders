@@ -1,0 +1,33 @@
+name: Published Chaos Knight weapons
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/chaos-knight-weapon-data.generated.ts
+      - src/chaos-knight-datasheets.ts
+      - src/chaos-knight-detachments.ts
+      - src/knight-card-rules.ts
+      - src/knight-loadouts.ts
+      - scripts/check-chaos-knight-weapon-effects.mjs
+      - scripts/import-knight-datasheet-rules.mjs
+      - scripts/printed-weapon-statline.mjs
+      - .github/workflows/published-chaos-knight-weapons.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild current-edition weapon profiles
+        run: node scripts/import-knight-datasheet-rules.mjs --current --chaos
+      - name: Compare the published profiles to the application
+        run: git diff --exit-code -- src/chaos-knight-weapon-data.generated.ts
+      - run: npm install --no-audit --no-fund
+      - name: Exercise every legal size and weapon combination through the phase sheet
+        run: node scripts/check-chaos-knight-weapon-effects.mjs
