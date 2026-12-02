@@ -59,7 +59,7 @@ try{
   assert(row?.summary.includes(amount),title+' did not apply '+amount);
   for(const cue of ['Canoptek Macrocytes#1 model 4','once-per-battle-round use','Necron Warriors#1 re-roll','Overlapping beams apply once'])assert(row.summary.includes(cue),title+' missing '+cue);
  }
- assert(get('Protocol of the Undying Legions','Shooting').summary.includes('Immortals#1 heals D3 wounds (2D3 in beam range)'));
+ assert.match(get('Protocol of the Undying Legions','Shooting').summary,/Immortals#1(?:, [^.]+)? (?:each heal|heals) D3 wounds \(2D3 in beam range\)/);
  assert(!sheets.generate11thReminders(equip('Accelerator mandible')).some(r=>r.title.includes('Resurrection Orb')&&r.summary.includes('projector bearer')));
  const detachments=['Cursed Legion','Pantheon of Woe','Starshatter Arsenal','Cryptek Conclave','Hypercrypt Legion'];
  const rosterWithSources={...equipped,instances:[...roster.expandRoster(equipped),{id:'Skorpekh Destroyers#1',unit:'Skorpekh Destroyers',models:3},{id:'C’tan Shard of the Nightbringer#1',unit:'C’tan Shard of the Nightbringer',models:1}]};
