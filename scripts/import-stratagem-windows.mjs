@@ -11,7 +11,7 @@ export function stratagemWindows(records) {
     const text = when.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().split(',')[0];
     const timing = /\bstart of\b/i.test(text) ? 'start' : /\bend of\b/i.test(text) ? 'end' : 'during';
     const windows = {};
-    if (/^Any phase\b/i.test(text)) {
+    if (/^(?:(?:at )?(?:the )?(?:start|end) of )?any phase\b/i.test(text)) {
       for (const phase of phases) windows[phase] = ['either',timing];
     } else {
       // The broad export turn column conflates “your Shooting phase or the Fight phase”.
