@@ -176,3 +176,63 @@ describe('original Necron formation sources in intrinsic reminders',()=>{
   expect(necronDatasheetReminders2026(army('Trazyn the Infinite')).some(r=>r.title.includes('Ancient Collector'))).toBe(false);
  });
 });
+
+// December 1 export, checked December 2 against the current Wraiths, Praetorians,
+// Skorpekh Lord, Silent King and Starshatter cards. Official faction pack v1.3
+// pp29–31 corrects the Canoptek range and Night Scythe and confirms Wraith Form
+// on a granted Normal move. Official core 15.11, 21.03 and 24.17 govern charges and Hover.
+describe('Necron datasheet abilities during out-of-turn moves',()=>{
+ it('shows a single charge reminder at each applicable timing and keeps Crimson Harvest personal',()=>{
+  const a=setInstanceAttachment(army('Skorpekh Lord','Skorpekh Destroyers','Triarch Praetorians'),'Skorpekh Lord#1','Skorpekh Destroyers#1');
+  const harvest=named(a,'Crimson Harvest');
+  expect(harvest.map(r=>[r.window,r.turn,r.timing,r.units])).toEqual([
+   ['Charge','own','during',['Skorpekh Lord#1']],['Charge','opponent','end',['Skorpekh Lord#1']],
+  ]);
+  expect(harvest[1].summary).toMatch(/Heroic Intervention.*Engagement Range of his model.*2–5.*D3.*D3\+3/);
+  const praetorians=named(a,'Relentless Combatants');
+  expect(praetorians.map(r=>[r.window,r.turn,r.timing]).sort()).toEqual([
+   ['Charge','opponent','end'],['Charge','own','during'],['Movement','own','during'],
+  ]);
+  expect(praetorians.find(r=>r.window==='Charge'&&r.turn==='own')?.summary).toMatch(/Fell Back.*re-roll/);
+  expect(praetorians.find(r=>r.turn==='opponent')?.summary).toMatch(/Heroic Intervention.*re-roll/);
+ });
+
+ it('limits Szarekh’s charge aura to the legal formations for each type of charge',()=>{
+  const a=army('The Silent King','Ghost Ark','Night Scythe','Doom Scythe','Convergence Of Dominion','Triarch Stalker','Transcendent C’tan');
+  const charge=named(a,'Phaeron of the Blades').filter(r=>r.window==='Charge');
+  expect(charge).toHaveLength(2);
+  expect(charge.find(r=>r.turn==='own')?.units).toEqual(['The Silent King#1','Ghost Ark#1','Night Scythe#1','Triarch Stalker#1']);
+  expect(charge.find(r=>r.turn==='opponent')).toMatchObject({timing:'end',units:['The Silent King#1','Triarch Stalker#1']});
+ });
+
+ it('applies Hover to a Night Scythe’s charges and granted Normal moves, without offering Heroic Intervention',()=>{
+  const base=army('Night Scythe','Doom Scythe');
+  expect(named(base,'Hover').map(r=>[r.window,r.turn,r.units])).toEqual([
+   ['Movement','own',['Night Scythe#1']],['Charge','own',['Night Scythe#1']],
+  ]);
+  const hover=named({...base,detachments2026:['Starshatter Arsenal']},'Hover');
+  expect(hover[2]).toMatchObject({window:'Shooting',turn:'opponent',units:['Night Scythe#1'],summary:expect.stringContaining('Reactive Reposition')});
+ });
+
+ it('lists Wraith Form in the reaction that the selected detachment actually grants',()=>{
+  const a=setInstanceAttachment(army('Canoptek Wraiths','Technomancer','Canoptek Doomstalker'),'Technomancer#1','Canoptek Wraiths#1');
+  const windows=(detachment:string)=>named({...a,detachments2026:[detachment]},'Wraith Form');
+  expect(windows('Awakened Dynasty').map(r=>[r.window,r.turn])).toEqual([['Movement','own']]);
+  const court=windows('Canoptek Court'),arsenal=windows('Starshatter Arsenal');
+  expect(court.map(r=>[r.window,r.turn])).toEqual([['Movement','own'],['Movement','opponent']]);
+  expect(arsenal.map(r=>[r.window,r.turn])).toEqual([['Movement','own'],['Shooting','opponent']]);
+  expect(arsenal[1]).toMatchObject({timing:'during',units:['Canoptek Wraiths#1']});
+  expect(arsenal[1].summary).toMatch(/after an enemy finishes shooting this formation.*up to D6″.*one D6 per surviving model.*attached models.*4\+/);
+  expect(windows('Annihilation Legion').some(r=>r.turn==='opponent')).toBe(false);
+ });
+
+ it.each(['Cryptothralls','Canoptek Tomb Crawlers'])('retains Wraith Form with surviving %s and checks its actual Canoptek keyword',retinue=>{
+  const attached=setInstanceAttachment(army('Technomancer','Canoptek Wraiths',retinue),'Technomancer#1','Canoptek Wraiths#1');
+  const a=setRetinue(attached,retinue+'#1','Canoptek Wraiths#1');
+  const surviving=expandRoster(a).filter(s=>s.unit===retinue);
+  const reactions=(detachment:string,live=surviving)=>necronDatasheetReminders2026({...a,detachments2026:[detachment]},live).filter(r=>r.title.includes('Wraith Form')&&r.turn==='opponent');
+  expect(reactions('Starshatter Arsenal')).toMatchObject([{window:'Shooting',units:[retinue+'#1']}]);
+  expect(reactions('Canoptek Court')).toHaveLength(retinue==='Canoptek Tomb Crawlers'?1:0);
+  expect(reactions('Starshatter Arsenal',expandRoster(a).filter(s=>s.unit==='Technomancer'))).toEqual([]);
+ });
+});

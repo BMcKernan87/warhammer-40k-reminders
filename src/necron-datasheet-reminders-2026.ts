@@ -1,4 +1,5 @@
 import type {ArmySelection} from './catalog';
+import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArkPassengers,necronTransportFormations} from './necron-retinues';
 import {CONVERGENCE_OF_DOMINION,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
@@ -32,7 +33,7 @@ function referenceWindows(rule:TriggerRule):ReminderWindow[]{
   if(rule.id==='tomb-shield-save')return ['Shooting','Fight'];
   if(rule.id==='tunnelling')return ['End of opponent turn'];
   if(rule.id==='warden')return ['Movement','Shooting','Charge'];
-  if(rule.id==='praetorian-fallback')return ['Movement','Charge'];
+  if(rule.id==='praetorian-fallback')return ['Movement'];
   if(rule.id==='cover'||rule.id==='tomb-shadowloom')return ['Shooting'];
   if(rule.id==='harbinger'||rule.id==='lokhust-lead')return ['Shooting'];
   if(rule.id==='united')return ['Fight'];
@@ -95,6 +96,8 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   const side=rule.turn==='own'?'Your turn. ':rule.turn==='opponent'?'Opponent’s turn. ':'';
   const limit=rule.limit==='plasmacytes'?'One use per equipped Plasmacyte. ':rule.limit?'Once per '+rule.limit+'. ':'';
   let text=typeof rule.text==='string'?rule.text:rule.text({bearer:squad,roster,eligibleRoster:roster,battle:createBattle(),actedThisTurn:()=>false});
+  if(rule.id==='charge-reroll')return 'This unit can charge even if it Fell Back this turn. You may re-roll its Charge roll.';
+  if(rule.id==='skorpekh-lord')return 'When the Lord himself ends a Charge move, choose one enemy unit within Engagement Range of his model. Roll one D6. On 2–5 it suffers D3 mortal wounds, or D3+3 on a 6.';
   if(rule.id==='hunters')return 'Once per turn. '+text;
   if(rule.id==='optimised'){
     const selected=squad.weaponCounts?Object.entries(squad.weaponCounts).filter(([,n])=>n>0).map(([name])=>name):[squad.equipment??NECRON_LOADOUTS[squad.unit]?.primary?.[0]];
@@ -246,11 +249,25 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         ids.add(id);
         const candidates=targets?' Eligible '+(rule.id==='trazyn'?'models':'formations')+': '+targets.join(', ')+'.':
           joined?' While joined: '+joined.members.map(m=>m.id).join(', ')+'.':'';
-        output.push({id,title:squad.id+' · '+rule.title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
+        const chargeReaction=rule.id==='skorpekh-lord'||rule.id==='charge-reroll';
+        const ownMove=rule.id==='wraith-form'||rule.id==='praetorian-fallback';
+        const reminder:GeneratedReminder={id,title:squad.id+' · '+rule.title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
-          turn:overwatch?'opponent':movementDefence?'either':rule.turn,
-          previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'?{window,units:[squad.id]}:undefined,units:affected});
+          turn:overwatch?'opponent':movementDefence?'either':chargeReaction||ownMove?'own':rule.turn,
+          previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'?{window,units:[squad.id]}:undefined,units:affected};
+        output.push(reminder);
+        if(chargeReaction)output.push({...reminder,id:id+'-heroic-intervention',turn:'opponent',timing:'end',
+          summary:'When this unit uses Heroic Intervention at the end of the enemy Charge phase. '+(rule.id==='charge-reroll'?'You may re-roll its Charge roll.':summary)+candidates});
+        if(rule.id==='wraith-form'&&formation){
+          const options=army.detachments2026??[];
+          const has=(key:string)=>formation.members.some(m=>necronKeywords[key]?.has(m.unit));
+          const reaction=(key:string,name:string,phase:'Movement'|'Shooting',trigger:string)=>output.push({...reminder,
+            id:'11e-necron-extra-'+key+'-'+squad.id+'-'+phase,title:squad.id+' · Wraith Form · '+name,window:phase,timing:'during',turn:'opponent',units:[formation.id],
+            summary:trigger+' If the formation makes that Normal move over an enemy, choose one enemy it crossed when the move ends. Roll one D6 per surviving model in the formation, including attached models. Each 4+ inflicts one mortal wound.'});
+          if(options.includes('Canoptek Court')&&has('CANOPTEK'))reaction('wraith-form-reactive','Reactive Subroutines','Movement','In the opponent’s Movement phase, Reactive Subroutines allows a Canoptek unit within 8″ of an enemy that just ended a Normal, Advance or Fall Back move to make a Normal move of up to 6″.');
+          if(options.includes('Starshatter Arsenal')&&!has('MONSTER')&&!has('TITANIC'))reaction('wraith-form-reposition','Reactive Reposition','Shooting','In the opponent’s Shooting phase, after an enemy finishes shooting this formation, Reactive Reposition allows it to make a Normal move of up to D6″.');
+        }
       }
     }
   }
@@ -429,9 +446,10 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    // The current card retains "Reinforcements step" wording. Core 09.02/20.04
    // resolves reserve arrivals as ingress moves in the Move Units step.
    emit('quantum-invader','Quantum Invader','Movement','In the Move Units step of your first, second or third Movement phase, this model may make an ingress move regardless of mission rules.','during',[s.id],'own');
-   emit('hover','Hover','Movement','When taking to the skies, do not subtract 2″ from the maximum distance.');
+   emit('hover','Hover','Movement','Before making a Normal, Advance or Fall Back move, you may take to the skies. Hover preserves the full maximum move distance.','during',[s.id],'own');
+   emit('hover','Hover','Charge','Before the charge roll, you may take to the skies. With Hover this does not reduce the maximum charge distance by 2″.','during',[s.id],'own');
+   if(army.detachments2026?.includes('Starshatter Arsenal'))emit('hover-reposition','Hover · Reactive Reposition','Shooting','If Reactive Reposition grants this model a Normal move after the enemy shoots it, it may take to the skies without reducing that move’s maximum distance by 2″.','during',[s.id],'opponent');
   }
-  if(s.unit==='Canoptek Wraiths'&&army.detachments2026?.includes('Canoptek Court'))emit('wraith-form-reactive','Wraith Form · Reactive Subroutines','Movement','In the opponent’s Movement phase, if Reactive Subroutines lets this formation make a Normal move over an enemy, Wraith Form can trigger. Choose one crossed enemy and roll one D6 per surviving model in this formation, with each 4+ causing a mortal wound.','during',[f?.id??s.id]);
   if(s.unit==='Ophydian Destroyers'&&(s.models??1)>0)emit('tunnelling-ingress','Tunnelling Horrors · ingress','Movement','If Tunnelling Horrors was used at the end of your opponent’s previous turn, this unit must make an ingress move in your Movement phase, including on your first turn.','during',[s.id],'own');
   if(s.unit==='Canoptek Scarab Swarms')for(const window of controlWindows)emit('chittering','Chittering Swarm',window,'While an enemy unit is within Engagement Range of this surviving Scarab unit, subtract 1 from the OC of every model in that enemy unit (minimum 1), including models not themselves in Engagement Range. '+(roster.some(m=>necronKeywords.CRYPTEK.has(m.unit))?'While this Scarab unit is within 6″ of a surviving friendly Cryptek model, its Scarab models have OC 1. ':'')+'Apply the current conditions when checking objective control at the end of each phase and turn. Battle-shocked models retain OC “–”.','end',[s.id],'either');
   if(s.unit==='Catacomb Command Barge')for(const window of controlWindows)emit('carrier','Carrier Wave (Aura)',window,'While a friendly Necron unit is within 6″ of this surviving Barge, every model in that unit gains +1 OC. Measure the unit’s range when checking objective control at the end of each phase and turn. Battle-shocked models retain OC “–”.','end',formations.map(root=>root.id),'either');
@@ -439,9 +457,13 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    for(const window of PHASES)emit('leadership','The Silent King · Leadership',window,'While a friendly Necron unit is within 6″ of the surviving Szarekh model, improve that unit’s Leadership by 1. Use that characteristic for Leadership and Battle-shock rolls whenever a rule calls for them, including outside the Command phase.','during',formations.map(root=>root.id),'either');
    // The official September 30 v1.3 replacement for Bringer of Unity applies to all Necrons.
    emit('march','Relentless March (Aura)','Movement','If selected this battle round, friendly Necron units within 6″ of Szarekh gain +2″ Move, including friendly Monsters.','during',formations.map(root=>root.id),undefined,'https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf');
-   const nonMonsters=formations.filter(root=>!root.members.some(m=>necronKeywords.MONSTER.has(m.unit))).map(root=>root.id);
-   emit('blades','Phaeron of the Blades (Aura)','Charge','If selected this battle round, friendly non-Monster Necron units within 6″ of Szarekh may re-roll charge rolls.','during',nonMonsters);
-   emit('blades','Phaeron of the Blades (Aura)','Fight','If selected this battle round, eligible friendly non-Monster units within 6″ of Szarekh add 1 to melee Strength.','during',nonMonsters);
+   const bladesCandidates=formations.filter(root=>!root.members.some(m=>necronKeywords.MONSTER.has(m.unit)));
+   const nonMonsters=bladesCandidates.map(root=>root.id);
+   const chargers=(mode:'standard'|'intervention')=>bladesCandidates.filter(root=>canDeclareCharge(key=>root.members.some(m=>necronKeywords[key]?.has(m.unit)),mode)).map(root=>root.id);
+   const normal=chargers('standard'),reactive=chargers('intervention');
+   if(normal.length)emit('blades','Phaeron of the Blades (Aura)','Charge','If selected this battle round, friendly non-Monster Necron units within 6″ of the surviving Szarekh model may re-roll charge rolls.','during',normal,'own');
+   if(reactive.length)emit('blades-intervention','Phaeron of the Blades (Aura)','Charge','When an eligible unit uses Heroic Intervention, it may re-roll its Charge roll if Phaeron of the Blades was selected this round and the unit is within 6″ of the surviving Szarekh model.','end',reactive,'opponent');
+   emit('blades','Phaeron of the Blades (Aura)','Fight','If selected this battle round, eligible friendly non-Monster units within 6″ of Szarekh add 1 to melee Strength.','during',nonMonsters,'either');
    for(const window of attackWindows)emit('stars','Phaeron of the Stars (Aura)',window,'If selected this battle round, when friendly non-Monster Necron units within 6″ of the surviving Szarekh model make permitted attacks, re-roll Wound rolls of 1. Hit rolls of 1 can also be re-rolled except when using snap shooting. Snap shooting, including Fire Overwatch, cannot re-roll Hit rolls or score Critical Hits.','during',nonMonsters);
    for(const window of PHASES)emit('menhirs','Triarchal Menhirs',window,'If Szarekh is destroyed, all remaining Triarchal Menhirs are also destroyed.');
   }
