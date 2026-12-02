@@ -44,3 +44,34 @@ export function canUseUnnaturalAggression(army:ArmySelection,formation:ArmyForma
 export function handRetaliation(army:ArmySelection,formation:ArmyFormation):boolean{
  return army.detachments2026?.includes('Hand of the Dynasty')===true&&formation.members.some(m=>m.unit==='Immortals'||m.unit==='Necron Warriors');
 }
+
+/** Amount and modifiers for one activation, using only the formations and equipment on this sheet. */
+export function necronReanimationModifiers(formations:readonly NecronFormation[],recipients:readonly string[],kind:'normal'|'orb'|'undying'):string{
+ const targetIds=new Set(recipients);
+ const targets=formations.filter(f=>targetIds.has(f.id));
+ if(!targets.length)return '';
+ const members=formations.flatMap(f=>f.members).filter(m=>(m.models??1)>0);
+ const beams=members.filter(m=>m.unit==='Canoptek Reanimator').map(m=>m.id);
+ const projector='Atomiser beam and nanoscarab projector';
+ const projectors=members.filter(m=>m.unit==='Canoptek Macrocytes'&&(m.wargear?.[projector]??0)>0).map(m=>{
+  const assigned=m.modelLoadouts?.findIndex(row=>row.primary===projector)??-1;
+  return m.id+(assigned>=0?' model '+(assigned+1):'');
+ });
+ const warriors=targets.filter(f=>f.originalBody.unit==='Necron Warriors'&&f.members.some(m=>
+  (m.models??1)>0&&(m.id===f.originalBody.id||m.retinueTo===f.originalBody.id))).map(f=>f.id);
+ const notes:string[]=[];
+ if(kind==='undying'){
+  for(const led of [true,false]){
+   const group=targets.filter(f=>f.leading.some(m=>(m.models??1)>0&&necronKeywords.CHARACTER.has(m.unit))===led);
+   if(!group.length)continue;
+   notes.push(group.map(f=>f.id).join(', ')+' heals '+(led?'D3+1':'D3')+' wounds'+(beams.length?' ('+(led?'2D3+1':'2D3')+' in beam range)':'')+'.');
+  }
+ }
+ if(beams.length){
+  const roll=kind==='orb'?'heal D6+D3 wounds':kind==='normal'?'heal 2D3 wounds':'include only one extra D3 in the amounts above';
+  notes.push('If the target is within 3″ of a surviving '+beams.join(' or ')+', '+roll+' for this activation. Overlapping beams apply once.');
+ }
+ if(projectors.length)notes.push('If the unit is within 3″ of a surviving projector bearer ('+projectors.join(', ')+'), that bearer may add 1 wound to this activation with its once-per-battle-round use.');
+ if(warriors.length)notes.push('Their Number is Legion lets '+warriors.join(', ')+' re-roll the dice that determine the wounds healed.');
+ return notes.join(' ');
+}

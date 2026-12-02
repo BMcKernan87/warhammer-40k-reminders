@@ -4,7 +4,7 @@ import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArkPassengers,necronTransportFormations} from './necron-retinues';
-import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations} from './necron-battle-units';
+import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
 import {necronMovementWeapons,necronWeaponDetails,printedNecronWeapon,weaponStatline,weaponSummary} from './necron-weapon-cues';
@@ -276,6 +276,11 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const title=weaponDetails&&!weaponDetails.hasAbilities?(window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'):rule.title;
         let summary=weaponDetails?.text??referenceText(rule,squad,battleRoster,extraRange,toolsOfDominion);
         if(!summary)continue;
+        if(rule.id==='orb'||rule.id==='ghost-repair'){
+          const recipients=rule.id==='orb'&&squad.unit!=='Catacomb Command Barge'?[formation?.id??squad.id]:targets??[];
+          const modifiers=necronReanimationModifiers(formations,recipients,rule.id==='orb'?'orb':'normal');
+          if(modifiers)summary+=' '+modifiers;
+        }
         if((rule.id==='macro-projector'||rule.id==='macro-mandible')&&squad.modelLoadouts){
           const choice=rule.id==='macro-projector'?'Atomiser beam and nanoscarab projector':'Accelerator mandible';
           const index=squad.modelLoadouts.findIndex(model=>model.primary===choice);

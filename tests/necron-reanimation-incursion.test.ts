@@ -27,6 +27,8 @@ it('resolves Reanimation once per battlefield formation in a legal 1,000-point I
  expect(activations[0].units?.toSorted()).toEqual([warriors,immortals,id('Canoptek Reanimator'),id('Doomsday Ark'),id('Skorpekh Destroyers'),id('Canoptek Scarab Swarms')].sort());
  expect(activations[0].summary).toMatch(/one wound.*coherency/);
  expect(activations[0].summary).toContain('can restore its lost Bodyguards');
+ expect(activations[0].summary).toContain('heal 2D3 wounds');
+ expect(activations[0].summary).toContain('Their Number is Legion lets '+warriors+' re-roll');
  expect(sheet.some(r=>r.title.includes('Nanoscarab Reanimation Beam')&&r.window==='Command')).toBe(true);
  expect(sheet.some(r=>r.title.includes('Resurrection Orb')&&r.window==='Fight')).toBe(true);
  expect(sheet.some(r=>r.title.includes('Protocol of the Undying Legions'))).toBe(false);

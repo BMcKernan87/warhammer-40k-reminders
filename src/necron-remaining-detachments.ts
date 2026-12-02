@@ -1,7 +1,7 @@
 import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import {verifiedUnitSizes2026} from './datasheets-2026';
-import {necronBattleFormations} from './necron-battle-units';
+import {necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
 import {resolvedWarlord} from './necron-muster-legality';
 import type {RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -43,9 +43,10 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
  const bearer=(s:RosterInstance,id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',modelOnly=false)=>emit(id+'-'+s.id,s.id+' · '+title,window,summary,modelOnly?[s.id]:targetIds(s),timing);
  if(selected.includes('Awakened Dynasty')){
   const undyingTargets=formations.filter(f=>f.members.length>1||(f.originalBody.models??verifiedUnitSizes2026(army,f.originalBody.unit)?.[0]??1)>1).map(f=>f.id);
+  const undyingModifiers=necronReanimationModifiers(formations,undyingTargets,'undying');
   for(const phase of attackPhases){
    emit('awakened-command-'+phase,'Command Protocols',phase,'While a Necron Character is attached and leading the formation, add 1 to its attacks’ Hit rolls.',phase==='Shooting'?armed(led):led);
-   emit('awakened-undying-'+phase,'Protocol of the Undying Legions · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting: ':'Either Fight: ')+'After an enemy finishes its attacks, select a surviving unit that lost a model to those attacks. Activate Reanimation for D3 wounds, or D3+1 if a Necron Character leads it. Apply active Reanimation abilities. An attached Leader or Support can restore lost Bodyguards even if it is the last model in the formation.',undyingTargets);
+   emit('awakened-undying-'+phase,'Protocol of the Undying Legions · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting: ':'Either Fight: ')+'After an enemy finishes its attacks, select a surviving unit that lost a model to those attacks. Activate Reanimation for D3 wounds, or D3+1 if a Necron Character leads it. Apply active Reanimation abilities. An attached Leader or Support can restore lost Bodyguards even if it is the last model in the formation. '+undyingModifiers,undyingTargets);
   }
   for(const phase of phases)emit('awakened-revenant-'+phase,'Protocol of the Eternal Revenant · 1CP',phase,'Immediately after your Infantry Character model is destroyed, target that destroyed model. At phase end return it as a separate one-model unit with half its starting wounds, as close to its death location as possible and unengaged. Once per model per battle.',infantryCharacters);
   emit('awakened-void','Protocol of the Hungry Void · 1CP','Fight','Before the unit fights, increase melee Strength by 1 this phase; if led by a Necron Character, also improve melee AP by 1, without stacking with another AP improvement.',all);

@@ -7,6 +7,7 @@ on:
       - src/necron-cursed-legion.ts
       - src/necron-battle-units.ts
       - scripts/check-necron-cursed-legion.mjs
+      - scripts/check-necron-reanimation.mjs
       - scripts/check-necron-detachment-rules.mjs
       - scripts/check-necron-detachment-stratagems.mjs
       - scripts/check-necron-enhancement-effects.mjs
@@ -55,6 +56,10 @@ jobs:
           pdftotext -raw -f 1 -l 1 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/necron-edition.txt"
           pdftotext -raw -f 1 -l 18 "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/cursed-legion.txt"
           node scripts/check-necron-cursed-legion.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-edition.txt" "$RUNNER_TEMP/cursed-legion.txt"
+      - name: Check combined Reanimation against the publisher and current physical cards
+        run: |
+          pdftotext -raw "$RUNNER_TEMP/necrons.pdf" "$RUNNER_TEMP/necron-pack.txt"
+          node scripts/check-necron-reanimation.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt"
       - name: Exercise published Stratagem effects on twelve legal detachment armies
         run: node scripts/check-necron-detachment-stratagems.mjs "$RUNNER_TEMP/necron-review/review.json"
       - name: Exercise all Necron enhancements and mandatory bindings
