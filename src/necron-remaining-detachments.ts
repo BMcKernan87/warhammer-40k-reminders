@@ -43,7 +43,7 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
  const bearer=(s:RosterInstance,id:string,title:string,window:ReminderWindow,summary:string,timing:'start'|'during'|'end'='during',modelOnly=false)=>emit(id+'-'+s.id,s.id+' · '+title,window,summary,modelOnly?[s.id]:targetIds(s),timing);
  if(selected.includes('Awakened Dynasty')){
   const undyingTargets=formations.filter(f=>f.members.length>1||(f.originalBody.models??verifiedUnitSizes2026(army,f.originalBody.unit)?.[0]??1)>1).map(f=>f.id);
-  const undyingModifiers=necronReanimationModifiers(formations,undyingTargets,'undying');
+  const undyingModifiers=necronReanimationModifiers(army,formations,undyingTargets,'undying');
   for(const phase of attackPhases){
    emit('awakened-command-'+phase,'Command Protocols',phase,'While a Necron Character is attached and leading the formation, add 1 to its attacks’ Hit rolls.',phase==='Shooting'?armed(led):led);
    emit('awakened-undying-'+phase,'Protocol of the Undying Legions · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting: ':'Either Fight: ')+'After an enemy finishes its attacks, select a surviving unit that lost a model to those attacks. Activate Reanimation for D3 wounds, or D3+1 if a Necron Character leads it. Apply active Reanimation abilities. An attached Leader or Support can restore lost Bodyguards even if it is the last model in the formation. '+undyingModifiers,undyingTargets);

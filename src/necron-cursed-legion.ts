@@ -1,6 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {canUseUnnaturalAggression,handRetaliation,necronBattleFormations} from './necron-battle-units';
+import {canUseUnnaturalAggression,handRetaliation,necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
 import {hasNecronRangedWeapon,necronKeywords} from './necron-wargear';
 import type {RosterInstance} from './roster-instances';
 import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
@@ -51,7 +51,7 @@ export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterI
   const attacking=nonHeavy.filter(f=>window==='Fight'||f.members.some(hasNecronRangedWeapon));
   add('methodical-'+window.toLowerCase(),'Methodical Murder · 1CP',window,own,(window==='Shooting'?'Your Shooting phase. ':'Either Fight phase. ')+'Choose a unit that has not been selected to shoot or fight this phase. Its weapons gain Sustained Hits 1 until the phase ends.',attacking.map(f=>f.id));
   add('image-'+window.toLowerCase(),'Image of Death · 1CP',window,window==='Shooting'?'opponent':'either','Immediately after an enemy chooses its targets, select a targeted Destroyer Cult unit. Subtract 1 from Hit rolls against that unit for the rest of the phase.',destroyers.map(f=>f.id));
-  if(destroyers.length)add('mortis-'+window.toLowerCase(),'Mortis Protocols · 1CP',window,own,'Immediately after your first enemy-unit kill by a Destroyer Cult unit this turn, activate Reanimation Protocols for one eligible non-Monster, non-Vehicle Necron unit within 9″ of the destroying unit.',nonHeavy.map(f=>f.id));
+  if(destroyers.length)add('mortis-'+window.toLowerCase(),'Mortis Protocols · 1CP',window,own,'Immediately after your first enemy-unit kill by a Destroyer Cult unit this turn, activate Reanimation Protocols for one eligible non-Monster, non-Vehicle Necron unit within 9″ of the destroying unit. '+necronReanimationModifiers(army,formations,nonHeavy.map(f=>f.id),'normal'),nonHeavy.map(f=>f.id));
  }
  for(const window of ['Shooting','Charge'] as const){
   const remaining=window==='Charge'?' If used in your Shooting phase, the same unit may still charge after Advancing. It costs no further CP and you cannot use the Stratagem on a second unit this turn.':' It can be used now for the later charge even if this unit has no ranged weapon.';

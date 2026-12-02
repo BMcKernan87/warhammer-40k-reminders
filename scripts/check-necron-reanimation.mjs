@@ -31,6 +31,18 @@ for(const [unit,name,pattern] of rules){
 const strat=review.stratagems.find(s=>plain(s.name)==='protocol of the undying legions');
 assert(strat);
 assert.match(plain(strat.description),/one or more of its models destroyed.*d3 wounds.*d3\+1 wounds.*necrons character is leading/);
+const more=[
+ ['Mortis Protocols',/first time.*destroyer cult.*destroys an enemy unit.*excluding monsters and vehicles.*within 9.*reanimation protocols activate/],
+ ['Mass Transmogrification',/monster unit.*destroys an enemy unit.*excluding monsters.*within 6.*unravelling.*reanimation protocols activate/],
+ ['Endless Servitude',/end of your fight phase.*excluding monster and titanic units.*objective markers you control.*reanimation protocols activate/],
+ ['Potentiality Syphon',/opponent.s command phase.*objective markers.*cryptek unit.*additional 1 wound/],
+ ['Reanimation Crypts',/your command phase.*necrons warlord.*reserves.*reanimation protocols activate/],
+];
+for(const [name,pattern] of more){
+ const published=review.stratagems.find(s=>plain(s.name)===plain(name));
+ assert(published,name+' missing');
+ assert.match(plain(published.description),pattern,name+' targeting or effect changed');
+}
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [catalog,roster,sheets,legal]=await Promise.all(['catalog','roster-instances','reminders-11th','roster-findings'].map(n=>server.ssrLoadModule('/src/'+n+'.ts')));
@@ -49,5 +61,17 @@ try{
  }
  assert(get('Protocol of the Undying Legions','Shooting').summary.includes('Immortals#1 heals D3 wounds (2D3 in beam range)'));
  assert(!sheets.generate11thReminders(equip('Accelerator mandible')).some(r=>r.title.includes('Resurrection Orb')&&r.summary.includes('projector bearer')));
+ const detachments=['Cursed Legion','Pantheon of Woe','Starshatter Arsenal','Cryptek Conclave','Hypercrypt Legion'];
+ const rosterWithSources={...equipped,instances:[...roster.expandRoster(equipped),{id:'Skorpekh Destroyers#1',unit:'Skorpekh Destroyers',models:3},{id:'C’tan Shard of the Nightbringer#1',unit:'C’tan Shard of the Nightbringer',models:1}]};
+ for(const [i,[title]] of more.entries()){
+  const selected={...rosterWithSources,detachments2026:[detachments[i]]};
+  const row=sheets.generate11thReminders(selected).find(r=>r.title.includes(title));
+  assert(row?.summary.includes('Necron Warriors#1 re-roll'),title+' missing Warriors');
+  if(title==='Reanimation Crypts'){
+   assert(row.summary.includes('in range of its own beam')&&!row.summary.includes('If the target is within 3″'),title+' off-board scope');
+  }else assert(row.summary.includes('Canoptek Macrocytes#1 model 4'),title+' actual projector');
+  assert(!rows.some(r=>r.title.includes(title)),title+' available in wrong detachment');
+ }
+ console.log('Five additional printed detachment activations applied to their own sheets, including reserve-only self effects.');
  console.log('Publisher v1.3 Reanimation p.'+armyPage+' and Orb p.'+orbPage+'; five printed cards and Undying Legions reproduced on four activation paths, with the selected projector included and the replacement excluded. Export '+review.revision+'; Datasheets_abilities SHA-256 '+review.hashes.Datasheets_abilities+'.');
 }finally{await server.close();}

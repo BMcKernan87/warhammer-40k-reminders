@@ -6,6 +6,7 @@ import {selectWarlord} from '../src/necron-muster-legality';
 import {generate11thReminders} from '../src/reminders-11th';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
 import {remainingNecronReminders} from '../src/necron-remaining-detachments';
+import {selectUpgrade2026} from '../src/upgrades-2026';
 import {rosterFindings} from '../src/roster-findings';
 import {rosterCost2026} from '../src/datasheets-2026';
 
@@ -36,8 +37,8 @@ it('resolves Command, Orb, Repair Barge and Undying Legions modifiers on a legal
  const undying=rows.filter(r=>r.title.includes('Protocol of the Undying Legions'));
  expect(undying.map(r=>[r.window,r.turn]).sort()).toEqual([['Fight','either'],['Shooting','opponent']]);
  for(const r of undying){
-  expect(r.summary).toMatch(/Necron Warriors#1.*?heals D3\+1 wounds \(2D3\+1 in beam range\)/);
-  expect(r.summary).toMatch(/Skorpekh Destroyers#1.*?heals D3 wounds \(2D3 in beam range\)/);
+  expect(r.summary).toMatch(/Necron Warriors#1.*?heal(?:s)? D3\+1 wounds \(2D3\+1 in beam range\)/);
+  expect(r.summary).toMatch(/Skorpekh Destroyers#1.*?heal(?:s)? D3 wounds \(2D3 in beam range\)/);
   expect(r.units).not.toContain(id('Ghost Ark'));
  }
 });
@@ -61,4 +62,34 @@ it('removes lost equipment, separates an unled squad and keeps the retained Warr
  expect(doubled?.summary).toMatch(/Canoptek Reanimator#1 or Canoptek Reanimator#2.*heal D6\+D3/);
  expect(doubled?.summary).not.toContain('D6+2D3');
  expect(remainingNecronReminders(a,leaders).find(r=>r.title.includes('Undying Legions'))?.summary).not.toContain('beam range');
+});
+
+it('keeps reserve self-abilities, Cryptek healing and purchased Tomb Blade modifiers on their actual recipients',()=>{
+ const blade='Tomb Blades',lord='Catacomb Command Barge',names=[shroud,warriors,'Immortals','Technomancer',beam,macro,blade,lord,'Skorpekh Destroyers','C’tan Shard of the Nightbringer'];
+ let base=selectWarlord(fit(muster(names)),id(shroud));
+ base=setInstanceAttachment(base,id('Technomancer'),id(warriors));
+ const reserve=generate11thReminders({...base,detachments2026:['Hypercrypt Legion']}).find(r=>r.title.startsWith('Reanimation Crypts'));
+ expect(reserve).toMatchObject({window:'Command',turn:'own',units:[id(shroud)]});
+ expect(reserve?.summary).toContain('in range of its own beam and heals 2D3 wounds');
+ expect(reserve?.summary).toContain('own formation in Reserves may use its surviving projector');
+ expect(reserve?.summary).not.toContain('If the target is within 3″');
+ const conclave=generate11thReminders({...base,detachments2026:['Cryptek Conclave']}).find(r=>r.title.includes('Potentiality Syphon'));
+ expect(conclave).toMatchObject({window:'Command',turn:'opponent'});
+ expect(conclave?.summary).toMatch(/Necron Warriors#1 heals D3\+1 wounds \(2D3\+1 in beam range\)/);
+ expect(conclave?.summary).not.toMatch(/Immortals#1 heals D3\+1/);
+ for(const [detachment,title] of [['Cursed Legion','Mortis Protocols'],['Pantheon of Woe','Mass Transmogrification'],['Starshatter Arsenal','Endless Servitude']]){
+  const rows=generate11thReminders({...base,detachments2026:[detachment]}).filter(r=>r.title.includes(title));
+  expect(rows.length).toBeGreaterThan(0);
+  for(const row of rows){
+   expect(row.units).toContain(id(warriors));
+   expect(row.summary).toMatch(/heal 2D3 wounds.*model 4.*Warriors#1 re-roll/);
+   expect(row.units).not.toContain(id('C’tan Shard of the Nightbringer'));
+  }
+ }
+ const sky={...base,detachments2026:['Skyshroud Spearhead']};
+ const purchased=selectUpgrade2026(sky,id(blade),'Recursive Reanimation');
+ const normal=(a:typeof sky)=>generate11thReminders(a).find(r=>r.id==='11e-necron-reanimation')?.summary;
+ expect(normal(purchased)).toContain('Recursive Reanimation adds 1 to the roll for Tomb Blades#1');
+ expect(normal(selectUpgrade2026(purchased,id(blade),null))).not.toContain('Recursive Reanimation');
+ expect(generate11thReminders(purchased).find(r=>r.title.includes(shroud+'#1 · Resurrection Orb'))?.summary).not.toContain('Recursive Reanimation');
 });

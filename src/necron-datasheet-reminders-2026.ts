@@ -278,7 +278,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         if(!summary)continue;
         if(rule.id==='orb'||rule.id==='ghost-repair'){
           const recipients=rule.id==='orb'&&squad.unit!=='Catacomb Command Barge'?[formation?.id??squad.id]:targets??[];
-          const modifiers=necronReanimationModifiers(formations,recipients,rule.id==='orb'?'orb':'normal');
+          const modifiers=necronReanimationModifiers(army,formations,recipients,rule.id==='orb'?'orb':'normal');
           if(modifiers)summary+=' '+modifiers;
         }
         if((rule.id==='macro-projector'||rule.id==='macro-mandible')&&squad.modelLoadouts){
