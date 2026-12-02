@@ -30,7 +30,7 @@ describe('Hand of the Dynasty and Phaeron movement on the player sheet',()=>{
    expect(weapons(rows,retinue,window,turn)).toMatch(/Scouring eye.*Rapid Fire 1.*half range 3″/);
    expect(weapons(rows,second,window,turn)).not.toContain('Rapid Fire');
    const arrow=rows.filter(r=>r.window===window&&r.turn===turn&&r.title.startsWith(lord+' · ')&&r.summary.includes('72″ (half range 36″)'));
-   expect(arrow.some(r=>r.summary.includes('On its one use, add one attack'))).toBe(true);
+   expect(arrow.map(r=>r.summary).join(' '),window+' / '+turn+' Tachyon arrow').toContain('On its one use, add one attack');
   }
   expect(weapons(rows,support,'Shooting','own')).toContain('Assault');
   expect(weapons(rows,support,'Shooting','opponent')).not.toContain('Assault');

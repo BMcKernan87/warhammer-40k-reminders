@@ -11,9 +11,10 @@ function keywordTitle(value:string):string{
   return value.split(/( |[-])/).map(word=>/^d\d/i.test(word)?word.toUpperCase():word.charAt(0).toUpperCase()+word.slice(1).toLowerCase()).join('');
 }
 
-function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean):string[]{
+function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean,reaction=false):string[]{
   return profile.abilities.flatMap(value=>{
     const title=keywordTitle(value);
+    if(reaction&&(title==='Heavy'||title==='Assault'))return [];
     if(title==='Reverberating Summons')return []; // Resolver needs friendly Plaguebearers and the equipped bell.
     if(title==='Conversion')return snap||!stats.conversion?[]:['Conversion (at more than '+stats.conversion+'″, '+(stats.conversionRequiresHit===false?'an unmodified':'a successful unmodified')+' 4+ to Hit is critical)'];
     const effect=weaponAbilityText(title,snap);
@@ -21,25 +22,26 @@ function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean):s
   });
 }
 
-interface RangedBonuses {extraRange?:number;ignoresCover?:boolean;assault?:boolean}
+interface RangedBonuses {rangeBonus?:{name:string;inches:number};ignoresCover?:boolean;assault?:boolean;reaction?:boolean}
 export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:'Fight'|'Shooting',snap:boolean,weaponCount=knightWeaponCount,bonuses:RangedBonuses={}):string {
   const descriptions:string[]=[];
   for(const profile of stats.weapons){
     if(profile.phase!==phase)continue;
     const count=weaponCount(s,profile.name);
     if(!count)continue;
-    const abilities=profileText(profile,stats,snap);
+    const abilities=profileText(profile,stats,snap,bonuses.reaction);
     if(profile.strength!==undefined)abilities.unshift('S'+profile.strength+(profile.ap===undefined?'':', AP '+profile.ap));
     if(phase==='Shooting'){
       if(bonuses.ignoresCover&&!profile.abilities.includes('ignores cover'))abilities.push(weaponAbilityText('Ignores Cover',snap)!);
-      if(bonuses.assault&&!snap&&!profile.abilities.includes('assault'))abilities.push(weaponAbilityText('Assault',false)!);
+      if(bonuses.assault&&!snap&&!bonuses.reaction&&!profile.abilities.includes('assault'))abilities.push(weaponAbilityText('Assault',false)!);
     }
     if(profile.statline){
       let line=profile.statline;
-      if(phase==='Shooting'&&bonuses.extraRange)line=line.replace(/^(\d+)″/,(_,base:string)=>{
-        const range=Number(base)+bonuses.extraRange!;
+      const bonus=bonuses.rangeBonus;
+      if(phase==='Shooting'&&bonus)line=line.replace(/^(\d+)″/,(_,base:string)=>{
+        const range=Number(base)+bonus.inches;
         const half=profile.abilities.some(k=>/^(rapid fire|melta)\b/i.test(k))?', half range '+range/2+'″':'';
-        return range+'″ (including Soul-Spoor Auspicator'+half+')';
+        return range+'″ (including '+bonus.name+half+')';
       });
       abilities.push(line);
     }

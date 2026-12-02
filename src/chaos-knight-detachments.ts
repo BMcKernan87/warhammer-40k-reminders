@@ -1,5 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import {CHAOS_KNIGHT_SHEETS} from './chaos-knights-data.generated';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {CHAOS_KNIGHT_STRATAGEMS,CHAOS_KNIGHT_TRAITS,CHAOS_KNIGHT_UPGRADES} from './chaos-knight-detachments.generated';
 
@@ -103,11 +104,15 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
  const choices='Choose one new Dread or roll two D6: 1 Despair, 2 Doom, 3 Darkness, 4 Dismay, 5 Delirium, 6 Dominion. Active abilities last for the battle. Duplicate random results give no extra effect.';
  dread('dread-start','Harbingers of Dread · round one','Start of battle round','either','start','At the start of round one, Deathly Terror is already active. '+choices,'Pre-battle');
  dread('dread-later','Harbingers of Dread · rounds three and five','Start of battle round','either','start','At the start of rounds three and five, before the first player takes their turn, add Dread abilities. '+choices,'Command');
- dread('terror','Deathly Terror and Despair','Command','either','during','Enemies within 9″ of a model with Deathly Terror worsen Leadership by 1. If Despair is active, its separate 9″ aura worsens Leadership by 1 as well. If Dominion is active, add 3″ to all of the bearer’s aura ranges, including datasheet and enhancement auras.');
+ for(const window of phases)dread('terror','Deathly Terror and Despair',window,'either','during','When an enemy within 9″ of a Knight takes a Leadership or Battle-shock test, worsen its models’ Leadership by 1 for Deathly Terror. If Despair is active, worsen Leadership by a further 1. Each named aura applies once regardless of overlapping Knights. With Dominion, each of this model’s auras reaches 3″ farther, so both Dread auras reach 12″.');
  dread('dismay','Dismay · Battle-shock step','Command','opponent','during','If Dismay is active, each enemy below starting strength within 9″ of a bearer takes a Battle-shock test in the opponent’s Battle-shock step. Apply any aura range increase.');
  for(const window of phases)dread('delirium','Delirium · failed Battle-shock',window,'either','during','If Delirium is active, an enemy below half-strength that fails a Battle-shock test within 9″ of a bearer suffers D3 mortal wounds. Dominion increases the aura range.');
  for(const window of attacks)dread('doom','Doom · attacking a battle-shocked unit',window,window==='Shooting'?'own':'either','during','If Doom is active, the Knight adds 1 to its Wound rolls against battle-shocked targets.');
- dread('darkness','Darkness · Stealth','Shooting','opponent','during','If Darkness is active, Knights with Harbingers of Dread gain Stealth.');
+ add('doom','Doom · attacking a battle-shocked unit','Movement','opponent','end','When a War Dog uses Fire Overwatch at the end of enemy Movement, active Doom adds 1 to its Wound rolls against a battle-shocked target. It still uses unmodified snap-shot Hit rolls.',dogs,'army');
+ if(has('Houndpack Lance'))add('doom-retaliation','Doom · Animalistic Rage','Shooting','opponent','during','If this War Dog uses Animalistic Rage after its destroyer shoots, active Doom adds 1 to its Wound rolls against that destroyer if it is battle-shocked. The dog may choose to shoot or fight if its destroyer is an eligible target.',dogs,'army');
+ for(const window of ['Movement','Shooting','Fight'] as const)dread('darkness','Darkness · Stealth',window,'either','during',
+  (window==='Movement'?'When an enemy makes a permitted Movement-phase ranged attack, including Fire Overwatch. ':window==='Fight'?'Only if an enemy rule permits a ranged attack in the Fight phase. ':'When an enemy shoots, including a permitted reaction in your turn. ')+
+  'While Darkness is active this Knight has Stealth. Against a ranged attack it receives the Benefit of Cover, worsening that attack’s BS by 1. Ignores Cover bypasses it. Snap shooting uses an unmodified Hit roll regardless of BS.');
  add('walker','Super-heavy Walker','Movement','own','during',walkerText,titan,'army');
  if(has('Traitoris Lance'))add('paragons','Paragons of Terror','Start of battle round','either','start','At the start of round one, after choosing or rolling your normal Dreads, choose one additional Dread. This extra choice cannot be random.',native,'detachment','Pre-battle');
  if(has('Bastions of Tyranny'))for(const window of attacks)add('annihilate','Annihilate the Unworthy',window,window==='Shooting'?'own':'either','during','Knight Tyrants add 1 to Hit rolls against battle-shocked targets.',tyrant);
@@ -122,11 +127,16 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
   }
  }
  if(has('Lords of Dread')){
-  add('court','Tyrannical Court','Command','either','during','Chaos Knights Characters improve Objective Control by 2.',characters);
+  const control=characters.map(model=>{
+   const printed=CHAOS_KNIGHT_SHEETS.find(sheet=>sheet.unit===model.unit)?.profile?.objectiveControl;
+   return typeof printed==='number'?model.id+' OC '+(printed+2)+' (printed '+printed+' + 2)':model.id+' +2 OC';
+  });
+  for(const window of phases)add('court','Tyrannical Court',window,'either','end','At the end of the phase, count the OC of each eligible Character within objective range. '+control.join(', ')+'. Apply other relevant modifiers. A battle-shocked model has OC – and contributes no control.',characters);
   if(characters.length)add('claimed-free','Tyrannical Court · Claimed for the Dark Gods','Command','own','start','Once per battle round, while your Warlord is on the battlefield, use Claimed for the Dark Gods for 0CP.',characters);
  }
  if(has('Houndpack Lance')){
   add('prey','Marked Prey','Command','own','start','Mark an enemy until the start of your next Command phase. War Dogs get Sustained Hits 1 against it when it is visible to the attacking model.',dogs);
+  add('prey-death','Marked Prey · Animalistic Rage','Shooting','opponent','during','If the marked enemy destroys this War Dog before it has attacked this phase, its Animalistic Rage attacks gain Sustained Hits 1 only if the destroyer is visible to the attacking model. This return fire uses normal Hit rolls.',dogs);
   for(const window of attacks)add('prey-attacks','Marked Prey · attacks',window,window==='Shooting'?'own':'either','during','War Dogs attacking the visible marked enemy gain Sustained Hits 1.',dogs);
   add('marked-pack','Houndpack · muster the pack','Pre-battle','either','start','Include at least three War Dogs. All gain Battleline and three selected units also gain Character for the battle.',dogs);
  }
@@ -159,6 +169,7 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case 'snarling rivalry':
     cue('Shooting','own','during','The upgraded Executioner has Ignores Cover on its ranged attacks.');break;
    case 'throne mechanicum of skulls':
+    add('enh-intervention-'+bearer.id,bearer.id+' · '+name,'Charge','opponent','end','When the bearer makes a permitted Heroic Intervention charge, it may re-roll its Charge roll. The once-per-battle charge after an Advance is available only in your Charge phase.',[bearer]);
     cue('Charge','own','during','Re-roll the bearer’s Charge rolls. Once per battle in your Charge phase, allow it to charge this turn even if it Advanced.');break;
    case 'blade of celerity':
     cue('Shooting','own','during','The bearer’s ranged weapons gain Assault.');
@@ -178,6 +189,7 @@ export function chaosKnightDetachmentReminders(army:ChaosArmy,roster:readonly Ro
    case 'aspect of the beast':
     cue('Command','own','start','Choose one additional Dread ability for the bearer until the start of your next Command phase.');break;
    case "hunter's helm":
+    add('enh-intervention-'+bearer.id,bearer.id+' · '+name,'Charge','opponent','end','When the bearer makes a permitted Heroic Intervention charge, it may re-roll its Charge roll.',[bearer]);
     cue('Movement','own','during','Re-roll Advance rolls for the bearer.');cue('Charge','own','during','Re-roll Charge rolls for the bearer.');break;
    case 'octagram of conjuration':
     cue('Shooting','own','during','After a friendly War Dog within 9″ of the bearer shoots, choose an enemy hit by its attacks to take Battle-shock. If two War Dogs are within range, Masters of the Pack lets the bearer benefit as well.',dogs.length>=2?[...dogs,bearer]:dogs);break;

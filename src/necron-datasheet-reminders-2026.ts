@@ -305,7 +305,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const reminder:GeneratedReminder={id,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
-          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove?'own':rule.turn,
+          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
         if(hand&&window==='Movement'&&(weapon||rule.id==='tachyon')){
