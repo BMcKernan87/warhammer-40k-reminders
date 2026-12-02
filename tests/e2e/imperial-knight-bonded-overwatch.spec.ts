@@ -5,7 +5,7 @@ test('the saved Warden and Helverin print only the applicable Bondsman effects f
  test.setTimeout(75000);
  await page.goto('./');
  await page.getByLabel('Army faction').selectOption('Imperial Knights');
- await page.getByRole('checkbox',{name:/Throne-Bonded Outriders/}).check();
+ await page.getByRole('checkbox',{name:/Throne-bonded Outriders/}).check();
  for(const unit of ['Knight Warden','Armiger Helverin']){
   await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
   await page.getByRole('button',{name:'Add',exact:true}).click();

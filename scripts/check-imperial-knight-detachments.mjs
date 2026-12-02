@@ -38,7 +38,7 @@ const tests={
  '000011009004':[/eligible to start an action/,/shooting.*starting an action/,'Armiger Helverin'],
  '000011009002':[/battle.shocked/,/clear that armiger.s battle.shock/,'Knight Paladin'],
  '000011009003':[/18/,/bondsman.*armiger within 18″/,'Knight Paladin'],
- '000010494003':[/armoured feet.*8.*titanic feet.*12|titanic feet.*12.*armoured feet.*8/,/armoured feet to 8 attacks and titanic feet to 12.*ap by 1/,'Knight Paladin'],
+ '000010494003':[/armoured feet.*8.*titanic feet.*12|titanic feet.*12.*armoured feet.*8/,/armoured feet to 8 attacks and titanic feet to 12.*ap by 1/,'Knight Castellan'],
  '000010494004':[/move characteristic.*advance rolls/,/add 2″ to its move and 2 to its advance rolls/,'Knight Paladin'],
  '000010494006':[/normal move.*d6/,/normal move of up to d6″/,'Knight Paladin'],
  '000010494005':[/lethal hits/,/ranged weapons gain lethal hits/,'Knight Paladin'],
@@ -49,7 +49,7 @@ const traits={
  'Bold Gallantry':[/advances.*ranged weapons.*assault/,'Shooting','Knight Paladin',/advances.*all friendly imperial knights models gain assault/],
  'Dauntless Defenders':[/foundation.*defensive line.*sustained hits 1/,'Start of battle round','Knight Castellan',/choose two objectives.*40mm.*any part of a model/],
  'Heroes of Legend':[/deed.*quality.*oath/,'Start of turn','Knight Paladin',/unused deed and quality.*later oaths grant 1cp/],
- "Valour's Reward":[/oath.*enhancements/,'End of opponent turn','Knight Paladin',/army fulfils its current oath.*enhancements become available/],
+ "Valour's Reward":[/fulfil your oath.*expended enhancement is no longer expended/,'End of opponent turn','Knight Paladin',/army fulfils its current oath.*enhancements become available/],
  'Knightly Teachings':[/three.*armiger.*15/,'Command','Knight Paladin',/three unbonded armigers within 12″.*15″ while honoured/],
  'Knights of Legend':[/feel no pain 6\+/,'Fight','Armiger Warglaive',/feel no pain 6\+.*lose a wound/],
  'Rain of Devastation':[/terrain area.*\+1 to hit rolls/,'Fight','Knight Castellan',/\+1 to hit.*terrain area/],
@@ -83,6 +83,7 @@ try{
    if(!spec||!effect||!spec[0].test(effect))errors.push(det.name+' '+p.name+' published: '+effect);
    const key='11e-knight-'+p.id+'-',rows=active.filter(r=>r.id.startsWith(key)),expected=windows[p.name.replace(/[’‘]/g,"'").toLowerCase()].windows;
    if(removed.some(r=>r.id.startsWith(key))||rows.some(r=>!expected[r.window]))errors.push(p.name+' survives detachment removal or appears outside its activation');
+   if(p.id==='000010494003'&&rows.some(r=>r.units?.includes('Knight Paladin#1')))errors.push('An unequipped Paladin cannot use the Armoured or Titanic Feet effects');
    for(const [phase,[turn,timing]] of Object.entries(expected)){
     const matches=rows.filter(r=>r.window===phase&&r.turn===turn&&r.timing===timing&&r.title.includes(p.cp_cost+'CP')&&r.units?.includes(spec?.[2]+'#1')&&spec?.[1].test(plain(r.summary)));
     if(matches.length!==1)errors.push(p.name+' '+phase+' '+turn+' '+timing+' '+spec?.[2]+': '+rows.filter(r=>r.window===phase).map(r=>r.summary+' / '+r.units).join(' '));
