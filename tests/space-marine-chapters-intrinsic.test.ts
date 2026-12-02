@@ -28,6 +28,42 @@ const without=(a:ArmySelection,...units:string[])=>a.instances!.filter(s=>!units
 const size=(a:ArmySelection,unit:string,models:number):ArmySelection=>({...a,instances:a.instances!.map(s=>s.id===id(unit)?{...s,models}:s)});
 const rules=(a:ArmySelection,title:string,roster?:RosterInstance[])=>chapterIntrinsicReminders(a,roster).filter(r=>r.title===title||r.title.startsWith(title+' (')||r.title.endsWith(' · '+title)||r.title.includes(' · '+title+' ('));
 const text=(a:ArmySelection,title:string,roster?:RosterInstance[])=>rules(a,title,roster).map(r=>r.summary).join(' ');
+
+it('applies chapter charge modifiers to a permitted Heroic Intervention',()=>{
+ const cases:readonly [Faction,string,string][]=[
+  ['Blood Angels','Death Company Marines With Jump Packs','Savage Fury'],
+  ['Black Templars','Emperor’s Champion',"Sigismund's Heir"],
+  ['Space Wolves','Murderfang','Bestial Fury'],
+  ['Space Wolves','Venerable Dreadnought','Fervour of the Ancients'],
+ ];
+ for(const [faction,unit,title] of cases){
+  const cards=rules(army(faction,[unit]),title).filter(r=>r.window==='Charge');
+  expect(cards.map(r=>[r.turn,r.timing]),unit).toEqual([['own','during'],['opponent','end']]);
+ }
+});
+
+it('keeps chapter defensive auras and bearer equipment available during reactive fire',()=>{
+ for(const [faction,unit,title] of [
+  ['Dark Angels','Ravenwing Darkshroud','Icon of Old Caliban'],
+  ['Space Wolves','Wolf Guard Terminators','Rugged Resilience'],
+  ['Black Templars','Emperor’s Champion','Armour of Faith'],
+ ] as const){
+  const cards=rules(army(faction,[unit]),title).filter(r=>r.window==='Movement');
+  expect(cards.map(r=>[r.turn,r.timing]),unit).toEqual([['own','during'],['opponent','during']]);
+  expect(cards[0].id.endsWith(':Movement:own:end')).toBe(true);
+ }
+});
+
+it('only offers the personal protection and target effects with a possible friendly unit in the roster',()=>{
+ const priest=army('Space Wolves',['Iron Priest','Venerable Dreadnought']);
+ for(const title of ['Iron Priest','Judgement of the Omnissiah']){
+  expect(rules(priest,title).length).toBeGreaterThan(0);
+  expect(rules(priest,title,without(priest,'Venerable Dreadnought'))).toEqual([]);
+ }
+ const lion=army('Dark Angels',['Lion El’jonson','Deathwing Terminator Squad']);
+ expect(rules(lion,'Dark Angels Bodyguard').length).toBeGreaterThan(0);
+ expect(rules(lion,'Dark Angels Bodyguard',without(lion,'Deathwing Terminator Squad'))).toEqual([]);
+});
 const core=(a:ArmySelection,title:string)=>spaceMarineDatasheetCoreReminders(a).filter(r=>r.title.endsWith(' · '+title));
 function equip(a:ArmySelection,unit:string,item:string,which=0):ArmySelection{
  const squad=a.instances!.find(s=>s.id===id(unit))!;

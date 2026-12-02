@@ -8,6 +8,9 @@ export type ProfileStage=readonly [ReminderWindow,NonNullable<GeneratedReminder[
 const deploy:ProfileStage=['Pre-battle','either','during'],shoot:ProfileStage=['Shooting','own','during'],fight:ProfileStage=['Fight','either','during'];
 const snap:ProfileStage=['Movement','opponent','end'],enemyShooting:ProfileStage=['Shooting','opponent','during'],enemyMovement:ProfileStage=['Movement','own','during','end'];
 const enemyArrival:ProfileStage=['Movement','opponent','during'];
+export const rangedDefenceStages:readonly ProfileStage[]=[enemyShooting,enemyMovement,enemyArrival,shoot];
+export const defenceStages:readonly ProfileStage[]=[...rangedDefenceStages,fight];
+export const chargeRollStages:readonly ProfileStage[]=[['Charge','own','during'],['Charge','opponent','end']];
 type Emit=(title:string,stage:ProfileStage,summary:string,units?:string[])=>void;
 type FiringDeckCards=Readonly<Record<string,Pick<KnightCardStats,'weapons'>>>;
 type ModelLoadouts=(s:RosterInstance)=>readonly {model:string;items:readonly string[]}[];
