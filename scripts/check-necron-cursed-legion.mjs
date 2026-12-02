@@ -26,14 +26,11 @@ const expectations={
  'unnatural aggression':[/one or more of those enemy units/i,/one or more eligible enemies within 6″/i],
 };
 assert.deepEqual(published.map(s=>normalize(s.name)).sort(),Object.keys(expectations).sort());
-const start=pack.indexOf('unnatural aggression');
-const section=pack.slice(start);
-const effectIndex=section.indexOf('effect:');
-assert(effectIndex>=0,'missing Unnatural Aggression effect');
-const recordedCharge=section.slice(effectIndex,effectIndex+570);
-console.log('Published charge clause: '+recordedCharge.split(' ').slice(0,20).join(' '));
-assert(recordedCharge,'find the actual Unnatural Aggression effect in the pack');
-const deniesBonus=/does not receive any charge bonus|does not receive a charge bonus|does not gain (?:any |a |the )?charge bonus/.test(recordedCharge);
+const flatPage=compact(pack);
+const start=flatPage.indexOf('unnaturalaggression');
+const section=flatPage.slice(start);
+assert(section.includes('chargephase')&&section.includes('within6')&&section.includes('resolv'), 'missing the 6-inch Charge rule in the publisher text; header offset '+start+' of '+flatPage.length);
+const deniesBonus=/doesnot(?:receive|gain)(?:any|a|the)?chargebonus|doesnot(?:receive|gain)(?:the)?benefitoffightsfirst/.test(section);
 console.log('Faction Pack v1.3 expressly denies a Charge bonus: '+deniesBonus);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
