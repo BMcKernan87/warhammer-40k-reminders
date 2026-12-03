@@ -481,6 +481,7 @@ export interface WeaponGrants {
   meleeLethalSource?:string;
   awakened?:'led'|'unled';
   annihilation?:boolean;
+  starshatter?:{objectiveHit:boolean;reclamation:boolean;majesty:string[]};
   court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
 }
 
@@ -561,6 +562,31 @@ export function necronCourtWeaponNotes(cards:readonly NecronWeaponProfile[],gran
   return notes;
 }
 
+/** A normal reaction can benefit from an active aura or objective modifier.
+ * It cannot activate a Stratagem whose window is the player's Shooting phase. */
+export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[],grants:WeaponGrants,mode:boolean|'normal reaction'):string[]{
+  const notes=necronCourtWeaponNotes(cards,grants,mode),star=grants.starshatter;
+  if(!star||!cards.length)return notes;
+  const ranged=cards[0].phase==='Ranged',hitWeapons=cards.filter(c=>!c.abilities.includes('Torrent'));
+  const hitRoll=mode!==true&&hitWeapons.length>0;
+  if(star.objectiveHit&&hitRoll){
+    const only=hitWeapons.length!==cards.length?' for '+hitWeapons.map(c=>c.name).join(', '):'';
+    notes.push('Relentless Onslaught adds 1 to the Hit roll'+only+' against a target within range of an objective marker.');
+  }
+  if(star.reclamation&&mode===false)
+    notes.push('Before this formation '+(ranged?'shoots in your Shooting phase':'fights in either Fight phase')+', Merciless Reclamation (2CP) adds 1 to its Wound rolls against targets within range of an objective marker until phase end.');
+  if(star.majesty.length){
+    const wound=cards.some(c=>!c.abilities.includes('Twin-Linked'));
+    const rolls=[...(hitRoll?['Hit']:[]),...(wound?['Wound']:[])].join(' and ');
+    if(rolls)notes.push('Dread Majesty lets this formation re-roll '+rolls+' rolls of 1 while within 6″ of '+star.majesty.join(' or ')+'. Apply each re-roll to a die only once.');
+  }
+  if(ranged&&mode===false&&hitRoll){
+    const indirect=cards.filter(c=>c.abilities.includes('Indirect Fire')).map(c=>c.name);
+    if(indirect.length&&(star.objectiveHit||star.majesty.length))notes.push('If firing '+indirect.join(', ')+' indirectly, use the unmodified indirect threshold and omit Hit re-rolls.');
+  }
+  return notes;
+}
+
 export function atomicDisintegratorChoice(grants:WeaponGrants):string{
   return grants.unitUpgrades?.has('Atomic Disintegrators')?'Atomic Disintegrators adds two options when this unit selects its shooting augmentation. Choose Anti-Monster 5+ or Anti-Vehicle 5+ to score Critical Wounds on unmodified Wound rolls of 5+ against that target keyword until phase end. Untapped Power (1CP) permits one additional choice.':'';
 }
@@ -635,7 +661,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange,dominion)];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
   }
-  descriptions.push(...necronCourtWeaponNotes(equippedCards,grants,shooting));
+  descriptions.push(...necronDetachmentWeaponNotes(equippedCards,grants,shooting));
   if(phase==='shoot'&&shooting===false&&descriptions.length){
     const choice=atomicDisintegratorChoice(grants);
     if(choice){descriptions.push(choice);hasAbilities=true;}

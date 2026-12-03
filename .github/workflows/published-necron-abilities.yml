@@ -11,6 +11,7 @@ on:
       - scripts/check-necron-joined-weapons.mjs
       - scripts/check-necron-detachment-rules.mjs
       - scripts/check-necron-detachment-stratagems.mjs
+      - scripts/check-necron-starshatter-weapons.mjs
       - scripts/check-necron-enhancement-effects.mjs
       - scripts/check-necron-enhanced-weapons.mjs
       - src/necron-targeted-enhancements.ts
@@ -86,3 +87,5 @@ jobs:
         run: node scripts/check-necron-protocol-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt"
       - name: Compare current Court model and unit eligibility, wound budgets and attack windows
         run: node scripts/check-necron-court-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt"
+      - name: Compare Starshatter weapon windows with every matched-play Necron card and the published Core Rules
+        run: node scripts/check-necron-starshatter-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt"
