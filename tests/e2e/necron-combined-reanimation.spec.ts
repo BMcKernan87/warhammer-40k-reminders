@@ -25,3 +25,31 @@ test('a saved Warriors formation prints the actual Orb and other Reanimation amo
  await expect(command).toContainText('heal 2D3 wounds');
  await verifyPrint(page,info);
 });
+
+test('the Canoptek Court sheet keeps model-specific effects with the Cryptek and prints the charge reaction',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('2026 battle size').selectOption('Strike Force');
+ await page.getByRole('checkbox',{name:/Canoptek Court/}).check();
+ for(const unit of ['Immortals','Immortals','Technomancer','Canoptek Reanimator']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await page.getByLabel('Attach squad Technomancer#1',{exact:true}).selectOption('Immortals#2');
+ await page.getByLabel('11th upgrade for squad Technomancer#1',{exact:true}).selectOption('Hyperphasic Fulcrum');
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ const weapon=(id:string)=>sheet.locator('.check').filter({has:page.getByText(new RegExp('^'+id+' · Ranged weapon (?:profiles|abilities)$'))});
+ await sheet.getByLabel('Show phase').selectOption('Shooting');
+ await expect(weapon('Immortals#2')).toContainText('Hyperphasic Fulcrum');
+ await expect(weapon('Immortals#2')).not.toContainText('Cynosure');
+ await expect(weapon('Technomancer#1')).toContainText('Devastating Wounds applies to Staff of light');
+ await expect(weapon('Immortals#1')).not.toContainText('Power Matrix');
+ await expect(weapon('Immortals#1')).toContainText('Solar Pulse');
+ await sheet.getByLabel('Show phase').selectOption('Charge');
+ const facade=sheet.locator('.check').filter({has:page.getByText('Suboptimal Facade · 1CP',{exact:true})});
+ await expect(facade).toContainText('heal 2D3 wounds');
+ await page.emulateMedia({media:'print'});
+ await expect(page.getByRole('region',{name:'Printable army reminders'}).getByText('Suboptimal Facade · 1CP',{exact:true}).locator('..')).toContainText('Canoptek Reanimator#1');
+});

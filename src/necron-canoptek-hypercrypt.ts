@@ -10,16 +10,19 @@ import {hasNecronRangedWeapon,necronKeywords as k} from './necron-wargear';
 export const COURT_HYPERCRYPT_SOURCE='https://wahapedia.ru/wh40k11ed/factions/necrons/';
 export const COURT_BEARERS=['Chronomancer','Geomancer','Plasmancer','Psychomancer','Technomancer'] as const;
 export const HYPERCRYPT_BEARERS=[...COURT_BEARERS,'Overlord','Overlord with translocation shroud','Royal Warden','Skorpekh Lord','Lokhust Lord','Hexmark Destroyer','Catacomb Command Barge'] as const;
-const canoptek=new Set(['Canoptek Macrocytes','Canoptek Tomb Crawlers','Canoptek Wraiths','Canoptek Scarab Swarms','Canoptek Spyders','Canoptek Doomstalker','Canoptek Reanimator']);
+const canoptek=k.CANOPTEK;
 export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
- if(army.faction!=='Necrons'||!roster.length)return [];
+ if(army.faction!=='Necrons')return [];
+ const observed=roster;
+ roster=roster.filter(s=>(s.models??1)>0);
+ if(!roster.length)return [];
  const result:GeneratedReminder[]=[];
  const selected=army.detachments2026??[];
  const upgrade=(s:RosterInstance)=>army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit];
  const formations=necronBattleFormations(army,roster);
  const originalRoster=expandRoster(army),originalFormations=necronBattleFormations(army);
  const sameMember=(start:RosterInstance,current:RosterInstance)=>start.id===current.id&&start.unit===current.unit&&start.attachedTo===current.attachedTo&&start.retinueTo===current.retinueTo;
- const unchangedOriginal=originalRoster.filter(start=>{const current=roster.find(s=>s.id===start.id);return !current||sameMember(start,current);});
+ const unchangedOriginal=originalRoster.filter(start=>{const seen=observed.filter(s=>s.id===start.id);return !seen.length||seen.length===1&&sameMember(start,seen[0]);});
  const root=(s:RosterInstance)=>formations.find(f=>f.members.some(m=>m.id===s.id));
  const attached=(s:RosterInstance)=>!!root(s)?.leading.some(m=>m.id===s.id);
  const matching=(predicate:(unit:string)=>boolean)=>formations.filter(f=>f.members.some(s=>predicate(s.unit))).map(f=>f.id);
@@ -37,7 +40,7 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
    for(const phase of ['Shooting','Fight'] as const){
     const attackers=phase==='Shooting'?courtUnits.filter(id=>armedFormations.has(id)):courtUnits;
     const beneficiaries=phase==='Shooting'?armedCourtModels:courtUnits;
-    if(attackers.length)emit(phase==='Shooting'?'canoptek-power-matrix':'canoptek-power-matrix-fight','Canoptek Court · Power Matrix',phase,'Cryptek or Canoptek formations re-roll Hit rolls of 1; if the whole formation is inside the matrix, re-roll all Hit rolls. Applies to every model in the qualifying unit.','during',attackers);
+    if(attackers.length)emit(phase==='Shooting'?'canoptek-power-matrix':'canoptek-power-matrix-fight','Canoptek Court · Power Matrix',phase,'Cryptek or Canoptek formations re-roll Hit rolls of 1; if the whole formation is inside the matrix, re-roll all Hit rolls. Applies to every model in the qualifying unit when making a Hit roll. Snap shooting forbids Hit re-rolls.','during',attackers);
     if(beneficiaries.length)emit('court-cynosure-'+phase,'Cynosure of Eradication · 2CP',phase,(phase==='Shooting'?'Your Shooting phase: ':'Either Fight phase: ')+'Choose a qualifying unit wholly inside the matrix. Only its Cryptek or Canoptek models gain Devastating Wounds for this phase.','start',beneficiaries);
     if(crypteks.length&&constructs.length)emit('court-curse-'+phase,'Curse of the Cryptek · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting phase: ':'Either Fight phase: ')+'After the attacker resolves attacks that destroyed a friendly Cryptek model, target that destroyed model and mark the attacker. Friendly Canoptek models gain +1 to Hit and Wound against it for the rest of the battle.','during',cryptekModels);
    }
@@ -54,7 +57,8 @@ export function canoptekHypercryptReminders(army:ArmySelection,roster:readonly R
   if(constructs.length){
    emit('court-reactive','Reactive Subroutines · 1CP','Movement','Opponent’s turn: after an enemy finishes a Normal, Advance or Fall Back move within 8″, the Canoptek unit may make a Normal move up to 6″ if eligible to make a Normal move.','during',constructs);
    emit('court-shift','Countertemporal Shift · 1CP','Shooting','Opponent’s turn: after enemy target selection, protect the targeted Canoptek unit; only attackers within 18″ may select it for ranged attacks for the phase.','during',constructs);
-   emit('court-facade','Suboptimal Facade · 1CP','Charge','Opponent’s turn: when an enemy declares a charge against a Canoptek unit wholly inside the matrix, activate that unit’s Reanimation Protocols.','during',constructs);
+   const modifiers=necronReanimationModifiers(army,formations,constructs,'normal');
+   emit('court-facade','Suboptimal Facade · 1CP','Charge','Just after the opponent declares a charge, choose a targeted Canoptek unit wholly inside the matrix. Activate its Reanimation Protocols for D3 wounds. '+modifiers,'during',constructs,'opponent');
   }
   for(const s of roster.filter(s=>COURT_BEARERS.some(u=>u===s.unit))){
    switch(upgrade(s)){
