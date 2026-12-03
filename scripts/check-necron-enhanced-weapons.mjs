@@ -21,6 +21,20 @@ const conclave=pageWith(pages,'Technosorcerous Augmentations','ranged weapons eq
 const empowerment=pageWith(pages,'Synergistic Empowerment','excluding Monsters and Vehicles','within 12','one additional ability','ignore any or all modifiers to the Wound roll','until the end of the battle');
 const selection=pageWith(core,'Select Unit','Select Shooting Type','that unit is selected to shoot');
 const assault=pageWith(core,'Assault Shooting 10.05','Has one or more [Assault] weapons','You can only select [Assault] weapons');
+const coldPage=pageWith(pages,'Cold Fervour','weapons equipped by Destroyer Cult models','after that unit has finished resolving its attacks','excluding Destroyer Cult, Monster and Titanic models');
+const methodPage=pageWith(pages,'Methodical Murder','excluding Monsters and Vehicles','Sustained Hits 1');
+const fieldPage=pageWith(pages,'Cosmic Distortion','within 6','improve the Armour Penetration characteristic of that attack by 1','increased to 9');
+const shardPage=pageWith(pages,'Gaze of death 18" D3 2+ 12 -3 D6+3','Melee 6 2+ 14 -4 D6+2','sweep Melee 14 2+ 8 -2 2');
+const entropyPage=pageWith(pages,'Entrophasic Aura Targeting','excluding Monsters','re-roll a Hit roll of 1','re-roll a Wound roll of 1');
+for(const [table,det,name,clause] of [
+ [review.detachmentAbilities,'Cursed Legion','Cold Fervour',/strength characteristic.*destroyer cult models.*end of the turn.*excluding destroyer cult, monster and titanic models/],
+ [review.stratagems,'Cursed Legion','Methodical Murder',/excluding monsters and vehicles.*not been selected.*sustained hits 1/],
+ [review.enhancements,'Cursed Legion','Mark of the Nekrosor',/model in the bearer.s unit.*add 1 to the hit roll/],
+ [review.detachmentAbilities,'Pantheon of Woe','Cosmic Distortion',/within 6.*unravelling.*improve the armour penetration characteristic.*by 1/],
+ [review.stratagems,'Pantheon of Woe','Entrophasic Aura Targeting',/excluding monsters.*re.roll a hit roll of 1.*unravelling.*re.roll a wound roll of 1/],
+]){
+  assert.match(plain(table.find(e=>e.detachment===det&&key(e.name)===key(name))?.description).replace(/\s+,/g,','),clause,name);
+}
 for(const [entries,name,clause] of [
  [review.detachmentAbilities,'Technosorcerous Augmentations',/cryptek models.*assault.*your shooting phase.*cryptek unit.*anti.infantry 3\+.*anti.mounted 4\+.*heavy.*ignores cover.*models in that unit/],
  [review.stratagems,'Synergistic Empowerment',/start of your shooting phase.*excluding monsters and vehicles.*within 12.*cryptek model.*end of the phase/],
@@ -116,5 +130,31 @@ try{
   }
  }
  console.log(review.records.length+' current Conclave cards and '+conclaveDecisions+' equipped-weapon decisions compared with Necrons pp. '+conclave+', '+empowerment+' and Core pp. '+selection+', '+assault+'.');
+ let fieldDecisions=0;
+ for(const card of review.records){
+  const name=card.unit,id=name+'#1',keywords=new Set(card.keywords.map(k=>plain(k.keyword)));
+  for(const det of ['Cursed Legion','Pantheon of Woe']){
+   let army=roster.individualArmy({...catalog.newSelection('Necrons'),units:{Overlord:1,'Hexmark Destroyer':1,'C’tan Shard of the Nightbringer':1,Immortals:1,'Necron Warriors':1,[name]:1},
+    detachments2026:[det],battleSize2026:'Strike Force',warlordId:name==='The Silent King'?id:'Overlord#1'});
+   if(card.isSupport)army=roster.setInstanceAttachment(army,id,'Immortals#1');
+   assert.deepEqual(legality.rosterFindings(army).filter(f=>f.severity==='error'),[],name+' '+det+' muster');
+   const rows=sheets.generate11thReminders(army).filter(r=>r.title.startsWith(id+' · ')&&/ · (Ranged|Melee) weapon (abilities|profiles)$/.test(r.title));
+   assert(rows.length,name+' '+det+' equipped attacks');
+   for(const row of rows){
+    const destroyer=keywords.has('destroyer cult');
+    const triggered=!destroyer&&!keywords.has('monster')&&!keywords.has('titanic');
+    assert.equal(row.summary.includes('Cold Fervour gives this Destroyer Cult model'),det==='Cursed Legion'&&destroyer,name+' personal Strength');
+    assert.equal(row.summary.includes('Cold Fervour gives this model'),det==='Cursed Legion'&&triggered,name+' conditional Strength');
+    assert.equal(row.summary.includes('this weapon’s printed AP to'),det==='Pantheon of Woe',name+' target field');
+    if(det==='Pantheon of Woe'&&name==='C’tan Shard of the Nightbringer'){
+     const aps=row.window==='Fight'?[-5,-3]:[-4];
+     for(const ap of aps)assert(row.summary.includes('printed AP to '+ap),name+' field-adjusted AP from publisher page '+shardPage);
+    }
+    if(row.window==='Movement'||row.turn==='opponent')assert(!/Methodical Murder \(1CP\)|Entrophasic Aura Targeting \(1CP\)/.test(row.summary),name+' reaction');
+    fieldDecisions++;
+   }
+  }
+ }
+ console.log(fieldDecisions+' Cursed Legion and Pantheon of Woe weapon decisions compared with published pages '+[coldPage,methodPage,fieldPage,entropyPage].join(', ')+'.');
  console.log('Five Necron weapon enhancements checked against the published cost and source clause, ordinary/Overwatch weapon decisions, bearer versus formation scope, and removal. Export '+review.revision+', Enhancements SHA-256 '+review.hashes.Enhancements+'. Publisher Necron pack p. '+ankh+' and Core pp. '+[critical,devastating].join(', ')+'.');
 }finally{await app.close();}
