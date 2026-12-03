@@ -485,6 +485,8 @@ export interface WeaponGrants {
   tombIngress?:boolean;
   cosmicStorm?:boolean;
   optimiser?:boolean;
+  conclave?:'cryptek'|'empowered'|'other';
+  animusMark?:boolean;
   starshatter?:{objectiveHit:boolean;reclamation:boolean;majesty:string[]};
   phalanx?:{worthy:boolean;guard:boolean;artifice:boolean};
   court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
@@ -574,7 +576,28 @@ export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[]
   if(!cards.length)return notes;
   const ranged=cards[0].phase==='Ranged',hitWeapons=cards.filter(c=>!c.abilities.includes('Torrent'));
   const hitRoll=mode!==true&&hitWeapons.length>0;
+  if(grants.animusMark&&hitRoll){
+    const scope=hitWeapons.length<cards.length?' with '+hitWeapons.map(c=>c.name).join(', '):'';
+    notes.push('If Animus Curse previously marked this enemy for destroying a Cryptek, you may re-roll Hit rolls'+scope+' against it for the rest of the battle.'+
+      (hitWeapons.some(c=>c.abilities.includes('Indirect Fire'))?' Indirect shooting prevents Hit re-rolls.':''));
+  }
+  if(grants.conclave&&mode===false){
+    const hit=hitWeapons.some(c=>!c.abilities.includes('Psychic'));
+    const wound=grants.conclave==='cryptek',temporary=ranged&&grants.conclave==='empowered';
+    if(hit||wound||temporary){
+      const modifiers=hit?(ranged?'Ballistic Skill':'Weapon Skill')+' and Hit roll modifiers':'';
+      const ignore=[modifiers,wound?'Wound roll modifiers':''].filter(Boolean).join(', and ');
+      const trigger='Before selecting this formation to '+(ranged?'shoot in your Shooting phase':'fight in either Fight phase')+', Molecular Targeting (1CP) ';
+      const effect=ignore?'lets it ignore any '+ignore+' until phase end.':'can be used for its Wound rolls.';
+      notes.push(trigger+effect+(temporary?' It can ignore Wound roll modifiers only if it gained the Cryptek keyword at phase start.':''));
+    }
+  }
   if(ranged&&mode===false){
+    if(grants.conclave==='cryptek'||grants.conclave==='empowered'){
+      const trigger=grants.conclave==='empowered'?'If a model in this formation gained Cryptek from Synergistic Empowerment at phase start, when':'When';
+      notes.push(trigger+' you select this formation to shoot, choose one Technosorcerous Augmentation for all its ranged weapons until phase end. Anti-Infantry 3+ or Anti-Mounted 4+ scores a Critical Wound on that unmodified roll against the matching target. Assault permits assault shooting after an Advance, Heavy can improve the Hit roll, and Ignores Cover denies the target cover.'+
+        (grants.unitUpgrades?.has('Atomic Disintegrators')?'':' Untapped Power (1CP), used before selecting the unit, allows one additional choice.'));
+    }
     if(grants.strafe)notes.push('If you used Omnilocked Strafing when this formation Fell Back this turn, it remains eligible to shoot.');
     if(grants.tombIngress&&hitRoll)notes.push('Transdimensional Deployment adds 1 to the Hit roll if these Tomb Blades made an ingress move this turn.');
     if(grants.optimiser&&hitRoll)notes.push('If this formation used a Monolith’s Eternity Gate this turn, Prelocational Optimiser lets it choose Lethal Hits or Sustained Hits 1 when selected to shoot. A Critical Hit can then wound automatically or score one extra hit, respectively. A weapon with two Sustained Hits values uses one value.');
@@ -619,7 +642,7 @@ export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[]
 }
 
 export function atomicDisintegratorChoice(grants:WeaponGrants):string{
-  return grants.unitUpgrades?.has('Atomic Disintegrators')?'Atomic Disintegrators adds two options when this unit selects its shooting augmentation. Choose Anti-Monster 5+ or Anti-Vehicle 5+ to score Critical Wounds on unmodified Wound rolls of 5+ against that target keyword until phase end. Untapped Power (1CP) permits one additional choice.':'';
+  return grants.unitUpgrades?.has('Atomic Disintegrators')?'Atomic Disintegrators adds two options when this unit selects its shooting augmentation. Choose Anti-Monster 5+ or Anti-Vehicle 5+ to score Critical Wounds on unmodified Wound rolls of 5+ against that target keyword until phase end. Untapped Power (1CP), used before selecting the unit, permits one additional choice.':'';
 }
 
 function bearerCount(squad:RosterInstance,profile:WeaponCue){

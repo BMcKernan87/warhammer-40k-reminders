@@ -17,6 +17,20 @@ function pageWith(pages,...phrases){
 const ankh=pageWith(pages,'Destroyer Ankh','Move characteristic','melee weapons equipped by the bearer');
 const skyshroud=pageWith(pages,'Deepening Madness','this unit’s ranged attacks have [Assault]','if that unit made an ingress move this turn','Omnilocked Strafing');
 const armoury=pageWith(pages,'Prelocational Optimiser','was set up using a Monolith’s Eternity Gate ability this turn','Cosmic Storm','Tesla Sphere weapons have +1 AP');
+const conclave=pageWith(pages,'Technosorcerous Augmentations','ranged weapons equipped by Cryptek models','Anti-Infantry 3+','Anti-Mounted 4+','when selecting an ability');
+const empowerment=pageWith(pages,'Synergistic Empowerment','excluding Monsters and Vehicles','within 12','one additional ability','ignore any or all modifiers to the Wound roll','until the end of the battle');
+const selection=pageWith(core,'Select Unit','Select Shooting Type','that unit is selected to shoot');
+const assault=pageWith(core,'Assault Shooting 10.05','Has one or more [Assault] weapons','You can only select [Assault] weapons');
+for(const [entries,name,clause] of [
+ [review.detachmentAbilities,'Technosorcerous Augmentations',/cryptek models.*assault.*your shooting phase.*cryptek unit.*anti.infantry 3\+.*anti.mounted 4\+.*heavy.*ignores cover.*models in that unit/],
+ [review.stratagems,'Synergistic Empowerment',/start of your shooting phase.*excluding monsters and vehicles.*within 12.*cryptek model.*end of the phase/],
+ [review.stratagems,'Untapped Power',/not been selected to shoot this phase.*additional ability/],
+ [review.stratagems,'Molecular Targeting',/your shooting phase or the fight phase.*ballistic skill or weapon skill.*hit roll.*cryptek keyword.*wound roll/],
+ [review.stratagems,'Animus Curse',/cryptek model.*destroyed.*end of the battle.*targets the attacking unit.*re.roll the hit roll/],
+]){
+ const entry=entries.find(e=>e.detachment==='Cryptek Conclave'&&key(e.name)===key(name));
+ assert.match(plain(entry?.description),clause,name);
+}
 const critical=pageWith(core,'Lethal Hits','no wound roll','critical wound');
 const devastating=pageWith(core,'Devastating Wounds','attack sequence','mortal wounds');
 const cases=[
@@ -84,5 +98,23 @@ try{
  const vault=rows.find(r=>r.title.startsWith('Tesseract Vault#1')&&r.summary.includes('Available powers:'));
  assert(vault&&!vault.summary.includes('Cosmic Storm'));
  console.log('Joined and duplicate Destroyers, Tomb Blade ingress and both Tesla weapons compared with the publisher’s Skyshroud and Armoury pages '+skyshroud+' and '+armoury+'.');
+ let conclaveDecisions=0;
+ for(const card of review.records){
+  const name=card.unit,id=name+'#1',keywords=new Set(card.keywords.map(k=>plain(k.keyword)));
+  let army=roster.individualArmy({...catalog.newSelection('Necrons'),units:{Overlord:1,'Illuminor Szeras':1,Immortals:1,'Necron Warriors':1,[name]:1},
+   detachments2026:['Cryptek Conclave'],battleSize2026:'Strike Force',warlordId:name==='The Silent King'?id:'Overlord#1'});
+  if(card.isSupport)army=roster.setInstanceAttachment(army,id,'Immortals#1');
+  assert.deepEqual(legality.rosterFindings(army).filter(f=>f.severity==='error'),[],name+' Conclave muster');
+  const rows=sheets.generate11thReminders(army).filter(r=>r.title.startsWith(id+' · ')&&/ · (Ranged|Melee) weapon (abilities|profiles)$/.test(r.title));
+  assert(rows.length,name+' equipped weapons');
+  for(const row of rows){
+   const ownShooting=row.window==='Shooting'&&row.turn==='own',active=keywords.has('cryptek');
+   const temporary=!active&&!keywords.has('monster')&&!keywords.has('vehicle');
+   assert.equal(row.summary.includes('choose one Technosorcerous Augmentation'),ownShooting&&(active||temporary),name+' available choice in '+row.window);
+   assert.equal(row.summary.includes('If a model in this formation gained Cryptek'),ownShooting&&temporary,name+' temporary keyword in '+row.window);
+   conclaveDecisions++;
+  }
+ }
+ console.log(review.records.length+' current Conclave cards and '+conclaveDecisions+' equipped-weapon decisions compared with Necrons pp. '+conclave+', '+empowerment+' and Core pp. '+selection+', '+assault+'.');
  console.log('Five Necron weapon enhancements checked against the published cost and source clause, ordinary/Overwatch weapon decisions, bearer versus formation scope, and removal. Export '+review.revision+', Enhancements SHA-256 '+review.hashes.Enhancements+'. Publisher Necron pack p. '+ankh+' and Core pp. '+[critical,devastating].join(', ')+'.');
 }finally{await app.close();}
