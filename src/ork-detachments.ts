@@ -128,7 +128,9 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
  }
  if(has('War Horde'))give('stuck','Get Stuck In','Fight','either','during','Friendly Orks melee attacks gain Sustained Hits 1.',all);
  if(has('Da Big Hunt'))for(const phase of attacks)give('hunt','Da Hunt is On',phase,phase==='Shooting'?'own':'either','during','Beast Snagga attacks into Monsters or Vehicles improve AP by 1.',roots(f=>tagged(f,'BEAST SNAGGA')&&(phase==='Fight'||shoots(f))));
+ if(has('Da Big Hunt'))give('hunt-overwatch','Da Hunt is On','Movement','opponent','end','When an eligible Beast Snagga unit fires Overwatch at a Monster or Vehicle, its ranged attacks improve AP by 1.',roots(f=>tagged(f,'BEAST SNAGGA')&&!tagged(f,'TITANIC')&&shoots(f)));
  if(has('Kult of Speed')){
+  give('junkies-shoot','Adrenaline Junkies','Shooting','own','during','After an Advance, unengaged Speed Freeks can use their Assault weapons for assault shooting. A Fall Back still requires a separate rule permitting shooting.',roots(f=>tagged(f,'SPEED FREEKS')&&!tagged(f,'AIRCRAFT')&&shoots(f)));
   give('junkies','Adrenaline Junkies','Movement','own','during','After an Advance or Fall Back, a Speed Freeks unit gains Assault on its ranged attacks until turn end and the move leaves it eligible to declare a charge.',freeks.filter(s=>!tagged(get(s),'AIRCRAFT')));
   give('junkies-charge','Adrenaline Junkies','Charge','own','during','A Speed Freeks unit that Advanced or Fell Back can still declare a charge.',freeks.filter(s=>!tagged(get(s),'AIRCRAFT')));
  }
@@ -138,13 +140,15 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
   give('brutality-charge','Mob-handed Brutality · charging Infantry','Fight','either','during','If the Infantry unit charged this turn, its melee attacks gain Lethal Hits against non-Monster, non-Vehicle targets.',infantry);
  }
  if(has('Bully Boyz'))give('savagery','Displays of Savagery','Fight','either','during','Meganobz and Nobz units gain Sustained Hits 1 on their melee attacks.',byTag('MEGANOBZ','NOBZ'));
- if(has('Taktikal Brigade'))give('organised','Suspiciously Well Organised','Movement','own','during','After Falling Back, Boyz, Kommandos and Stormboyz may still charge.',byTag('BOYZ','KOMMANDOS','STORMBOYZ'));
+ if(has('Taktikal Brigade'))for(const phase of ['Movement','Charge'] as const)
+  give('organised','Suspiciously Well Organised',phase,'own','during','After Falling Back, Boyz, Kommandos and Stormboyz may still charge.',byTag('BOYZ','KOMMANDOS','STORMBOYZ'));
  if(has('Blitz Brigade')){
   give('momentum','Unstoppable Momentum','Movement','own','during','When a Wagon Advances, it may change the Advance roll to 6.',wagons);
   give('momentum','Unstoppable Momentum','Charge','own','during','Wagons may re-roll Charge rolls.',wagons);
  }
  if(has('Wreckas'))give('looting','Wreckin’ and Lootin’','Shooting','own','during','When selected to shoot, this unit re-rolls Hit rolls of 1 if it is in objective range or its target is in objective range.',byTag('BREAKA BOYZ','FLASH GITZ','TANKBUSTAS'));
- if(has('Runt Swarm'))give('sneaky','Sneaky Little Gitz','Movement','own','during','Gretchin that Advance or Fall Back are still eligible to start an action.',gretchin);
+ if(has('Runt Swarm'))for(const phase of ['Movement','Shooting'] as const)
+  give('sneaky','Sneaky Little Gitz',phase,'own','during','Gretchin that Advance or Fall Back may still start an action if they meet its other conditions. Complete the Shooting-phase action decision before using a shooting mode that bars starting an action.',gretchin);
  if(has('Shoota Boyz'))give('dakka','Dakka! Dakka! Dakka!','Shooting','own','during','Orks Infantry ranged attacks have Assault and, while riled up, gain 3″ range.',roots(f=>tagged(f,'INFANTRY')&&shoots(f)));
  if(has('Madcap Meks'))give('genius','Unpredictable Genius','Shooting','own','during','When every ranged attack targets the same enemy, roll a D6. On 1, give the target a 4+ invulnerable save until shooting ends. On 2–3, another enemy within 3″ of it suffers D3 mortal wounds. On 4, add 1 to Hit. On 5, the target gains Fly and loses cover until shooting ends. On 6, it loses 1 Toughness until shooting ends.',byTag('BIG MEK','MEK GUNZ','MORKANAUT','WAZBOM BLASTAJET'));
  if(has('Brute Bosses'))for(const phase of phases)give('nails','’Ard as Nails',phase,'either','during','When the Warboss is destroyed before its unit has fought this phase, roll a D6, adding 1 if the unit is riled up. On 3+ retain the model until its unit fights or the phase ends.',members.filter(s=>kw(s,'WARBOSS')));

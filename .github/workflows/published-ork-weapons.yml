@@ -14,6 +14,7 @@ on:
       - scripts/printed-weapon-statline.mjs
       - scripts/check-ork-weapon-profiles.mjs
       - scripts/check-ork-purchased-weapons.mjs
+      - scripts/check-ork-primary-detachments.mjs
       - .github/workflows/published-ork-weapons.yml
 permissions:
   contents: read
@@ -36,3 +37,5 @@ jobs:
         run: node scripts/check-ork-weapon-profiles.mjs
       - name: Compare bought weapons, range changes and return fire with the current Ork rules
         run: node scripts/check-ork-purchased-weapons.mjs
+      - name: Exercise each current Ork primary detachment through legal musters
+        run: node scripts/check-ork-primary-detachments.mjs
