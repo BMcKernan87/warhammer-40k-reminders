@@ -68,7 +68,7 @@ jobs:
           throw new Error('Public Pages revision does not match the deployed commit');
           NODE
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - name: Upload shared core print evidence
         if: always()
