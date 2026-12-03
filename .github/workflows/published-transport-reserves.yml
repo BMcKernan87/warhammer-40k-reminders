@@ -8,6 +8,15 @@ on:
       - src/ork-transports.ts
       - src/ork-datasheets.ts
       - src/ork-reserve-passengers.ts
+      - src/reserve-transport-occupants.ts
+      - src/astra-transports.ts
+      - src/legion-transports.ts
+      - src/csm-transports.ts
+      - src/death-guard-transports.ts
+      - src/emperors-children-transports.ts
+      - src/thousand-sons-transports.ts
+      - src/world-eaters-muster.ts
+      - src/tau-transports.ts
       - src/agent-reserve-passengers.ts
       - src/agent-transports.ts
       - src/custodes-transports.ts
@@ -47,5 +56,5 @@ jobs:
           pdftotext -raw "$RUNNER_TEMP/core.pdf" "$RUNNER_TEMP/core.txt"
       - name: Compare whole-formation declarations and actual costs on the Necron, Marine and Ork sheets
         run: node scripts/check-occupied-reserves.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/core.txt" "$RUNNER_TEMP/drop-pod.html" "$RUNNER_TEMP/Kommandos.html" "$RUNNER_TEMP/Trukk.html" "$RUNNER_TEMP/appendix.html"
-      - name: Compare Imperial seats, restrictions, reserve declarations and copy prices with seven current 11th-edition cards
+      - name: Compare seats, restrictions, reserve declarations and copy prices with seventeen current 11th-edition cards
         run: node scripts/check-imperial-reserve-passengers.mjs

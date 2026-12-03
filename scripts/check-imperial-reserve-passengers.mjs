@@ -12,6 +12,16 @@ const cards=[
  ['Imperial Agents','Imperial Rhino','imperial-agents/Imperial-Rhino-1',65,75,['12 Agents of the Imperium Infantry models','cannot transport Terminator or Officio Assassinorum models']],
  ['Imperial Agents','Inquisitorial Chimera','imperial-agents/Inquisitorial-Chimera',60,70,['13 Inquisitor Infantry and Inquisitorial Agent models','cannot transport Terminator models']],
  ['Imperial Agents','Sisters of Battle Immolator','imperial-agents/Sisters-of-Battle-Immolator',90,100,['6 Ordo Hereticus Infantry models','as equal a number of models as possible','must start the battle embarked','per Twin multi-melta','1 model 105','1 model 115']],
+ ['Chaos Space Marines','Chaos Rhino','chaos-space-marines/Chaos-Rhino',65,75,['12 Heretic Astartes Infantry models','Terminator, Jump Pack, Mutilators, Obliterators or Possessed']],
+ ['Death Guard','Chaos Rhino','death-guard/Chaos-Rhino',75,85,['12 Death Guard Infantry models','cannot transport Terminator models']],
+ ['Emperor’s Children','Chaos Rhino','emperor-s-children/Chaos-Rhino',70,80,['12 Emperor’s Children Infantry models','excluding Terminator and Flawless Blade models']],
+ ['Thousand Sons','Chaos Rhino','thousand-sons/Chaos-Rhino',80,90,['12 Thousand Sons Infantry models','excluding Terminator models']],
+ ['World Eaters','Chaos Rhino','world-eaters/Chaos-Rhino',75,85,['12 World Eaters Infantry models','cannot transport Possessed or Terminator models']],
+ ['T’au Empire','Devilfish','t-au-empire/Devilfish',75,85,['12 T’au Empire Infantry models','cannot transport Battlesuit, Kroot or Vespid Stingwings models']],
+ ['Astra Militarum','Centaur RSV','astra-militarum/Centaur-RSV',65,75,['12 Astra Militarum Infantry models','Ogryn model takes up the space of 3 models','cannot transport Artillery models']],
+ ['Astra Militarum','Chimera','astra-militarum/Chimera',75,85,['12 Astra Militarum Infantry models','Ogryn model takes up the space of 3 models','cannot transport Artillery models']],
+ ['Astra Militarum','Taurox','astra-militarum/Taurox',65,75,['12 Astra Militarum Infantry models','Ogryn model takes up the space of 3 models','cannot transport Artillery models']],
+ ['Astra Militarum','Taurox Prime','astra-militarum/Taurox-Prime',75,85,['12 Militarum Tempestus Infantry or Astra Militarum Infantry Character models']],
 ];
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
@@ -33,5 +43,23 @@ try{
  const split=build('Grey Knights',{'Stormhawk Interceptor':2,'Sisters of Battle Immolator':1,'Imperial Rhino':1,'Sisters of Battle Squad':1,'Grand Master':1});
  assert(reserve(split).summary.includes('Sisters of Battle Squad#1 (600 points)'));
  assert(reserve({...split,battleSize2026:'Strike Force'}).units.includes('Sisters of Battle Immolator#1'));
- console.log('Seven 11th-edition carrier cards match capacities, exclusions and first/fourth prices. The generated 1,000-point Grey Knights and allied split reserve declarations match.');
+ const tau=roster.setInstanceAttachment(build('T’au Empire',{'Razorshark Strike Fighter':2,Devilfish:1,'Breacher Team':1,'Cadre Fireblade':1,'Kroot Carnivores':1,'Riptide Battlesuit':1,'Ghostkeel Battlesuit':1,'Commander Farsight':1}),'Cadre Fireblade#1','Breacher Team#1');
+ assert.equal(prices.rosterCost2026(tau).total,1000);assert(reserve(tau).summary.includes('Devilfish#1 (525 points)'));
+ let guard=build('Astra Militarum',{'Avenger Strike Fighter':2,Chimera:1,'Taurox Prime':1,'Cadian Shock Troops':1,'Tempestus Scions':1,Commissar:1,'Leman Russ Commander':1,'Ogryn Squad':1});
+ guard=roster.setInstanceModelCount(roster.setInstanceModelCount(guard,'Ogryn Squad#1',6),'Tempestus Scions#1',10);
+ guard=roster.setInstanceAttachment(guard,'Commissar#1','Tempestus Scions#1');
+ const [gear,astra,rules]=await Promise.all(['knight-loadouts','astra-militarum-loadouts','roster-findings'].map(p=>server.ssrLoadModule('/src/'+p+'.ts')));
+ const hull=astra.astraMilitarumLoadout('Leman Russ Commander').slots.find(s=>s.name==='Lascannon alternatives');
+ const choice=hull.choices.find(c=>c.items.includes('Heavy bolter')&&c.items.filter(x=>x==='Multi-melta').length===2);
+ guard=gear.setKnightGear(guard,'Leman Russ Commander#1','Leman Russ battle cannon alternatives','Demolisher battle cannon');
+ guard=gear.setKnightGear(guard,'Leman Russ Commander#1',hull.name,choice.name);
+ guard={...guard,detachments2026:['Bridgehead Strike'],warlordId:'Leman Russ Commander#1'};
+ assert.deepEqual(rules.rosterFindings(guard).filter(f=>f.severity==='error'),[],'Mustered Guard fixture');
+ assert.equal(prices.rosterCost2026(guard).total,1000);assert(reserve(guard).summary.includes('Taurox Prime#1 (515 points)'));
+ for(const [faction,body,heavy] of [['Chaos Space Marines','Legionaries','Possessed'],['Death Guard','Plague Marines','Blightlord Terminators'],['Emperor’s Children','Infractors','Flawless Blades'],['Thousand Sons','Rubric Marines','Scarab Occult Terminators'],['World Eaters','Khorne Berzerkers','Eightbound']]){
+  const make=n=>build(faction,{'Chaos Rhino':2,[body]:n,[heavy]:1});
+  assert.deepEqual(reserve(make(1)).units,[],faction+' blocked two Rhinos with only one eligible passenger');
+  assert(reserve(make(2)).units.includes('Chaos Rhino#2'),faction+' two distinct passengers');
+ }
+ console.log(cards.length+' current carrier cards match rules and paid first/fourth prices. Generated full Grey Knights, Guard and T’au rosters, mixed allies, split Sisters and distinct Rhino assignments in five Chaos armies passed.');
 }finally{await server.close();}

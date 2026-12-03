@@ -159,3 +159,27 @@ test('a pasted prototype uses the saved Commander’s actual plasma rifles in di
  await expect(printCard(page,title).filter({hasText:'Fire Overwatch'})).toHaveCount(1);
  await verifyPrint(page,info);
 });
+
+test('a saved 1,000-point T’au army prices the Devilfish with its actual joined passengers in digital and print',async({page},info)=>{
+ test.setTimeout(90000);await page.setViewportSize({width:390,height:844});await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('T’au Empire');
+ await page.getByLabel('2026 battle size',{exact:true}).selectOption('Incursion');
+ await page.getByRole('checkbox',{name:/Mont’ka/}).check();
+ const flyer='Razorshark Strike Fighter',farsight='Commander Farsight';
+ for(const unit of [flyer,flyer,devilfish,breachers,fireblade,carnivores,riptide,ghostkeel,farsight]){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await field(page,'Attach squad',fireblade).selectOption(breachers+'#1');
+ await page.getByLabel('Warlord',{exact:true}).selectOption(farsight+'#1');
+ await total(page,1000);await page.reload();await total(page,1000);
+ const play=page.getByRole('button',{name:'Play reminders',exact:true});
+ await play.click();await page.getByLabel('Show phase').selectOption('Pre-battle');
+ const title='Declare Strategic Reserves',row=phaseCard(page,title);
+ await expect(row).toContainText('180 points remain');await expect(row).toContainText('Devilfish#1 (525 points)');
+ await page.emulateMedia({media:'print'});await expect(printCard(page,title)).toContainText('Breacher Team#1 (525 points)');
+ await verifyPrint(page,info);await page.emulateMedia({media:'screen'});await page.reload();
+ await page.getByLabel('2026 battle size',{exact:true}).selectOption('Strike Force');await play.click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row).toContainText('Roster: Devilfish#1, Breacher Team#1');await expect(row).not.toContainText('Devilfish#1 (525 points)');
+});
