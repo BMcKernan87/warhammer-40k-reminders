@@ -10,7 +10,7 @@ import {rosterFindings} from '../src/roster-findings';
 
 const lord='Overlord#1',tech='Technomancer#1',joined='Immortals#1',second='Immortals#2';
 function army(detachments:string[],retinue=false){
- let a=individualArmy({...newSelection('Necrons'),battleSize2026:'Onslaught',detachments2026:detachments,units:{Overlord:1,Technomancer:1,Immortals:2,Deathmarks:1,...(retinue?{Cryptothralls:1}:{})},warlordId:lord});
+ let a=individualArmy({...newSelection('Necrons'),battleSize2026:'Strike Force',detachments2026:detachments,units:{Overlord:1,Technomancer:1,Immortals:2,Deathmarks:1,...(retinue?{Cryptothralls:1}:{})},warlordId:lord});
  a=setInstanceAttachment(setInstanceAttachment(a,lord,joined),tech,joined);
  return retinue?setRetinue(a,'Cryptothralls#1',joined):a;
 }
