@@ -11,6 +11,7 @@ import {atomicDisintegratorChoice,necronDetachmentWeaponNotes,necronMovementWeap
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {optimiserFormations} from './necron-targeted-enhancements';
 import {currentNecronDetachment} from './necron-detachment-names';
+import {couldTriggerColdFervour,isDestroyerModel} from './necron-cursed-legion';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
@@ -162,14 +163,6 @@ const unitEffects=new Set([
   'tomb-evasion','tunnelling','praetorian-fallback','charge-reroll','flesh-hunger',
 ]);
 
-function isDestroyerModel(army:ArmySelection,s:RosterInstance):boolean{
-  if(necronKeywords['DESTROYER CULT'].has(s.unit))return true;
-  if(!army.detachments2026?.includes('Cursed Legion'))return false;
-  const upgrade=army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit];
-  return (upgrade==='Murdermind'&&necronKeywords.CRYPTEK.has(s.unit))||
-    (upgrade==='Destroyer Ankh'&&['Overlord','Overlord with translocation shroud','Catacomb Command Barge'].includes(s.unit));
-}
-
 // Roster eligibility is known; range, remaining models and other battlefield conditions remain in the text.
 function datasheetTargets(ruleId:string,bearer:RosterInstance,formations:Formation[],army:ArmySelection):string[]|undefined{
   const withMember=(test:(s:RosterInstance)=>boolean)=>formations.filter(f=>f.members.some(test)).map(f=>f.id);
@@ -251,6 +244,10 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   const armoury=army.detachments2026?.includes("The Phaeron's Armoury");
   const optimisers=optimiserFormations(army,formations);
   const obeisance=army.detachments2026?.includes('Obeisance Phalanx');
+  const cursed=army.detachments2026?.includes('Cursed Legion');
+  const coldSource=cursed&&couldTriggerColdFervour(army,observed);
+  const pantheon=army.detachments2026?.includes('Pantheon of Woe');
+  const field=pantheon&&formations.some(f=>f.members.some(m=>necronKeywords.MONSTER.has(m.unit)));
   const conclave=army.detachments2026?.includes('Cryptek Conclave')===true;
   const conclaveUnits=new Set(formations.filter(f=>conclave&&f.members.some(m=>necronKeywords.CRYPTEK.has(m.unit))).map(f=>f.id));
   const dreadMajesty=[...liveUpgrades].filter(([,name])=>name==='Dread Majesty').map(([id])=>id);
@@ -300,6 +297,10 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       optimiser:formation&&optimisers.has(formation.id),
       conclave:!conclave||!formation?undefined:conclaveUnits.has(formation.id)?'cryptek':empoweredCandidates.has(formation.id)?'empowered':'other',
       animusMark:conclave&&originalCryptek,
+      coldFervour:coldSource?(isDestroyerModel(army,squad)?'model':excludedStarUnit(squad)?undefined:'triggered'):undefined,
+      methodical:cursed&&formation&&!formation.members.some(m=>necronKeywords.VEHICLE.has(m.unit)||necronKeywords.MONSTER.has(m.unit)),
+      distortion:field,
+      entrophasic:pantheon&&formation&&!formation.members.some(m=>necronKeywords.MONSTER.has(m.unit)),
       awakened:awakened?(formation?.leading.some(m=>necronKeywords.CHARACTER.has(m.unit))?'led':'unled'):undefined,
       annihilation:army.detachments2026?.includes('Annihilation Legion')&&destroyer,
       starshatter:starshatter?{objectiveHit:!necronKeywords.MONSTER.has(squad.unit),reclamation:starUnit,majesty:starUnit?dreadMajesty:[]}:undefined,
