@@ -16,7 +16,7 @@ const fixtures={
  'Taktikal Brigade':['Stormboyz','Suspiciously Well Organised',/stormboyz.*battleline.*fall.back.*eligible to declare a charge/,[['Movement','own','Suspiciously Well Organised',/after falling back.*still charge/],['Charge','own','Suspiciously Well Organised',/after falling back.*still charge/]]],
  'Wreckas':['Flash Gitz',"Wreckin' and Lootin'",/your shooting phase.*selected to shoot.*re.roll hit rolls of 1.*objective/,[['Shooting','own',"Wreckin' and Lootin'",/re.rolls hit rolls of 1.*objective range/]]],
  'Da Big Hunt':['Beast Snagga Boyz','Da Hunt is On',/beast snagga.*monster.*vehicle.*\+1 ap/,[['Shooting','own','Da Hunt is On',/monsters or vehicles.*ap by 1/],['Movement','opponent','Da Hunt is On',/overwatch.*monster or vehicle.*ap by 1/],['Fight','either','Da Hunt is On',/monsters or vehicles.*ap by 1/]]],
- 'Madcap Meks':['Mek Gunz','Unpredictable Genius',/your shooting phase.*same.*(?:d6|table)/,[['Shooting','own','Unpredictable Genius',/every ranged attack targets the same enemy.*4\+ invulnerable save.*3″.*d3 mortal wounds.*1 toughness/]]],
+ 'Madcap Meks':['Mek Gunz','Unpredictable Genius',/your shooting phase.*all of a friendly.*target a single enemy unit.*roll one d6/,[['Shooting','own','Unpredictable Genius',/every ranged attack targets the same enemy.*4\+ invulnerable save.*3″.*d3 mortal wounds.*1 toughness/]]],
  'Dread Mob':['Deff Dread','Try Dat Button!',/your shooting phase.*fight phase.*walker.*excluding titanic.*(?:d6|button)/,[['Shooting','own','Try Dat Button!',/one or two d6.*\+1 attack.*\+2 strength.*ap by 1.*one hazard roll/],['Fight','either','Try Dat Button!',/one or two d6.*one hazard roll/]]],
  'Blitz Brigade':['Battlewagon','Unstoppable Momentum',/wagon.*re.roll.*charge.*advance.*6/,[['Movement','own','Unstoppable Momentum',/advance roll to 6/],['Charge','own','Unstoppable Momentum',/re.roll charge rolls/]]],
  'Kult of Speed':['Warbikers','Adrenaline Junkies',/warbikers.*battleline.*advance.*fall.back.*assault.*eligible to declare a charge/,[['Movement','own','Adrenaline Junkies',/advance or fall back.*assault.*eligible to declare a charge/],['Shooting','own','Adrenaline Junkies',/after an advance.*assault weapons.*fall back.*separate rule/],['Charge','own','Adrenaline Junkies',/advanced or fell back.*charge/]]],
@@ -34,8 +34,9 @@ try{
   const rules=source.tables.Detachment_abilities.filter(r=>r.detachment_id===det.id);
   const record=rules.find(r=>words(r.name)===words(name));
   if(!record||!printed.test(words(record.description)))problems.push(det.name+' / published '+name+' / '+words(record?.description));
-  const names=[...new Set(['Warboss',unit])];
-  const army=roster.individualArmy({...names.reduce((a,u)=>catalog.addSelectionUnit(a,u),catalog.newSelection('Orks')),battleSize2026:'Strike Force',detachments2026:[det.name],warlordId:'Warboss#1'});
+  const names=[...new Set(['Warboss',unit,...(unit==='Weirdboy'?['Boyz']:[])])];
+  let army=roster.individualArmy({...names.reduce((a,u)=>catalog.addSelectionUnit(a,u),catalog.newSelection('Orks')),battleSize2026:'Strike Force',detachments2026:[det.name],warlordId:'Warboss#1'});
+  if(unit==='Weirdboy')army=roster.setInstanceAttachment(army,'Weirdboy#1','Boyz#1');
   const illegal=legality.rosterFindings(army).filter(f=>f.severity==='error');
   if(illegal.length)problems.push(det.name+' illegal muster '+JSON.stringify(illegal));
   const active=sheets.generate11thReminders(army),removed=sheets.generate11thReminders({...army,detachments2026:[]});
