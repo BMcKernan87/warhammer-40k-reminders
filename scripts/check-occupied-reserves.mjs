@@ -22,7 +22,11 @@ const page=(...fragments)=>{
  }
  return i+1;
 };
-const capacity=page('18.01','for the whole unit','dedicated transport','without an embarked unit');
+const capacity=page('18.01','transport capacity remaining for the whole unit');
+// July 22 App data 909 added the Dedicated Transport sentence after the June PDF.
+// The current Drop Pod page reproduces Core 18.01 alongside its transport rule.
+assert(pod.includes('afriendlyunitmustbeembarkedwithineachfriendlydedicatedtransportmodel')
+ &&pod.includes('modelwithoutanembarkedunitisdestroyed'),'current 18.01 Dedicated Transport amendment');
 const limit=page('20.01','including those embarked','cannot exceed 50','points limit');
 
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
@@ -42,5 +46,5 @@ try{
  const tank=prices.rosterCost2026(marines).entries.find(x=>x.unit==='Land Raider Redeemer').points;
  assert(marine.units.includes('Hellblaster Squad#1')&&!marine.units.includes('Land Raider Redeemer#1'));
  assert(marine.summary.includes('Land Raider Redeemer#1 ('+(tank+230+60)+' points)'));
- console.log('Publisher core pp. '+capacity+' and '+limit+', current 11e Drop Pod and Ghost Ark ('+review.revision+', Datasheets SHA-256 '+review.hashes.Datasheets+'). Five optional reserve and cargo decisions compared on the generated Incursion and Strike Force sheets.');
+ console.log('Publisher core pp. '+capacity+' and '+limit+', July 22 Dedicated Transport occupancy amendment reproduced in current Core 18.01, current 11e Drop Pod and Ghost Ark ('+review.revision+', Datasheets SHA-256 '+review.hashes.Datasheets+'). Five optional reserve and cargo decisions compared on the generated Incursion and Strike Force sheets.');
 }finally{await server.close();}
