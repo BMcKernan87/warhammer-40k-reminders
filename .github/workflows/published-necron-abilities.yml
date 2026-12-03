@@ -27,6 +27,7 @@ on:
       - src/NecronRoster.tsx
       - src/necron-weapon-cues.ts
       - src/necron-wargear.ts
+      - src/necron-save-allocation.ts
       - src/necron-remaining-detachments.ts
       - src/necron-battlefield-rules.ts
       - scripts/check-necron-datasheet-effects.mjs

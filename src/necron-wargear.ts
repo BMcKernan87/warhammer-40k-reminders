@@ -115,6 +115,14 @@ export function validOptionalGear(squad: RosterInstance, models: number): boolea
   });
 }
 
+/** Identify declared equipment bearers without assigning stored aggregate counts to arbitrary models. */
+export function necronGearBearers(squad: RosterInstance, item: string): string {
+  const models = squad.modelLoadouts?.flatMap((row, index) => row.gear.includes(item) ? [index + 1] : []);
+  if (!models?.length) return '';
+  const bearer = models.length === 1 ? 'model ' + models[0] + ' carries' : 'models ' + models.join(', ') + ' carry';
+  return ' ' + squad.id + ' ' + bearer + ' ' + item + '.';
+}
+
 export function carriesOrb(squad: RosterInstance): boolean {
   return squad.unit === 'Overlord with translocation shroud' || !!squad.resurrectionOrb || !!squad.wargear?.['Resurrection orb'];
 }

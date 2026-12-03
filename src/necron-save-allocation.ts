@@ -1,3 +1,5 @@
+import {necronGearBearers} from './necron-wargear';
+import type {NecronFormation} from './necron-retinues';
 import type {ArmyFormation} from './core-stratagems-11th';
 import type {UnitProfile2026} from './datasheets-2026';
 import {IMPORTED_DATASHEETS_2026} from './datasheets-2026.generated';
@@ -53,10 +55,15 @@ function modelSets(squad: RosterInstance, bodyguard: boolean): ModelSet[] {
 
 // Core 05.03, 05.04 and 19.02. The phase sheet starts with the actual roster.
 // It describes casualty-dependent choices without storing wounds or casualties.
-export function necronSaveAllocation(formation: ArmyFormation): string | undefined {
-  const attached = formation.members.some(s => s.attachedTo === formation.id);
-  const orikan = formation.members.some(s => s.unit === 'Orikan the Diviner' && s.attachedTo === formation.id);
-  const models = formation.members.flatMap(s => modelSets(s, attached && !s.attachedTo));
+type AllocationFormation = ArmyFormation & Partial<Pick<NecronFormation, 'originalBody' | 'leading'>>;
+
+export function necronSaveAllocation(formation: AllocationFormation): string | undefined {
+  const live = formation.members.filter(s => (s.models ?? 1) > 0);
+  const original = formation.originalBody?.id ?? formation.id;
+  const leaders = (formation.leading ?? live.filter(s => s.attachedTo === original))
+    .filter(s => live.some(m => m.id === s.id && m.unit === s.unit));
+  const orikan = leaders.some(s => s.unit === 'Orikan the Diviner');
+  const models = live.flatMap(s => modelSets(s, leaders.length > 0 && (s.id === original || s.retinueTo === original)));
   const groups = new Map<string, {character: boolean; stats: string; names: string[]}>();
   for (const set of [...models].sort((a, b) => Number(a.character) - Number(b.character))) {
     const {wounds, save, invulnerableSave} = set.profile;
@@ -75,8 +82,12 @@ export function necronSaveAllocation(formation: ArmyFormation): string | undefin
   const toughness = (sets: ModelSet[]) => Math.max(...sets.map(set => set.profile.toughness));
   const guards = models.filter(set => set.bodyguard);
   const start = guards.length ? 'Starting Bodyguard Toughness is ' + toughness(guards) + '. Use the highest T among the Bodyguard models still present, including joined retinues. ' : '';
+  const characters = models.filter(set => set.character && !set.bodyguard);
+  const afterBodyguard = leaders.length && characters.length > 1
+    ? 'When only these Leader and Support models remain, use their highest surviving Toughness (T '+toughness(characters)+' with both present). ' : '';
+  const vanes = live.filter(s => s.unit === 'Tomb Blades').map(s => necronGearBearers(s, 'Shieldvanes')).join('');
   const labels = [...groups.values()].map(g => g.names.join(' + ') + (g.character ? ' (Character)' : '') + ' — ' + g.stats);
-  return start + 'The starting save groups are ' + labels.join(' / ') + '. ' +
-    (orikan ? 'Master Chronomancer grants these models a 4+ invulnerable save while Orikan leads. ' : '') +
+  return start + afterBodyguard + 'The starting save groups are ' + labels.join(' / ') + '.' + vanes + ' ' +
+    (orikan ? 'Master Chronomancer grants these models a 4+ invulnerable save while Orikan leads, including after the original Bodyguard is lost. If an attack destroys Orikan, finish that attacking unit’s attacks with the benefit. ' : '') +
     'Use the groups still present and apply any active changes to W, Sv or InSv before allocating. Wounded non-Character groups go first, then other non-Character groups, then wounded Characters before unwounded Characters. Resolve saves lowest first, choosing a wounded model in the current group if possible.';
 }
