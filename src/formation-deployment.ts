@@ -4,9 +4,7 @@ import {spaceMarineMandatoryReservePoints} from './space-marines-muster';
 import {spaceMarineCargoFormations,spaceMarineCarrierCapacity,spaceMarineMinimumPodPassengerPoints} from './space-marines-transports';
 import {additionalReserveCost,type ReserveTransport} from './transport-matching';
 import {ghostArkPassengers} from './necron-retinues';
-import {SISTERS_RHINO,eligibleCustodesPassengers} from './custodes-transports';
-import {greyKnightsCarrierCapacity,greyKnightsCargoFormations} from './grey-knights-transports';
-import {mechanicusCarrierCapacity,mechanicusCargoFormations} from './mechanicus-transports';
+import {dedicatedReservePassengers} from './reserve-transport-occupants';
 import {agentTransports} from './agent-transports';
 import {agentSplitReserveCost} from './agent-reserve-passengers';
 import {aircraftCoreReminders} from './aircraft-core';
@@ -45,20 +43,11 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const marine=isSpaceMarineFaction(army.faction);
  const split=marine&&chapterSplitPlans(army).some(p=>p.valid);
  const roster=formations.flatMap(f=>f.members);
- const imperium=army.faction==='Grey Knights'||army.faction==='Adeptus Custodes'||army.faction==='Adeptus Mechanicus'||army.faction==='Imperial Agents';
- const agency=imperium?agentTransports(army):undefined;
- const imperialCargo=new Map<string,string[]>();
- for(const f of imperium?formations:[]){
-  const unit=f.body.unit;
-  if(army.faction==='Adeptus Custodes'&&unit===SISTERS_RHINO)
-   imperialCargo.set(f.id,eligibleCustodesPassengers(army,f.body,roster).map(s=>s.id));
-  else if(army.faction==='Grey Knights'&&greyKnightsCarrierCapacity[unit]?.dedicated)
-   imperialCargo.set(f.id,greyKnightsCargoFormations(army,f.body,roster).map(g=>g.root.id));
-  else if(army.faction==='Adeptus Mechanicus'&&mechanicusCarrierCapacity[unit]?.dedicated)
-   imperialCargo.set(f.id,mechanicusCargoFormations(army,f.body,roster).map(g=>g.root.id));
-  else if(agency?.required.includes(f.id))imperialCargo.set(f.id,agency.eligible.get(f.id)??[]);
- }
- const dedicated=formations.filter(f=>imperialCargo.has(f.id)||(army.faction==='Necrons'?f.body.unit==='Ghost Ark':army.faction==='Orks'?f.body.unit==='Trukk':marine&&spaceMarineCarrierCapacity[f.body.unit]?.dedicated));
+ const assigned=marine||['Adeptus Custodes','Grey Knights','Adeptus Mechanicus','Astra Militarum','Imperial Agents','Imperial Knights'].includes(army.faction);
+ const agency=assigned?agentTransports(army):undefined;
+ const nativeCargo=dedicatedReservePassengers(army,formations,roster);
+ if(agency)for(const id of agency.required)nativeCargo.set(id,agency.eligible.get(id)??[]);
+ const dedicated=formations.filter(f=>nativeCargo.has(f.id)||(army.faction==='Necrons'?f.body.unit==='Ghost Ark':army.faction==='Orks'?f.body.unit==='Trukk':marine&&spaceMarineCarrierCapacity[f.body.unit]?.dedicated));
  const candidates=formations.filter(f=>!(marine&&f.body.unit==='Drop Pod')&&!(army.faction==='Tyranids'&&f.body.unit==='Tyrannocyte')&&reserveEligible.includes(f.id)&&!mandatoryAircraft.includes(f));
  const startingReserves:string[]=[];
  const withheld:string[]=[];
@@ -67,8 +56,8 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const ownCarriers=dedicated.length>0&&!split&&formations.every(f=>!keywords(f.body.unit).includes('DEDICATED TRANSPORT')||dedicated.includes(f))
   &&formations.every(f=>f.members.every(m=>prices.get(m.id)!=null));
  function occupants(f:ArmyFormation):string[]{
-  const imperial=imperialCargo.get(f.id);
-  if(imperial)return imperial;
+  const known=nativeCargo.get(f.id);
+  if(known)return known;
   if(army.faction==='Necrons')return ghostArkPassengers(army,roster).map(p=>p.id);
   if(army.faction==='Orks')return [...orkCargoGroups(army,f.body,roster).map(g=>g.root.id),...splitPassengers];
   return spaceMarineCargoFormations(army,f.body,roster).map(g=>g.root.id);
@@ -84,9 +73,9 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const minimumCargo=ownCarriers&&!splitPassengers.size?additionalReserveCost(transports,passengers,''):null;
  for(const f of candidates){
   if(!affordablePods)continue;
-  // An oversize Imperial passenger still explains why its dedicated vehicle
+  // An passenger already exceeding the allowance still explains why its dedicated vehicle
   // cannot be reserved. Other independently unaffordable choices stay off the sheet.
-  if(cost(f)>available&&!(ownCarriers&&imperium&&passengers.has(f.id)))continue;
+  if(cost(f)>available&&!(ownCarriers&&nativeCargo.size>0&&passengers.has(f.id)))continue;
   if(!ownCarriers){startingReserves.push(f.id);continue;}
   const needsAssignment=passengers.has(f.id)||transports.some(c=>c.id===f.id);
   const ork=splitPassengers.size?orkSplitReserveCost(transports,passengers,splitPassengers,f.id):undefined;
