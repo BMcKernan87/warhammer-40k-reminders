@@ -5,6 +5,7 @@ import type {RosterInstance} from '../src/roster-instances';
 import {generate11thReminders} from '../src/reminders-11th';
 import {ORK_SHEETS} from '../src/ork-data';
 import {orkDatasheetReminders} from '../src/ork-datasheets';
+import {orkDetachmentReminders} from '../src/ork-detachments';
 import {KNIGHT_CARD_STATS} from '../src/ork-card-data.generated';
 import {orkLoadout} from '../src/ork-loadouts';
 import {knightWeaponCount} from '../src/knight-loadouts';
@@ -132,13 +133,53 @@ describe('equipped Ork weapon reminders by published datasheet',()=>{
    signatures.add(signature);
    const rows=rules(selected);
    for(const [i,w] of stats.weapons.entries()){
-    if(!w.mode&&!w.abilities.length)continue;
+    expect(w.statline,w.name).toBeTruthy();
     const weaponRow=rows.find(r=>r.turn!=='opponent'&&r.title.endsWith(w.phase==='Fight'?' · Melee weapon profiles':' · Ranged weapon profiles'));
     const pattern=counts[i]+' × '+w.name+(w.mode?' (choose one profile per weapon)':' —');
-    if(counts[i]){expect(weaponRow?.summary,w.name).toContain(pattern);seen.add(w.name);}
+    if(counts[i]){
+     expect(weaponRow?.summary,w.name).toContain(pattern);
+     expect(weaponRow?.summary,w.name).toContain(w.statline);
+     seen.add(w.name);
+    }
     else expect(weaponRow?.summary??'',w.name).not.toMatch(new RegExp(' × '+w.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' (?=[—(])'));
    }
   }
-  expect([...seen].sort()).toEqual([...new Set(stats.weapons.filter(w=>w.mode||w.abilities.length).map(w=>w.name))].sort());
+  expect([...seen].sort()).toEqual([...new Set(stats.weapons.map(w=>w.name))].sort());
  });
+});
+
+it('applies charge and shooting grants to the equipped weapons of the original Ork formation',()=>{
+ const boys=squad('Boyz',{knightGear:{'Boy 1 · Firearm':'Burna'}}),other=squad('Boyz',{id:'Boyz#2'});
+ const mek=squad('Big Mek With Shokk Attack Gun',{attachedTo:boys.id}),banner=squad('Bannernob',{attachedTo:boys.id});
+ const a=army(boys,other,mek,banner),profile=(rows:ReturnType<typeof rules>,id:string,phase:string)=>rows.find(r=>r.title===id+' · '+(phase==='Fight'?'Melee':'Ranged')+' weapon profiles'&&r.window===phase)!.summary;
+ const full=generate11thReminders(a);
+ const shoot=profile(full,boys.id,'Shooting');
+ expect(shoot).toMatch(/Shoota[^.]*Ignores Cover/);
+ expect(shoot).toContain(mek.id+' grants Sustained Hits 1');
+ const burna=shoot.match(/1 × Burna — ([\s\S]*?)(?= \d+ × |$)/)![1];
+ expect(burna).toContain('Ignores Cover');
+ expect(burna).not.toContain('grants Sustained Hits');
+ expect(profile(full,boys.id,'Movement')).toContain('Ignores Cover');
+ expect(profile(full,boys.id,'Movement')).not.toContain('grants Sustained Hits');
+ expect(profile(full,other.id,'Shooting')).not.toContain(mek.id);
+ expect(profile(full,mek.id,'Fight')).toContain(boys.id+' grants Lethal Hits');
+ const surviving=orkDatasheetReminders(a,[mek,banner,other]);
+ expect(profile(surviving,banner.id,'Shooting')).toContain('Ignores Cover');
+ expect(profile(surviving,banner.id,'Fight')).not.toContain(boys.id+' grants Lethal Hits');
+ const gone=orkDatasheetReminders(a,[boys,banner,other]);
+ expect(profile(gone,boys.id,'Shooting')).not.toContain(mek.id+' grants Sustained Hits');
+ const boss=squad('Warboss',{attachedTo:boys.id}),charged=rules(boss,boys);
+ expect(profile(charged,boss.id,'Fight')).toMatch(/A 9 and S 9.+A 6, WS 2\+, S 7/);
+ expect(profile(charged,boss.id,'Fight')).toContain(boys.id+' grants Lethal Hits');
+ expect(profile(charged,boys.id,'Fight')).not.toContain('Might Is Right');
+});
+
+it('keeps permanent Waaagh! benefits on the surviving formation in both players’ attack windows',()=>{
+ const grots=squad('Gretchin'),zod=squad('Zodgrod Wortsnagga',{attachedTo:grots.id}),other=squad('Gretchin',{id:'Gretchin#2'});
+ const a=army(grots,zod,other),protection=(living:RosterInstance[])=>orkDetachmentReminders(a,living).filter(r=>r.title==='Waaagh! · riled-up protection');
+ const original=protection([grots,zod,other]);
+ expect(original.map(r=>[r.window,r.turn])).toEqual([['Movement','either'],['Shooting','either'],['Fight','either']]);
+ expect(original.every(r=>r.summary.includes('survives: Gretchin#1.')&&r.units?.includes(other.id))).toBe(true);
+ expect(protection([zod,other]).every(r=>r.summary.includes('survives: Zodgrod Wortsnagga#1.'))).toBe(true);
+ expect(protection([grots,other]).every(r=>!r.summary.includes('Already riled up'))).toBe(true);
 });

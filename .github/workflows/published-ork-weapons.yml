@@ -5,6 +5,8 @@ on:
     paths:
       - src/ork-card-data.generated.ts
       - src/ork-datasheets.ts
+      - src/ork-detachments.ts
+      - src/knight-ally-formations.ts
       - src/ork-loadouts.ts
       - src/knight-card-rules.ts
       - scripts/import-knight-datasheet-rules.mjs
