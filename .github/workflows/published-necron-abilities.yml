@@ -12,6 +12,7 @@ on:
       - scripts/check-necron-detachment-rules.mjs
       - scripts/check-necron-detachment-stratagems.mjs
       - scripts/check-necron-enhancement-effects.mjs
+      - scripts/check-necron-enhanced-weapons.mjs
       - src/necron-targeted-enhancements.ts
       - src/upgrades-2026.ts
       - tests/fixtures/necron-detachment-armies.ts
@@ -77,3 +78,5 @@ jobs:
 
       - name: Exercise primary detachment rules on twelve legal armies
         run: node scripts/check-necron-detachment-rules.mjs "$RUNNER_TEMP/necron-review/review.json"
+      - name: Compare bearer and formation enhancements on actual equipped weapon rows
+        run: node scripts/check-necron-enhanced-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt" "$RUNNER_TEMP/necron-core.txt"

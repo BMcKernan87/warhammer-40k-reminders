@@ -472,11 +472,45 @@ export function weaponStatline(profile:NecronWeaponProfile,extraRange=0,toolsOfD
   });
 }
 
-interface WeaponGrants {
+export interface WeaponGrants {
+  unitUpgrades?:ReadonlySet<string>;
+  bearerUpgrade?:string;
   assault?:boolean;
   toolsOfDominion?:boolean;
   rangedCriticalSource?:string;
   meleeLethalSource?:string;
+}
+
+// Printed on the equipped weapon so that attached models, reactions and the
+// one-shot arrow use the same enhancement scope and target conditions.
+export function necronWeaponUpgradeText(card:NecronWeaponProfile,grants:WeaponGrants,snap=false):string[]{
+  const notes:string[]=[];
+  const ranged=card.phase==='Ranged';
+  if(ranged&&grants.unitUpgrades?.has('Miniaturised Nebuloscope')&&!card.abilities.includes('Ignores Cover'))
+    notes.push('Miniaturised Nebuloscope grants '+weaponAbilityText('Ignores Cover',snap));
+  if(!ranged&&grants.bearerUpgrade==='Unflinching Will'){
+    for(const keyword of ['Precision','Anti-Infantry 5+']){
+      if(!card.abilities.includes(keyword))notes.push('Unflinching Will grants '+weaponAbilityText(keyword,false));
+    }
+  }
+  if(!ranged&&grants.bearerUpgrade==='Destroyer Ankh'){
+    const attacks=card.statline.match(/^A (\d+),/);
+    if(attacks)notes.push('Destroyer Ankh gives this bearer A '+(Number(attacks[1])+2)+' (printed '+attacks[1]+')');
+  }
+  if(grants.unitUpgrades?.has('Ingrained Superiority')){
+    const ap=card.statline.match(/\bAP (-?\d+),/);
+    if(card.abilities.includes('Devastating Wounds'))notes.push('On a Critical Wound, Devastating Wounds ends the attack before the AP from Ingrained Superiority can affect a save');
+    else if(ap){
+      let text='On a Critical Wound, Ingrained Superiority improves this attack to AP '+(Number(ap[1])-1);
+      if(!snap&&card.abilities.some(k=>k.startsWith('Lethal Hits')))text+='. If you use Lethal Hits to wound automatically, there is no Critical Wound';
+      notes.push(text);
+    }
+  }
+  return notes;
+}
+
+export function atomicDisintegratorChoice(grants:WeaponGrants):string{
+  return grants.unitUpgrades?.has('Atomic Disintegrators')?'Atomic Disintegrators adds two options when this unit selects its shooting augmentation. Choose Anti-Monster 5+ or Anti-Vehicle 5+ to score Critical Wounds on unmodified Wound rolls of 5+ against that target keyword until phase end. Untapped Power (1CP) permits one additional choice.':'';
 }
 
 function bearerCount(squad:RosterInstance,profile:WeaponCue){
@@ -527,6 +561,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
       abilities.push('If Orikan used The Stars Are Right at the start of this Fight phase (once per battle), use '+awakened+'. Each successful Wound roll from this staff is a Critical Wound and triggers Devastating Wounds');
     }
     if(dominion&&printedRapid&&printedRapid!=='Rapid Fire 1')abilities.push('Tools of Dominion also grants Rapid Fire 1. Choose one Rapid Fire value when selecting weapons');
+    abilities.push(...necronWeaponUpgradeText(card,grants,snap));
     const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
     if(abilities.length)hasAbilities=true;
@@ -543,6 +578,10 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
       ?' · '+(assigned.length===1?'model ':'models ')+assigned.join(', '):'';
     const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange,dominion)];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
+  }
+  if(phase==='shoot'&&shooting===false&&descriptions.length){
+    const choice=atomicDisintegratorChoice(grants);
+    if(choice){descriptions.push(choice);hasAbilities=true;}
   }
   return {text:descriptions.join(' '),hasAbilities};
 }
