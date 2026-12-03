@@ -479,6 +479,8 @@ export interface WeaponGrants {
   toolsOfDominion?:boolean;
   rangedCriticalSource?:string;
   meleeLethalSource?:string;
+  awakened?:'led'|'unled';
+  annihilation?:boolean;
 }
 
 // Printed on the equipped weapon so that attached models, reactions and the
@@ -505,6 +507,35 @@ export function necronWeaponUpgradeText(card:NecronWeaponProfile,grants:WeaponGr
       if(!snap&&card.abilities.some(k=>k.startsWith('Lethal Hits')))text+='. If you use Lethal Hits to wound automatically, there is no Critical Wound';
       notes.push(text);
     }
+  }
+  return notes;
+}
+
+export function necronProtocolWeaponText(card:NecronWeaponProfile,grants:WeaponGrants,mode:boolean|'normal reaction',extraRange=0):string[]{
+  const notes:string[]=[];
+  const ranged=card.phase==='Ranged',rollsToHit=!card.abilities.includes('Torrent');
+  if(grants.awakened==='led'&&mode!==true&&rollsToHit)
+    notes.push('Command Protocols adds 1 to the Hit roll');
+  if(grants.awakened&&ranged&&mode===false&&rollsToHit){
+    const range=card.statline.match(/^(\d+)″/);
+    if(range)notes.push('If you use Conquering Tyrant (1CP) before shooting, within '+((Number(range[1])+extraRange)/2)+'″ '+(grants.awakened==='led'?'re-roll any Hit roll':'re-roll Hit rolls of 1'));
+  }
+  const ap=card.statline.match(/\bAP (-?\d+),/);
+  if(grants.awakened&&!ranged){
+    const strength=card.statline.match(/\bS (\d+),/);
+    if(strength){
+      let effect='If you use Hungry Void (1CP) before fighting, S '+(Number(strength[1])+1);
+      if(card.name==='Staff of Tomorrow')effect+=' (S '+(3*Number(strength[1])+1)+' if The Stars Are Right is also active)';
+      if(ap&&grants.awakened==='led')effect+=' and AP '+(Number(ap[1])-1)+'; its AP improvement cannot stack';
+      notes.push(effect);
+    }
+  }
+  if(grants.annihilation&&ranged&&ap){
+    const improved=Number(ap[1])-1;
+    let effect='Against the closest eligible target, Annihilation Protocol gives AP '+improved;
+    if(grants.unitUpgrades?.has('Ingrained Superiority')&&!card.abilities.includes('Devastating Wounds'))
+      effect+=' (AP '+(improved-1)+' if you also score a Critical Wound with Ingrained Superiority)';
+    notes.push(effect);
   }
   return notes;
 }
@@ -565,6 +596,8 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
     if(abilities.length)hasAbilities=true;
+    // Detachment options do not change the printed weapon's intrinsic classification.
+    abilities.push(...necronProtocolWeaponText(card,grants,shooting,extraRange));
     const bearers=count===undefined?'':' ('+count+' originally equipped model'+(count===1?'':'s')+'; apply to surviving bearers)';
     // Gun multiplicity is not the same thing as bearer count. A two-model
     // Spyder unit can carry four particle beamers, not merely two.

@@ -7,7 +7,7 @@ import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArk
 import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations,necronReanimationModifiers,vengefulStarsRecipients} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
-import {atomicDisintegratorChoice,necronMovementWeapons,necronWeaponDetails,necronWeaponUpgradeText,printedNecronWeapon,weaponStatline,type WeaponGrants} from './necron-weapon-cues';
+import {atomicDisintegratorChoice,necronMovementWeapons,necronProtocolWeaponText,necronWeaponDetails,necronWeaponUpgradeText,printedNecronWeapon,weaponStatline,type WeaponGrants} from './necron-weapon-cues';
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
@@ -130,7 +130,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
     if(toolsOfDominion)text+=' Tools of Dominion grants Rapid Fire 1. On its one use, add one attack if the target is within half range.';
     const arrow=printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!;
     text+=' '+weaponStatline(arrow,extraRange,toolsOfDominion)+'.';
-    const extras=necronWeaponUpgradeText(arrow,grants,mode===true);
+    const extras=[...necronWeaponUpgradeText(arrow,grants,mode===true),...necronProtocolWeaponText(arrow,grants,mode,extraRange)];
     if(mode!==true&&grants.rangedCriticalSource)extras.push(grants.rangedCriticalSource+' makes a successful unmodified 5+ a Critical Hit');
     if(mode===false&&atomicDisintegratorChoice(grants))extras.push(atomicDisintegratorChoice(grants));
     if(extras.length)text+=' '+extras.join('. ');
@@ -139,7 +139,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
     const powers=necronWeaponProfiles[squad.unit].filter(p=>p.abilities.includes("C'tan Power"));
     const choices=powers.map(p=>{
       const abilities=p.abilities.filter(k=>k!=="C'tan Power");
-      const effects=abilities.map(k=>weaponAbilityText(k,false)).filter(Boolean);
+      const effects=[...abilities.map(k=>weaponAbilityText(k,false)).filter(Boolean),...necronProtocolWeaponText(p,grants,mode,extraRange)];
       return p.name+' ('+abilities.join(', ')+'), '+p.statline+'. '+effects.join('. ');
     });
     text+=' Available powers: '+choices.join('. ')+'. These keywords apply only to the chosen weapons.';
@@ -267,7 +267,12 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     const assault=hand||(army.detachments2026?.includes('Cryptek Conclave')&&necronKeywords.CRYPTEK.has(squad.unit))
       ||(army.detachments2026?.includes('Starshatter Arsenal')&&!necronKeywords.TITANIC.has(squad.unit)&&(necronKeywords.VEHICLE.has(squad.unit)||necronKeywords.MOUNTED.has(squad.unit)));
     const rangedLeader=formation?.leading.find(m=>m.unit==='Plasmancer'||m.unit==='Lokhust Lord');
+    const awakened=army.detachments2026?.includes('Awakened Dynasty');
+    const destroyer=formation?.members.some(m=>necronKeywords['DESTROYER CULT'].has(m.unit)
+      ||army.detachments2026?.includes('Cursed Legion')&&['Murdermind','Destroyer Ankh'].includes(liveUpgrades.get(m.id)??''));
     const grants:WeaponGrants={assault,toolsOfDominion,unitUpgrades,bearerUpgrade:liveUpgrades.get(squad.id),
+      awakened:awakened?(formation?.leading.some(m=>necronKeywords.CHARACTER.has(m.unit))?'led':'unled'):undefined,
+      annihilation:army.detachments2026?.includes('Annihilation Legion')&&destroyer,
       rangedCriticalSource:rangedLeader?.id,
       meleeLethalSource:formation?.leading.find(m=>m.unit==='Skorpekh Lord')?.id};
     const body=formation?.leading.some(m=>m.id===squad.id)?formation.originalBody:undefined;
