@@ -80,6 +80,19 @@ try{
  const joined=roster.setInstanceAttachment(fleet,'Royal Warden#1','Necron Warriors#1');
  assert(joint(joined).summary.includes('cheapest load is '+(base+flayed)+' points'));
  assert(!joint(joined).summary.includes('Royal Warden#1'));
+ const trio={...build('Necrons',{'Night Scythe':3,'Doom Scythe':2,'Canoptek Wraiths':2,Technomancer:2,'Ghost Ark':1,'Necron Warriors':1,'Royal Warden':1,'Flayed Ones':1,Deathmarks:1,Monolith:1,'Canoptek Reanimator':1},'Hand of the Dynasty'),battleSize2026:'Strike Force'};
+ let loaded=trio;
+ for(const i of [1,2])loaded=roster.setInstanceAttachment(loaded,'Technomancer#'+i,null);
+ for(const i of [1,2])loaded=roster.setInstanceAttachment(loaded,'Technomancer#'+i,'Canoptek Wraiths#'+i);
+ loaded=roster.setInstanceAttachment(loaded,'Royal Warden#1','Necron Warriors#1');
+ const three=sheet.generate11thReminders(loaded).find(r=>r.units?.length===3&&r.title.endsWith(' · shared reserves'));
+ const fixed=base+cost('Night Scythe',1,3)+cost('Doom Scythe',1,2);
+ assert.equal(prices.rosterCost2026(loaded).total,2000);
+ assert(three.summary.includes('only Flayed Ones#1 + Deathmarks#1 fits at '+(fixed+flayed+cost('Deathmarks',5))+' points'));
+ for(const i of [1,2]){
+  const least=fixed+flayed+cost('Canoptek Wraiths',3,i)+cost('Technomancer',1,i);
+  assert(three.summary.includes('Canoptek Wraiths#'+i+' (at least '+least+' points)'));
+ }
  console.log('Compared optional Night Scythes together, the compulsory aircraft, distinct passengers and attached or separate Wardens with the current cards and published Core 18.01/20.01.');
  console.log('Current Necron carrier keywords, one-unit capacity and both published costs for Wraiths and their Technomancers compared with actual occupied Night Scythe declarations.');
  let marines=build('Space Marines',{'Drop Pod':1,Impulsor:1,'Scout Squad':1,'Hellblaster Squad':1,'Land Raider Redeemer':1},'Phobos Shadow Force');

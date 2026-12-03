@@ -4,6 +4,8 @@ import {individualArmy,expandRoster,setInstanceAttachment,type RosterInstance} f
 import {generate11thReminders} from '../src/reminders-11th';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {selectWarlord} from '../src/necron-muster-legality';
+import {rosterFindings} from '../src/roster-findings';
 
 const army=(...units:string[])=>({...individualArmy(units.reduce((a,u)=>addSelectionUnit(a,u),newSelection('Necrons'))),battleSize2026:'Incursion' as const,detachments2026:['Hand of the Dynasty']});
 const declaration=(a:ReturnType<typeof army>)=>generate11thReminders(a).find(r=>r.id==='11e-necron-reserve-declaration');
@@ -52,6 +54,24 @@ describe('Necron compulsory reserves and Night Scythe arrival',()=>{
   expect(joined.summary).not.toContain('Royal Warden#1');
   const strike=joint({...a,battleSize2026:'Strike Force'});
   expect(strike.summary).toContain('With 2 occupied, every legal load fits. Totals range from 555 to 595 points');
+ });
+ it('identifies the only affordable two-passenger load in a complete 2,000-point Strike Force',()=>{
+  let a=army('Night Scythe','Night Scythe','Night Scythe','Doom Scythe','Doom Scythe','Canoptek Wraiths','Canoptek Wraiths','Technomancer','Technomancer','Ghost Ark','Necron Warriors','Royal Warden','Flayed Ones','Deathmarks','Monolith','Canoptek Reanimator');
+  for(const id of ['Technomancer#1','Technomancer#2'])a=setInstanceAttachment(a,id,null);
+  a=setInstanceAttachment(a,'Technomancer#1','Canoptek Wraiths#1');
+  a=setInstanceAttachment(a,'Technomancer#2','Canoptek Wraiths#2');
+  a=setInstanceAttachment(a,'Royal Warden#1','Necron Warriors#1');
+  const strike=selectWarlord({...a,battleSize2026:'Strike Force'},'Royal Warden#1');
+  expect(rosterCost2026(strike).total).toBe(2000);
+  expect(rosterFindings(strike).filter(f=>f.severity==='error')).toEqual([]);
+  const full=generate11thReminders(strike).find(r=>r.title==='Night Scythe#1 + Night Scythe#2 + Night Scythe#3 · shared reserves')!;
+  expect(full.summary).toContain('775 of 1000 points');
+  expect(full.summary).toContain('With 1 occupied, every legal load fits. Totals range from 830 to 980 points.');
+  expect(full.summary).toContain('With 2 occupied, only Flayed Ones#1 + Deathmarks#1 fits at 890 points.');
+  expect(full.summary).toContain('Canoptek Wraiths#1 (at least 1005 points)');
+  expect(full.summary).toContain('Canoptek Wraiths#2 (at least 1035 points)');
+  expect(full.summary).toContain('With 3 occupied, even the cheapest load is 1065 points');
+  expect(full.summary).not.toMatch(/Royal Warden|Necron Warriors|Technomancer/);
  });
  it('prices empty Scythes, prevents reusing a formation and distinguishes every pair from a Strike Force trio',()=>{
   const joint=(a:Parameters<typeof generate11thReminders>[0])=>generate11thReminders(a).filter(r=>r.title.endsWith(' · shared reserves'));

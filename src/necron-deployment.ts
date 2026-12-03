@@ -18,16 +18,18 @@ function jointScytheReserves(ships:PricedFormation[],cargo:PricedFormation[],ark
  // one different eligible formation for each Ark deployed on the battlefield.
  // Ordering the remaining cargo by price gives attainable bounds, with actual
  // passengers as witnesses. No assumption about the player's choices is saved.
- function orderedCargo(direction:number){
-  let spare=arkPassengers.size-arkCount;
-  return [...cargo].sort((a,b)=>direction*(a.points-b.points)).filter(p=>{
+ const byPrice=[...cargo].sort((a,b)=>a.points-b.points);
+ function availableCargo(ordered:PricedFormation[],aboard?:string){
+  let spare=arkPassengers.size-arkCount-Number(aboard!==undefined&&arkPassengers.has(aboard));
+  return ordered.filter(p=>{
+   if(p.id===aboard)return false;
    if(!arkPassengers.has(p.id))return true;
    if(spare===0)return false;
    spare--;
    return true;
   });
  }
- const cheapest=orderedCargo(1),dearest=orderedCargo(-1);
+ const cheapest=availableCargo(byPrice),dearest=availableCargo([...byPrice].reverse());
  const rows:GeneratedReminder[]=[];
  const groups:PricedFormation[][]=[[]];
  for(const ship of ships)groups.push(...groups.map(group=>[...group,ship]));
@@ -58,7 +60,18 @@ function jointScytheReserves(ships:PricedFormation[],cargo:PricedFormation[],ark
      if(n===1){
       const fits=cargo.filter(p=>base+p.points<=limit).map(p=>p.id+' ('+(base+p.points)+' points)');
       text.push('With one occupied, the formations that fit are '+fits.join(', ')+'.');
-     }else text.push('With '+n+' occupied, '+load(cheapest)+' fits at '+low+' points. '+load(dearest)+' exceeds the allowance at '+high+' points.');
+     }else{
+      const excluded:string[]=[];
+      for(const passenger of cargo){
+       const others=availableCargo(byPrice,passenger.id).slice(0,n-1);
+       const total=base+passenger.points+others.reduce((sum,p)=>sum+p.points,0);
+       if(others.length<n-1)excluded.push(passenger.id+' (no distinct companion)');
+       else if(total>limit)excluded.push(passenger.id+' (at least '+total+' points)');
+      }
+      if(cargo.length-excluded.length===n)text.push('With '+n+' occupied, only '+load(cheapest)+' fits at '+low+' points.');
+      else text.push('With '+n+' occupied, '+load(cheapest)+' fits at '+low+' points. '+load(dearest)+' exceeds the allowance at '+high+' points.');
+      if(excluded.length)text.push('No affordable '+n+'-passenger load includes '+excluded.join(' or ')+'.');
+     }
     }
    }
   }
