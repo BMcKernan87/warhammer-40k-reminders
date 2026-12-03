@@ -9,6 +9,8 @@ import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
 import {atomicDisintegratorChoice,necronDetachmentWeaponNotes,necronMovementWeapons,necronProtocolWeaponText,necronWeaponDetails,necronWeaponUpgradeText,printedNecronWeapon,weaponStatline,type WeaponGrants} from './necron-weapon-cues';
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
+import {optimiserFormations} from './necron-targeted-enhancements';
+import {currentNecronDetachment} from './necron-detachment-names';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
@@ -245,6 +247,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     if(name&&eligibleUpgrades2026(army,member.unit).some(option=>option.name===name))liveUpgrades.set(member.id,name);
   }
   const starshatter=army.detachments2026?.includes('Starshatter Arsenal');
+  const skyshroud=army.detachments2026?.some(name=>currentNecronDetachment(name)==='Skyshroud Spearhead');
+  const armoury=army.detachments2026?.includes("The Phaeron's Armoury");
+  const optimisers=optimiserFormations(army,formations);
   const obeisance=army.detachments2026?.includes('Obeisance Phalanx');
   const dreadMajesty=[...liveUpgrades].filter(([,name])=>name==='Dread Majesty').map(([id])=>id);
   const excludedStarUnit=(m:RosterInstance)=>necronKeywords.MONSTER.has(m.unit)||necronKeywords.TITANIC.has(m.unit);
@@ -277,7 +282,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     const extraRange=unitUpgrades?.has('Gauntlet of Compression')?6:0;
     const hand=!!formation&&handRetaliation(army,formation);
     const toolsOfDominion=!!formation&&dominionFormations.has(formation.id);
-    const assault=hand||(army.detachments2026?.includes('Cryptek Conclave')&&necronKeywords.CRYPTEK.has(squad.unit))
+    const assault=hand||unitUpgrades?.has('Deepening Madness')||(army.detachments2026?.includes('Cryptek Conclave')&&necronKeywords.CRYPTEK.has(squad.unit))
       ||(army.detachments2026?.includes('Starshatter Arsenal')&&!necronKeywords.TITANIC.has(squad.unit)&&(necronKeywords.VEHICLE.has(squad.unit)||necronKeywords.MOUNTED.has(squad.unit)));
     const rangedLeader=formation?.leading.find(m=>m.unit==='Plasmancer'||m.unit==='Lokhust Lord');
     const awakened=army.detachments2026?.includes('Awakened Dynasty');
@@ -285,6 +290,10 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       ||army.detachments2026?.includes('Cursed Legion')&&['Murdermind','Destroyer Ankh'].includes(liveUpgrades.get(m.id)??''));
     const starUnit=!!formation&&!formation.members.some(excludedStarUnit);
     const grants:WeaponGrants={assault,toolsOfDominion,unitUpgrades,bearerUpgrade:liveUpgrades.get(squad.id),
+      strafe:skyshroud&&formation?.members.some(m=>necronKeywords.MOUNTED.has(m.unit)),
+      tombIngress:skyshroud&&formation?.members.some(m=>m.unit==='Tomb Blades'),
+      cosmicStorm:armoury&&(squad.unit==='Obelisk'||squad.unit==='Tesseract Vault'),
+      optimiser:formation&&optimisers.has(formation.id),
       awakened:awakened?(formation?.leading.some(m=>necronKeywords.CHARACTER.has(m.unit))?'led':'unled'):undefined,
       annihilation:army.detachments2026?.includes('Annihilation Legion')&&destroyer,
       starshatter:starshatter?{objectiveHit:!necronKeywords.MONSTER.has(squad.unit),reclamation:starUnit,majesty:starUnit?dreadMajesty:[]}:undefined,
@@ -398,12 +407,14 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       if(gear.assault.length)assault.push(member.id+' — '+gear.assault.join(', '));
       if(gear.heavy.length)heavy.push(member.id+' — '+gear.heavy.join(', '));
     }
-    if(!assault.length&&!heavy.length&&!grantedAssault.length)continue;
+    const madness=formationUpgrades.get(formation.id)?.has('Deepening Madness')&&formation.members.some(hasNecronRangedWeapon);
+    if(!assault.length&&!heavy.length&&!grantedAssault.length&&!madness)continue;
     const summary=[];
-    if(assault.length||grantedAssault.length){
+    if(assault.length||grantedAssault.length||madness){
       summary.push('After an Advance, this unengaged formation can use assault shooting with Assault weapons only. It cannot then start an action until the phase ends.');
       if(assault.length)summary.push('Equipped Assault weapons: '+assault.join('. ')+'.');
       if(grantedAssault.length)summary.push('Relentless Onslaught grants Assault to every ranged weapon on '+grantedAssault.join(', ')+'.');
+      if(madness)summary.push('Deepening Madness grants Assault to the ranged weapons of this formation, including its attached models.');
     }
     if(heavy.length)summary.push('For +1 to Hit with Heavy weapons in your Shooting phase, this formation must be unengaged, must not have been set up this turn, and no model in it may have moved more than 3″ this turn. Equipped Heavy weapons: '+heavy.join('. ')+'.');
     output.push({id:'11e-necron-weapon-movement-'+formation.id,title:formation.id+' · Movement and weapon choices',window:'Movement',turn:'own',timing:'during',

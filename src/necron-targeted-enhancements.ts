@@ -3,11 +3,28 @@ import type {GeneratedReminder, ReminderWindow} from './generated-reminders';
 import type {necronFormationRoots} from './necron-retinues';
 import {hasNecronRangedWeapon, hasNumericNecronMove, necronKeywords} from './necron-wargear';
 import {eligibleUpgrades2026, upgradeName2026} from './upgrades-2026';
-import {expandRoster} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import {handRetaliation,necronBattleFormations} from './necron-battle-units';
 
 type Formation = ReturnType<typeof necronFormationRoots>[number];
 const source = 'https://wahapedia.ru/wh40k11ed/factions/necrons/';
+const sameMember=(a:RosterInstance,b:RosterInstance)=>a.id===b.id&&a.unit===b.unit&&a.attachedTo===b.attachedTo&&a.retinueTo===b.retinueTo;
+
+/** The bearer must survive. The Monolith and the original Infantry models
+ * only needed to be present when the formation used Eternity Gate. */
+export function optimiserFormations(army:ArmySelection,formations:Formation[]):Set<string>{
+  if(!Object.values(army.upgrades2026??{}).includes('Prelocational Optimiser'))return new Set();
+  const original=necronBattleFormations(army);
+  const live=new Map(formations.flatMap(f=>f.members.map(m=>[m.id,m] as const)));
+  if(!expandRoster(army).some(m=>m.unit==='Monolith'&&(!live.has(m.id)||sameMember(m,live.get(m.id)!))))return new Set();
+  return new Set(formations.filter(f=>{
+    const start=original.find(group=>group.originalBody.id===f.originalBody.id);
+    return start?.members.some(m=>necronKeywords.INFANTRY.has(m.unit))
+      &&f.members.every(m=>start.members.some(s=>sameMember(s,m)))
+      &&f.members.some(m=>upgradeName2026(army,m)==='Prelocational Optimiser'
+        &&eligibleUpgrades2026(army,m.unit).some(u=>u.name==='Prelocational Optimiser'));
+  }).map(f=>f.id));
+}
 
 export function targetedNecronEnhancements(army: ArmySelection, formations: Formation[]): GeneratedReminder[] {
   const rows: GeneratedReminder[] = [];
@@ -21,14 +38,8 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
   const mobile = new Set(formations.filter(group => group.members.some(model => hasNumericNecronMove(model.unit))).map(group => group.id));
   const mobileShooters = vehiclesOrMounted.filter(id => armed.has(id) && mobile.has(id));
   const originalRoster = expandRoster(army);
-  const originalFormations = necronBattleFormations(army);
-  const sameMember = (start: typeof originalRoster[number], current: typeof originalRoster[number]) =>
-    start.id === current.id && start.unit === current.unit && start.attachedTo === current.attachedTo && start.retinueTo === current.retinueTo;
+  const optimisers=optimiserFormations(army,formations);
   const liveById = new Map(formations.flatMap(formation => formation.members.map(model => [model.id, model] as const)));
-  // Gate use remains true after the original Monolith is destroyed. A new or
-  // replaced squad identity cannot supply that earlier transport event.
-  const hadMonolith = originalRoster.some(model => model.unit === 'Monolith'
-    && (!liveById.has(model.id) || sameMember(model, liveById.get(model.id)!)));
   for (const original of originalRoster) {
       const live = liveById.get(original.id);
       // A changed identity cannot inherit an earlier source's selected effect.
@@ -59,12 +70,7 @@ export function targetedNecronEnhancements(army: ArmySelection, formations: Form
           }
           break;
         case 'Prelocational Optimiser':
-          // The bearer must still supply the enhancement when selected to
-          // shoot, but the original Gate and Infantry eligibility need not.
-          const start = originalFormations.find(group => group.members.some(model => sameMember(model, original)));
-          if (formation && start && hadMonolith && hasKeyword(start, 'INFANTRY') && armed.has(formation.id)
-            && formation.originalBody.id === start.originalBody.id
-            && formation.members.every(model => start.members.some(member => sameMember(member, model)))) {
+          if (formation && optimisers.has(formation.id) && armed.has(formation.id)) {
             add('prelocational', name, 'Shooting',
               'When this formation is selected to shoot, only if it used a Monolith’s Eternity Gate this turn, choose Lethal Hits or Sustained Hits 1 for its ranged attacks. The Monolith need not still be alive. The enhancement bearer must still be in this original formation; using the gate does not itself grant another shooting activation.',
               [formation.id], 'own');

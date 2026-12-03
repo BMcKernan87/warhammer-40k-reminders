@@ -473,7 +473,8 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
     {...sky,id:sky.id+'-rapid',title:'Transdimensional Deployment · Rapid Ingress',turn:'opponent',timing:'end',summary:'If a Tomb Blades unit uses Rapid Ingress at the end of the opponent’s Movement phase in round two or later, it can use Deep Strike to set up more than 8″ horizontally from every enemy unit, including inside the enemy deployment zone.'});
   }
   const strafe=result.find(r=>r.id==='11e-necron-skyshroud-omnilocked');
-  if(strafe)result.push({...strafe,id:strafe.id+'-shooting',title:'Omnilocked Strafing · carryover',window:'Shooting',summary:'If you used the stratagem when this formation Fell Back this turn, it remains eligible to shoot.'});
+  if(strafe)result.push({...strafe,id:strafe.id+'-shooting',title:'Omnilocked Strafing · carryover',window:'Shooting',turn:'own',summary:'If you used the stratagem when this formation Fell Back this turn, it remains eligible to shoot.'});
+  for(const rule of result)if(rule.id==='11e-necron-skyshroud-ingress'||rule.id==='11e-necron-skyshroud-deepening')rule.turn='own';
  }
  result.push(...canoptekHypercryptReminders(_army,roster),...remainingNecronReminders(_army,roster),...necronPersistentStratagemReminders(_army,roster));
  if(_army.faction==='Necrons'&&_army.detachments2026?.includes('Cryptek Conclave')){

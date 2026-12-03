@@ -37,6 +37,19 @@ describe('reopening a 1,000-point Skyshroud Incursion with mixed saved equipment
     expect(guns.find(r=>r.title.startsWith(first))?.summary).toContain('Twin tesla carbine');
     expect(guns.find(r=>r.title.startsWith(second))?.summary).toContain('Particle beamer');
     expect(guns.find(r=>r.title.startsWith(second))?.summary).not.toContain('Twin tesla carbine');
+    for(const id of [first,second]){
+      expect(guns.find(r=>r.title.startsWith(id))?.summary).toContain('Transdimensional Deployment adds 1 to the Hit roll');
+      const snap=rules.find(r=>r.title.startsWith(id)&&/Ranged weapon/.test(r.title)&&r.window==='Movement'&&r.turn==='opponent');
+      expect(snap?.summary).not.toMatch(/Transdimensional Deployment adds|Omnilocked Strafing/);
+    }
+    const formation='Lokhust Heavy Destroyers#1';
+    const move=rules.find(r=>r.title===formation+' · Movement and weapon choices');
+    expect(move?.summary).toContain('Deepening Madness grants Assault');
+    const destroyers=guns.find(r=>r.title.startsWith(formation))!.summary;
+    expect(destroyers).toMatch(/Enmitic exterminator.*Assault.*Gauss destructor.*Assault/);
+    expect(destroyers).toContain('If you used Omnilocked Strafing');
+    expect(rules.find(r=>r.id==='11e-necron-skyshroud-omnilocked-shooting')?.turn).toBe('own');
+    expect(rules.find(r=>r.id==='11e-necron-skyshroud-ingress')?.turn).toBe('own');
     expect(guns.find(r=>r.title.startsWith('Triarch Stalker'))?.summary).toContain('Heavy gauss cannon array');
     expect(rules.some(r=>r.title.includes('Recursive Reanimation')&&r.units?.includes(first))).toBe(true);
     expect(rules.some(r=>r.title.includes('Recursive Reanimation')&&r.units?.includes(second))).toBe(false);

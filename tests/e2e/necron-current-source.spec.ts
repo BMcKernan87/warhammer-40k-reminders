@@ -73,6 +73,16 @@ for(const [storedName,width] of [['Skysword Spearhead',390],['Skyshroud Spearhea
   await expect(sheet.getByText('Tomb Blades#2 · Nebuloscope',{exact:true})).toHaveCount(0);
   await expect(sheet.getByText('Tomb Blades#2 · Shadowloom',{exact:true})).toHaveCount(0);
   await expect(sheet.getByText(/Weapons on those bearers: Particle beamer/)).toBeVisible();
+  const movementChoice=sheet.locator('.check').filter({has:page.getByText('Lokhust Heavy Destroyers#2 · Movement and weapon choices',{exact:true})});
+  await expect(movementChoice).toContainText('Deepening Madness grants Assault');
+  await sheet.getByLabel('Show phase').selectOption('Shooting');
+  const guns=(id:string)=>sheet.locator('.check').filter({has:page.getByText(new RegExp('^'+id+' · Ranged weapon (abilities|profiles)$'))});
+  await expect(guns('Lokhust Heavy Destroyers#2')).toContainText('Assault (after an Advance');
+  await expect(guns('Lokhust Heavy Destroyers#1')).not.toContainText('Assault (after an Advance');
+  await expect(guns('Tomb Blades#2')).toContainText('Transdimensional Deployment adds 1 to the Hit roll');
+  await sheet.getByLabel('Show turn').selectOption('opponent');
+  await expect(sheet.getByText('Omnilocked Strafing · carryover',{exact:true})).toHaveCount(0);
+  await sheet.getByLabel('Show turn').selectOption('all');
   await sheet.getByLabel('Show phase').selectOption('Command');
   await expect(sheet.getByText('Tomb Blades#1 · Recursive Reanimation',{exact:true})).toBeVisible();
   const recursive=sheet.locator('.check').filter({has:page.getByText('Tomb Blades#1 · Recursive Reanimation',{exact:true})});
@@ -88,6 +98,9 @@ for(const [storedName,width] of [['Skysword Spearhead',390],['Skyshroud Spearhea
   await expect(movement).toContainText('Timesplinter Mantle');
   await expect(movement).toContainText('Canoptek Wraiths#1 · 4+ invulnerable save');
   await expect(movement).toContainText('Weapons on those bearers: Particle beamer');
+  await expect(movement).toContainText('Deepening Madness grants Assault');
+  const shooting=printed.locator('section').filter({has:page.getByRole('heading',{name:'Shooting',exact:true})});
+  await expect(shooting).toContainText('Transdimensional Deployment adds 1 to the Hit roll');
   await verifyPrint(page,info);
   expect(errors).toEqual([]);
  });

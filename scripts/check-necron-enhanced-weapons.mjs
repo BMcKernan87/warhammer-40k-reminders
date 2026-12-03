@@ -15,6 +15,8 @@ function pageWith(pages,...phrases){
  return page+1;
 }
 const ankh=pageWith(pages,'Destroyer Ankh','Move characteristic','melee weapons equipped by the bearer');
+const skyshroud=pageWith(pages,'Deepening Madness','this unit’s ranged attacks have [Assault]','if that unit made an ingress move this turn','Omnilocked Strafing');
+const armoury=pageWith(pages,'Prelocational Optimiser','was set up using a Monolith’s Eternity Gate ability this turn','Cosmic Storm','Tesla Sphere weapons have +1 AP');
 const critical=pageWith(core,'Lethal Hits','no wound roll','critical wound');
 const devastating=pageWith(core,'Devastating Wounds','attack sequence','mortal wounds');
 const cases=[
@@ -28,6 +30,7 @@ const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,i
 try{
  const [catalog,roster,options,points,legality,sheets]=await Promise.all(['catalog','roster-instances','upgrades-2026','datasheets-2026','roster-findings','reminders-11th'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
  const problems=[];
+ const profile=(items,id,phase,turn)=>items.filter(r=>r.title.startsWith(id+' · ')&&/weapon (?:abilities|profiles)$/.test(r.title)&&r.window===phase&&r.turn===turn).map(r=>r.summary).join(' ');
  for(const [name,unit,sourceClause] of cases){
   const current=review.enhancements.find(e=>key(e.name)===key(name));
   assert(current,name);
@@ -41,7 +44,6 @@ try{
   assert.deepEqual(legality.rosterFindings(selected).filter(r=>r.severity==='error'),[],name);
   assert.equal(points.rosterCost2026(selected).total-points.rosterCost2026(base).total,Number(current.cost),name);
   const rows=sheets.generate11thReminders(selected),old=sheets.generate11thReminders(base);
-  const profile=(items,id,phase,turn)=>items.filter(r=>r.title.startsWith(id+' · ')&&/weapon (?:abilities|profiles)$/.test(r.title)&&r.window===phase&&r.turn===turn).map(r=>r.summary).join(' ');
   const check=(id,phase,turn,phrase,match=true)=>{
    const current=profile(rows,id,phase,turn);
    if(!current||current.includes(phrase)!==match||profile(old,id,phase,turn).includes(phrase))problems.push(name+' / '+id+' / '+phase+' / '+turn+' / '+phrase+' / '+current);
@@ -68,5 +70,19 @@ try{
   }
  }
  assert.deepEqual(problems,[]);
+ let spearhead=roster.individualArmy({...catalog.newSelection('Necrons'),units:{'Lokhust Lord':1,'Lokhust Heavy Destroyers':2,'Tomb Blades':1,Obelisk:1,'Tesseract Vault':1},
+   warlordId:'Lokhust Lord#1',detachments2026:['Skyshroud Spearhead',"The Phaeron's Armoury"],battleSize2026:'Strike Force'});
+ spearhead=roster.setInstanceAttachment(spearhead,'Lokhust Lord#1','Lokhust Heavy Destroyers#2');
+ spearhead=options.selectUpgrade2026(spearhead,'Lokhust Lord#1','Deepening Madness');
+ assert.deepEqual(legality.rosterFindings(spearhead).filter(r=>r.severity==='error'),[],'Combined detachment muster');
+ const rows=sheets.generate11thReminders(spearhead);
+ assert(profile(rows,'Lokhust Heavy Destroyers#2','Shooting','own').includes('Assault (after an Advance'));
+ assert(!profile(rows,'Lokhust Heavy Destroyers#1','Shooting','own').includes('Assault (after an Advance'));
+ assert(profile(rows,'Tomb Blades#1','Shooting','own').includes('made an ingress move this turn'));
+ assert(!profile(rows,'Tomb Blades#1','Movement','opponent').includes('Transdimensional Deployment adds'));
+ for(const id of ['Obelisk#1','Tesseract Vault#1'])assert.match(profile(rows,id,'Shooting','own'),/Cosmic Storm \(1CP\).*Tesla spheres? to AP -1/);
+ const vault=rows.find(r=>r.title.startsWith('Tesseract Vault#1')&&r.summary.includes('Available powers:'));
+ assert(vault&&!vault.summary.includes('Cosmic Storm'));
+ console.log('Joined and duplicate Destroyers, Tomb Blade ingress and both Tesla weapons compared with the publisher’s Skyshroud and Armoury pages '+skyshroud+' and '+armoury+'.');
  console.log('Five Necron weapon enhancements checked against the published cost and source clause, ordinary/Overwatch weapon decisions, bearer versus formation scope, and removal. Export '+review.revision+', Enhancements SHA-256 '+review.hashes.Enhancements+'. Publisher Necron pack p. '+ankh+' and Core pp. '+[critical,devastating].join(', ')+'.');
 }finally{await app.close();}
