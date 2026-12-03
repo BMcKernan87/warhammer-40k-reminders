@@ -481,6 +481,10 @@ export interface WeaponGrants {
   meleeLethalSource?:string;
   awakened?:'led'|'unled';
   annihilation?:boolean;
+  strafe?:boolean;
+  tombIngress?:boolean;
+  cosmicStorm?:boolean;
+  optimiser?:boolean;
   starshatter?:{objectiveHit:boolean;reclamation:boolean;majesty:string[]};
   phalanx?:{worthy:boolean;guard:boolean;artifice:boolean};
   court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
@@ -570,6 +574,15 @@ export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[]
   if(!cards.length)return notes;
   const ranged=cards[0].phase==='Ranged',hitWeapons=cards.filter(c=>!c.abilities.includes('Torrent'));
   const hitRoll=mode!==true&&hitWeapons.length>0;
+  if(ranged&&mode===false){
+    if(grants.strafe)notes.push('If you used Omnilocked Strafing when this formation Fell Back this turn, it remains eligible to shoot.');
+    if(grants.tombIngress&&hitRoll)notes.push('Transdimensional Deployment adds 1 to the Hit roll if these Tomb Blades made an ingress move this turn.');
+    if(grants.optimiser&&hitRoll)notes.push('If this formation used a Monolith’s Eternity Gate this turn, Prelocational Optimiser lets it choose Lethal Hits or Sustained Hits 1 when selected to shoot. A Critical Hit can then wound automatically or score one extra hit, respectively. A weapon with two Sustained Hits values uses one value.');
+    if(grants.cosmicStorm)for(const card of cards.filter(c=>/^Tesla spheres?$/i.test(c.name))){
+      const ap=card.statline.match(/\bAP (-?\d+)\b/);
+      if(ap)notes.push('When selecting this unit to shoot, Cosmic Storm (1CP) improves '+card.name+' to AP '+(Number(ap[1])-1)+' for these attacks.');
+    }
+  }
   const phalanx=grants.phalanx;
   if(phalanx){
     const hitScope=hitWeapons.length<cards.length?' with '+hitWeapons.map(c=>c.name).join(', '):'';
