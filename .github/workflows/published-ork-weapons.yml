@@ -5,6 +5,7 @@ on:
     paths:
       - src/ork-card-data.generated.ts
       - src/ork-datasheets.ts
+      - src/ork-weapon-profiles.ts
       - src/ork-detachments.ts
       - src/knight-ally-formations.ts
       - src/ork-loadouts.ts
@@ -12,6 +13,7 @@ on:
       - scripts/import-knight-datasheet-rules.mjs
       - scripts/printed-weapon-statline.mjs
       - scripts/check-ork-weapon-profiles.mjs
+      - scripts/check-ork-purchased-weapons.mjs
       - .github/workflows/published-ork-weapons.yml
 permissions:
   contents: read
@@ -32,3 +34,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Exercise each printed weapon in the builder and phase sheet
         run: node scripts/check-ork-weapon-profiles.mjs
+      - name: Compare bought weapons, range changes and return fire with the current Ork rules
+        run: node scripts/check-ork-purchased-weapons.mjs
