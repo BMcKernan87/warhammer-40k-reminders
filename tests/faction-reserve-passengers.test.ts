@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {expect,it} from 'vitest';
 import {newSelection,type ArmySelection} from '../src/catalog';
+import {setKnightGear} from '../src/knight-loadouts';
 import {rosterCost2026} from '../src/datasheets-2026';
 import {generate11thReminders} from '../src/reminders-11th';
 import {rosterFindings} from '../src/roster-findings';
@@ -29,7 +30,8 @@ it('prices the joined Breachers and excludes Kroot and battlesuits in a saved-si
 });
 it('requires different legal passengers for the Chimera and Taurox Prime in a legal 1,000-point Guard army',()=>{
  const plane='Avenger Strike Fighter',shock='Cadian Shock Troops',scions='Tempestus Scions',ogryn='Ogryn Squad',commander='Leman Russ Commander';
- const a=setInstanceModelCount(build('Astra Militarum','Bridgehead Strike',{[plane]:3,Chimera:1,'Taurox Prime':1,[shock]:1,[scions]:1,[commander]:1,[ogryn]:1},commander),id(ogryn),6);
+ let a=setInstanceModelCount(build('Astra Militarum','Bridgehead Strike',{[plane]:3,Chimera:1,'Taurox Prime':1,[shock]:1,[scions]:1,[commander]:1,[ogryn]:1},commander),id(ogryn),6);
+ a=setKnightGear(a,id(commander),'Lascannon alternatives','Heavy bolter');
  legal(a,1000);
  const r=reserve(a);expect(r.units).toEqual([]);
  expect(r.summary).toContain('110 points remain');

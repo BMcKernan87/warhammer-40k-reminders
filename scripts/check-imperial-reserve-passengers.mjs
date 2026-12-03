@@ -45,7 +45,9 @@ try{
  assert(reserve({...split,battleSize2026:'Strike Force'}).units.includes('Sisters of Battle Immolator#1'));
  const tau=roster.setInstanceAttachment(build('T’au Empire',{'Razorshark Strike Fighter':2,Devilfish:1,'Breacher Team':1,'Cadre Fireblade':1,'Kroot Carnivores':1,'Riptide Battlesuit':1,'Ghostkeel Battlesuit':1,'Commander Farsight':1}),'Cadre Fireblade#1','Breacher Team#1');
  assert.equal(prices.rosterCost2026(tau).total,1000);assert(reserve(tau).summary.includes('Devilfish#1 (525 points)'));
- const guard=roster.setInstanceModelCount(build('Astra Militarum',{'Avenger Strike Fighter':3,Chimera:1,'Taurox Prime':1,'Cadian Shock Troops':1,'Tempestus Scions':1,'Leman Russ Commander':1,'Ogryn Squad':1}),'Ogryn Squad#1',6);
+ let guard=roster.setInstanceModelCount(build('Astra Militarum',{'Avenger Strike Fighter':3,Chimera:1,'Taurox Prime':1,'Cadian Shock Troops':1,'Tempestus Scions':1,'Leman Russ Commander':1,'Ogryn Squad':1}),'Ogryn Squad#1',6);
+ const {setKnightGear}=await server.ssrLoadModule('/src/knight-loadouts.ts');
+ guard=setKnightGear(guard,'Leman Russ Commander#1','Lascannon alternatives','Heavy bolter');
  assert.equal(prices.rosterCost2026(guard).total,1000);assert(reserve(guard).summary.includes('Taurox Prime#1 (540 points)'));
  for(const [faction,body,heavy] of [['Chaos Space Marines','Legionaries','Possessed'],['Death Guard','Plague Marines','Blightlord Terminators'],['Emperor’s Children','Infractors','Flawless Blades'],['Thousand Sons','Rubric Marines','Scarab Occult Terminators'],['World Eaters','Khorne Berzerkers','Eightbound']]){
   const make=n=>build(faction,{'Chaos Rhino':2,[body]:n,[heavy]:1});
