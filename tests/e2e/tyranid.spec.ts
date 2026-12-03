@@ -68,6 +68,9 @@ test('mobile 1,000-point Subterranean army saves promoted Trygon, multi-model Ra
  const cargo=printCard(page,'Tyrannocyte#1 · Declare passengers');
  await expect(cargo).toContainText('Genestealers#1 (6 models; 18 spaces)');await expect(cargo).toContainText('Termagants#1 (20 models; 20 spaces)');await expect(cargo).not.toContainText('Raveners#1');
  await expect(printCard(page,'Tyrannocyte#1 · Aerial Seeding reserves')).toContainText('do not count');
+ await expect(printCard(page,'Declare Strategic Reserves')).toContainText('minimum starting reserve cost with occupied pods');
+ await expect(printCard(page,'Tyrannocyte#1 · Aerial Seeding · Rapid Ingress')).toContainText('from battle round two');
+ await expect(printCard(page,'Tyrannocyte#1 · Aerial Seeding · Rapid Ingress')).toContainText('base within 1″');
  await expect(printCard(page,'Tyrannocyte#1 · Aerial Seeding arrival')).toContainText('more than 8″');
  const guns=printCard(page,'Termagants#1 · Ranged weapon profiles').filter({hasText:'Your turn'});
  await expect(guns).toContainText('14 × Termagant devourer');await expect(guns).toContainText('2 × Shardlauncher');await expect(guns).toContainText('2 × Strangleweb');await expect(guns).not.toContainText('Fleshborer');

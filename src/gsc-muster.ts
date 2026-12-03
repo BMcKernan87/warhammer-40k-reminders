@@ -5,6 +5,7 @@ import {GSC_UNITS,gscKeywords} from './gsc-data';
 import {GSC_ALLIED_SHEETS} from './gsc-allies-data.generated';
 import {gscAlliedMusterUnits,gscAllyFindings,gscAlliedKeywords} from './gsc-allies';
 import {gscMissingPassengers} from './gsc-army-transports';
+import {tyrannocyteReserves} from './tyrannocyte-reserves';
 import {knightJoinedBodyguard,rosterAttachmentRole} from './leader-eligibility';
 import type {RosterFinding} from './roster-findings';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -57,7 +58,11 @@ export function gscMusterFindings(army:ArmySelection):RosterFinding[]{
  if(!resolvedGscWarlord(army))findings.push({code:'warlord-required',severity:'error',message:'Choose an eligible Genestealer Cults Character as Warlord.'});
  if(gscMissingPassengers(army,roster))findings.push({code:'gsc-dedicated-passengers',severity:'error',message:'Every Dedicated Transport must start with a separate eligible formation embarked.'});
  const budget=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points;
- if(rosterCost2026(army).knownPoints>budget)findings.push({code:'points-limit',severity:'error',message:'The roster exceeds the '+budget+'-point battle limit.'});
+ const cost=rosterCost2026(army);
+ if(cost.knownPoints>budget)findings.push({code:'points-limit',severity:'error',message:'The roster exceeds the '+budget+'-point battle limit.'});
+ const reserves=tyrannocyteReserves(army,cost.entries);
+ const compulsory=reserves.compulsoryPoints+(reserves.minimumCargo??0);
+ if(compulsory>budget/2)findings.push({code:'compulsory-reserves',severity:'error',message:'Compulsory starting reserves cost at least '+compulsory+' points and exceed the '+budget/2+'-point allowance. Count remaining reserves after any compulsory Aircraft and occupied Tyrannocytes.'});
  return findings;
 }
 

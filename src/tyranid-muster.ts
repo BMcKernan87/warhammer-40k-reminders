@@ -5,6 +5,7 @@ import {TYRANID_SHEETS,tyranidMusterUnits} from './tyranid-data';
 import {tyranidKeywords} from './tyranid-keywords';
 import {tyranidCanPromote} from './tyranid-muster-data';
 import {tyranidCargoFormations} from './tyranid-transports';
+import {tyrannocyteReserves} from './tyrannocyte-reserves';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import type {RosterFinding} from './roster-findings';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -43,17 +44,6 @@ export function setTyranidCharacter(army:ArmySelection,id:string,selected:boolea
  }
  return {...army,instances:roster.map(s=>s.id===id?{...s,characterPromotion:selected||undefined}:s),upgrades2026,warlordId:!selected&&army.warlordId===id?undefined:army.warlordId};
 }
-/** Aerial Seeding exempts actual passengers, including eligible 12W Aircraft. */
-export function tyranidReserveAccounting(army:ArmySelection){
- const roster=expandRoster(army),prices=new Map(rosterCost2026(army).entries.map(e=>[e.id,e.points??0]));
- const aircraft=roster.filter(s=>tyranidKeywords(army,s).has('AIRCRAFT'));
- const pods=roster.filter(s=>s.unit==='Tyrannocyte');
- const eligible=new Set(pods.flatMap(p=>tyranidCargoFormations(army,p,roster).map(g=>g.root.id)));
- const exemptible=aircraft.filter(s=>eligible.has(s.id)).sort((a,b)=>(prices.get(b.id)??0)-(prices.get(a.id)??0)).slice(0,pods.length);
- const aircraftPoints=aircraft.reduce((n,s)=>n+(prices.get(s.id)??0),0);
- const possibleExemption=exemptible.reduce((n,s)=>n+(prices.get(s.id)??0),0);
- return {aircraftPoints,possibleExemption,minimumAircraftPoints:aircraftPoints-possibleExemption,exemptible:exemptible.map(s=>s.id)};
-}
 export function tyranidMusterFindings(army:ArmySelection):RosterFinding[]{
  const roster=expandRoster(army);if(army.faction!=='Tyranids'||!roster.length)return [];
  const findings:RosterFinding[]=[],max=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points;
@@ -71,8 +61,9 @@ export function tyranidMusterFindings(army:ArmySelection):RosterFinding[]{
  // mutually embarked empty Tyrannocytes cannot satisfy Dedicated Transport.
  if(pods.length&&!carriers.some(ids=>ids.some(id=>!podIds.has(id)))||!canFillTransports(carriers,[...new Set(carriers.flat())],(ids,id)=>ids.includes(id)))findings.push({code:'dedicated-transport-passengers',severity:'error',message:'Each Tyrannocyte must start with an eligible whole formation aboard; circular transport assignments do not supply passengers.'});
  const cost=rosterCost2026(army);
- const compulsory=tyranidReserveAccounting(army).minimumAircraftPoints;
- if(compulsory>max/2)findings.push({code:'compulsory-reserves',severity:'error',message:'Compulsory starting Aircraft cost '+compulsory+' points and exceed the '+max/2+'-point Strategic Reserves allowance. Tyrannocytes and their actual passengers are exempt.'});
+ const reserves=tyrannocyteReserves(army,cost.entries);
+ const compulsory=reserves.compulsoryPoints+(reserves.minimumCargo??0);
+ if(compulsory>max/2)findings.push({code:'compulsory-reserves',severity:'error',message:'Compulsory starting reserves cost at least '+compulsory+' points and exceed the '+max/2+'-point allowance. Count each Aircraft, Tyrannocyte and embarked formation once.'});
  if(cost.knownPoints>max)findings.push({code:'points-limit',severity:'error',message:'The roster exceeds '+max+' points.'});
  return findings;
 }

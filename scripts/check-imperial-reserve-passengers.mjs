@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 
 // 2026-12-02 comparison. Read the printed Transport and both point rows
 // directly, independently of the configuration used by the application.
+// 2026-12-03: native and Final Day Tyrannocytes use the same printed exception.
+const seedingClauses=['must start the battle in Reserves','maximum number of Reserves units','must immediately disembark','20 Tyranids Infantry models','1 Tyranids Monster model with a Wounds characteristic of 12 or less','takes up the space of 3 models'];
 const cards=[
+ ['Tyranids','Tyrannocyte','tyranids/Tyrannocyte',80,90,seedingClauses],
+ ['Genestealer Cults','Tyrannocyte','genestealer-cults/Tyrannocyte',80,90,seedingClauses],
  ['Grey Knights','Rhino','grey-knights/Rhino',70,80,['12 Grey Knights Infantry models','cannot transport Terminator models']],
  ['Grey Knights','Razorback','grey-knights/Razorback',75,85,['6 Grey Knights Infantry models','cannot transport Terminator models']],
  ['Adeptus Mechanicus','Skorpius Dunerider','adeptus-mechanicus/Skorpius-Dunerider',75,85,['12 Adeptus Mechanicus Infantry models','cannot transport Jump Pack, Kataphron or Sydonian Skatros models']],
@@ -24,6 +29,11 @@ const cards=[
  ['Astra Militarum','Taurox Prime','astra-militarum/Taurox-Prime',75,85,['12 Militarum Tempestus Infantry or Astra Militarum Infantry Character models']],
 ];
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+if(process.argv[2]&&process.argv[3]){
+ const core=clean(await readFile(process.argv[2],'utf8')),pack=clean(await readFile(process.argv[3],'utf8'));
+ assert(core.includes(clean('including those embarked within transports that are themselves placed in strategic reserves'))&&core.includes(clean('cannot exceed 50% of your points limit')),'Core 20.01 points and passengers');
+ assert(pack.includes(clean('Tyrannocyte, Aerial Seeding Ability Change 9" to 8"')),'Tyranids faction pack, page 20');
+}
 const server=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [catalog,roster,prices,sheet]=await Promise.all(['catalog','roster-instances','datasheets-2026','reminders-11th'].map(p=>server.ssrLoadModule('/src/'+p+'.ts')));
@@ -35,6 +45,15 @@ try{
   assert.deepEqual(prices.rosterCost2026(build(faction,{[unit]:4})).entries.map(r=>r.points),[first,first,first,fourth],unit+' paid copy prices');
  }
  const reserve=army=>sheet.generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves');
+ const {rosterFindings}=await server.ssrLoadModule('/src/roster-findings.ts');
+ for(const faction of ['Tyranids','Genestealer Cults']){
+  const native=faction==='Tyranids',warlord=native?'Tervigon':'Magus';
+  const army={...build(faction,{Tyrannocyte:4,Lictor:1,[warlord]:1}),warlordId:warlord+'#1',detachments2026:[native?'Vanguard Onslaught':'Final Day']};
+  assert.deepEqual(rosterFindings(army).filter(f=>f.severity==='error'),[],faction+' four-pod muster');
+  const declaration=reserve(army);
+  assert.deepEqual(declaration.units.sort(),native?['Lictor#1']:['Lictor#1','Magus#1'],faction+' compulsory pods and legal passenger');
+  assert(declaration.summary.includes('minimum starting reserve cost with occupied pods is 390 points'),faction+' paid copies and non-circular cargo');
+ }
  const grey=roster.setInstanceModelCount(build('Grey Knights',{'Stormhawk Interceptor':2,Rhino:1,Razorback:1,'Strike Squad':1,'Purgation Squad':1,'Grand Master':1,'Brotherhood Chaplain':1}),'Strike Squad#1',10);
  assert.equal(prices.rosterCost2026(grey).total,1000);
  const row=reserve(grey);
