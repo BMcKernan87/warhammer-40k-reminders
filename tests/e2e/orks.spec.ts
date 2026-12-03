@@ -101,3 +101,32 @@ test('Ork shooting debuffs remain visible in every affected digital and printed 
  await expect(printed.getByText('Mek Gunz#1 · Madcap Artillery · wobbled enemy',{exact:true})).toHaveCount(4);
  await expect(printed.getByText('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy',{exact:true})).toHaveCount(2);
 });
+
+test('a Weirdboy’s purchased weapon survives reload and prints its attached-unit Strength in both firing windows',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Orks');
+ await page.getByRole('checkbox',{name:/Wurrband/}).check();
+ await addUnits(page,['Boyz','Weirdboy','Trukk']);
+ const bearer='Weirdboy#1';
+ await page.getByLabel('Attach squad '+bearer).selectOption('Boyz#1');
+ await page.getByLabel('11th upgrade for squad '+bearer,{exact:true}).selectOption('Da Krunch');
+ await page.reload();
+ await expect(page.getByLabel('11th upgrade for squad '+bearer,{exact:true})).toHaveValue('Da Krunch');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ const card=(region:typeof sheet)=>region.locator('.check').filter({has:page.getByText(bearer+' · Da Krunch',{exact:true})});
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ await expect(card(sheet)).toContainText('24″, A 3, BS 4+, S 8 (Wurrband, printed 5), AP -1, D 1');
+ await expect(card(sheet)).not.toContainText('Lethal Hits');
+ await sheet.getByLabel('Show phase').selectOption('Shooting');
+ await expect(card(sheet)).toContainText('Lethal Hits');
+ await expect(sheet.locator('.check').filter({has:page.getByText(/^Trukk#1 · Firing Deck (?:\d+)$/)})).toContainText('Da Krunch');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ for(const phase of ['Movement','Shooting']){
+  const section=printed.locator('section').filter({has:page.getByRole('heading',{name:phase,exact:true})});
+  await expect(section.getByText('Weirdboy#1 · Da Krunch',{exact:true})).toHaveCount(1);
+  await expect(section).toContainText('S 8 (Wurrband, printed 5)');
+ }
+});

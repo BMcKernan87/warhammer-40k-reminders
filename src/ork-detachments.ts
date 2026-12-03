@@ -2,10 +2,13 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {knightAllyFormations} from './knight-ally-formations';
 import {expandRoster,type RosterInstance} from './roster-instances';
-import {ORK_ARMY_ABILITIES,ORK_STRATAGEMS,ORK_UPGRADES} from './ork-detachments.generated';
+import {ORK_ARMY_ABILITIES,ORK_STRATAGEMS} from './ork-detachments.generated';
 import {ORK_SHEETS,orkKeywords} from './ork-data';
 import {orkTransportCanCarry,resolvedOrkWarlord} from './ork-muster';
 import {orkHasRangedWeapon} from './ork-loadouts';
+import {activeOrkUpgrade,orkGrantedGun,orkWeaponText,orkWreckasReturnFire} from './ork-weapon-profiles';
+import {KNIGHT_CARD_STATS as orkCards} from './ork-card-data.generated';
+export {eligibleOrkUpgrades} from './ork-weapon-profiles';
 
 const source='https://wahapedia.ru/wh40k11ed/factions/orks/';
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const,attacks=['Shooting','Fight'] as const;
@@ -15,17 +18,10 @@ const printed=new Map(ORK_ARMY_ABILITIES.map(s=>[norm(s.unit),s]));
 const byUnit=new Map(ORK_SHEETS.map(s=>[norm(s.unit),s]));
 const rule=(s:RosterInstance)=>printed.get(norm(s.unit));
 const choice=(a:ArmySelection,s:RosterInstance)=>a.upgrades2026?.[s.id]??a.upgrades2026?.[s.unit];
-export function eligibleOrkUpgrades(army:ArmySelection,unit:string){
- if(army.faction!=='Orks')return [];
- return ORK_UPGRADES.filter(o=>army.detachments2026?.includes(o.detachment)&&o.units.some(u=>norm(u)===norm(unit)));
-}
-
-const rangedUpgrades=new Set(['000011155002','000011155003','000011148007']);
 export function orkHasRangedAttack(army:ArmySelection,squad:RosterInstance):boolean {
  if(army.faction!=='Orks')return false;
  if(orkHasRangedWeapon(squad))return true;
- const selected=choice(army,squad);
- return !!selected&&eligibleOrkUpgrades(army,squad.unit).some(u=>rangedUpgrades.has(u.id)&&norm(u.name)===norm(selected));
+ return !!orkGrantedGun(army,squad);
 }
 
 const strats:Record<typeof ORK_STRATAGEMS[number]['id'],string>={
@@ -103,7 +99,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
  if(warlord&&rule(warlord)?.boss)add('da-boss','Da Boss','Start of battle round','either','start','Your designated Da Boss Warlord grants 1CP.',[warlord],'army');
  const waaagh=forms.filter(f=>f.group.some(s=>rule(s)?.waaagh));
  const participants=waaagh.map(f=>f.root),advancing=waaagh.filter(f=>!tagged(f,'AIRCRAFT')).map(f=>f.root);
- const permanent=waaagh.filter(f=>f.group.some(s=>s.unit==='Stompa'||s.unit==='Zodgrod Wortsnagga'));
+ const permanent=waaagh.filter(f=>f.group.some(s=>s.unit==='Stompa'||s.unit==='Zodgrod Wortsnagga'||activeOrkUpgrade(army,s)?.id==='000011144002'));
  const active=(scope:typeof waaagh)=>{
   const names=permanent.filter(f=>scope.includes(f)).map(f=>f.root.id);
   return names.length?' Already riled up while the source model survives: '+names.join(', ')+'.':'';
@@ -191,16 +187,29 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
   }
  }
  for(const bearer of members){
-  const selected=choice(army,bearer),u=selected&&eligibleOrkUpgrades(army,bearer.unit).find(o=>norm(o.name)===norm(selected));
+  const u=activeOrkUpgrade(army,bearer);
   if(!u)continue;
   const form=get(bearer),unit=[form.root],upon=(phase:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],text:string,targets=[bearer])=>give(u.id+'-'+bearer.id,bearer.id+' · '+u.name,phase,turn,timing,text,targets);
+  const gun=orkGrantedGun(army,bearer);
+  if(gun){
+   for(const [phase,turn] of [['Shooting','own'],['Movement','opponent']] as const){
+    const snap=phase==='Movement';
+    if(snap&&tagged(form,'TITANIC'))continue;
+    const text=orkWeaponText(army,bearer,orkCards[bearer.unit],form.group,'Shooting',snap,gun);
+    upon(phase,turn,snap?'end':'during',(snap?'When firing Overwatch. ':'')+text);
+   }
+   if(orkWreckasReturnFire(army,form.group)){
+    const text=orkWeaponText(army,bearer,orkCards[bearer.unit],form.group,'Shooting',false,gun,true);
+    add(u.id+'-'+bearer.id+'-show-offs',bearer.id+' · Gun-Crazy Show-offs · '+u.name,'Shooting','opponent','during','After an enemy hits this formation, use Gun-Crazy Show-offs to fire this weapon only at that enemy. '+text,[bearer],'detachment');
+   }
+   continue;
+  }
   switch(u.id){
    case '000011136002':upon('Shooting','opponent','during','The upgraded Gretchin unit reduces its detection range by 3″.',unit);break;
    case '000011132002':upon('Pre-battle','either','end','After deployment, redeploy up to three friendly Orks Infantry units, including into Strategic Reserves regardless of how many units are already there.',infantry);break;
    case '000008872002':upon('Shooting','opponent','during','A unit that is not fully visible to the attacking model because of a model in this upgraded unit has cover against that attack.');break;
    case '000010799002':
     if(passengers(bearer).some(s=>tagged(get(s),'BIG MEK')))upon('Shooting','own','during','While a Big Mek is embarked, the Wagon’s ranged attacks ignore cover, and also gain Sustained Hits 1 while the Wagon is riled up.');break;
-   case '000011155002':upon('Shooting','own','during','The bearer may shoot Da Krunch at 24″, with 3 attacks at BS 4+, Strength 5, AP −1 and Damage 1. It has Blast 3, Hazardous, Lethal Hits and Psychic.');break;
    case '000009795002':
     if(form.group.length>1){
      const others=form.group.filter(s=>s.id!==bearer.id);
@@ -231,7 +240,9 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011144003':upon('Shooting','own','during','When this unit is selected to shoot, optionally roll a D6 for the bearer’s Shokk Attack Gun. On 1 it gains Torrent and the bearer dies after shooting. On 2–5 add one Attack. On 6 gain Sustained Hits 2.');break;
    case '000008367003':upon('Movement','own','during','Once per battle per army, make the bearer’s unit riled up until the start of your next turn.',unit);break;
    case '000008868003':for(const phase of attacks)upon(phase,'either','during','The mounted Beastboss bearer has +1 Toughness.');break;
-   case '000011132003':upon('Shooting','own','during','The upgraded Flash Gitz unit’s snazzguns gain Rapid Fire 1.',unit);break;
+   case '000011132003':
+    upon('Shooting','own','during','The upgraded Flash Gitz unit’s Snazzguns gain Rapid Fire 1.',unit);
+    upon('Movement','opponent','end','When firing Overwatch, each equipped Snazzgun gains one attack within half range.',unit);break;
    case '000008885003':
     if(!tagged(form,'VEHICLE')){upon('Pre-battle','either','during','The bearer’s unit gains Deep Strike.',unit);upon('Movement','own','during','When arriving from reserves, this unit may use Deep Strike.',unit);}break;
    case '000008881003':for(const phase of attacks)upon(phase,'either','during','The upgraded Boyz unit has a 4+ Save.',unit);break;
@@ -244,7 +255,6 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011148003':upon('Fight','either','during','The bearer’s melee attacks gain +1 Damage.');break;
    case '000011151003':upon('Movement','own','during','This upgraded Aircraft can make an ingress move in your first Movement phase.');break;
    case '000009795003':upon('Fight','either','during','This unit’s melee attacks gain Lethal Hits against non-Monster, non-Vehicle targets.',unit);break;
-   case '000011155003':upon('Shooting','own','during','The bearer gains ’Eadbanger at 24″ with 2 attacks at BS 4+, Strength 6, AP −3 and Damage 3. It has Hazardous, Precision and Psychic.');break;
    case '000011148004':{
     const transports=eligibleTransports.filter(t=>!tagged(get(t),'WALKER')&&carries(t,form.root));
     upon('Movement','own','during','While carrying this Warboss, a non-Walker transport gains +2″ Move.',transports);
@@ -258,7 +268,6 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011148005':for(const phase of attacks)if(phase==='Fight'||ranged(bearer))upon(phase,phase==='Fight'?'either':'own','during','The bearer can re-roll Hit rolls of 1.');break;
    case '000008367005':upon('Movement','own','during','The bearer’s unit has +2″ Move.',unit);break;
    case '000011148006':upon('Movement','opponent','end','Once per battle per army, this unengaged unit can make a Normal move up to D6″. If riled up, it may re-roll the distance die.',unit);break;
-   case '000011148007':upon('Shooting','own','during','The bearer has Da Gobshot Thunderbuss at 24″ with 6 attacks at BS 4+, Strength 7, AP −2 and Damage 2, Rapid Fire 6 and Lethal Hits against non-Monster, non-Vehicle targets.');break;
   }
  }
  return rows;

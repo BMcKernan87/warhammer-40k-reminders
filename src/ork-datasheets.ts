@@ -7,7 +7,7 @@ import {orkKeywords} from './ork-data';
 import {knightAllyFormations} from './knight-ally-formations';
 import {knightWeaponCount} from './knight-loadouts';
 import {orkHasRangedWeapon} from './ork-loadouts';
-import {equippedWeaponText,type KnightCardStats} from './knight-card-rules';
+import {activeOrkUpgrade,orkGrantedGun,orkWeaponText,orkWreckasReturnFire} from './ork-weapon-profiles';
 import {KNIGHT_CARD_STATS as cards} from './ork-card-data.generated';
 import {orkVehicleDatasheetReminders} from './ork-vehicle-datasheets';
 
@@ -65,28 +65,6 @@ const personal:Record<string,CardRule[]>={
  'Rukkatrukk Squigbuggies':[effect('Squig Barrage',[shoot],'After shooting in your Shooting phase, choose one enemy unit hit by this formation’s Squig Launchas that is neither a Monster nor a Vehicle. Until your next turn starts, that unit’s attacks take −1 to Hit.')],
 };
 
-function orkWeaponText(squad:RosterInstance,card:KnightCardStats,members:readonly RosterInstance[],phase:'Fight'|'Shooting',overwatch:boolean):string {
- const dakka=members.find(m=>['Big Mek','Big Mek In Mega Armour','Big Mek With Shokk Attack Gun'].includes(m.unit));
- const ignoresCover=!!dakka||members.some(m=>m.unit==='Nazdreg'||m.unit==='Mek');
- const boyz=members.find(m=>m.unit==='Boyz');
- return equippedWeaponText(squad,card,phase,overwatch,knightWeaponCount,{ignoresCover,conditionalProfile:profile=>{
-  const notes:string[]=[];
-  if(phase==='Shooting'){
-   const range=profile.statline?.match(/^(\d+)″/);
-   if(range&&profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a)))notes.push('half range '+Number(range[1])/2+'″');
-   const canGainSustained=!profile.abilities.some(a=>/^torrent$|^sustained hits \d+$/i.test(a));
-   if(dakka&&!overwatch&&canGainSustained)notes.push('While riled up, '+dakka.id+' grants Sustained Hits 1. Use one applicable Sustained Hits value per Critical Hit');
-  }else{
-   if(boyz&&!profile.abilities.some(a=>/^lethal hits$/i.test(a)))notes.push('After this formation charges this turn, '+boyz.id+' grants Lethal Hits in the Fight phase');
-   if(squad.unit==='Warboss'){
-    const values=profile.statline?.match(/^A (\d+), WS [^,]+, S (\d+),/);
-    if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+(Number(values[1])+3)+' and S '+(Number(values[2])+2));
-   }
-  }
-  return notes.join('. ');
- }});
-}
-
 export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
  if(army.faction!=='Orks')return [];
  const eligible=roster.filter(s=>cards[s.unit]&&(s.models??1)>0);
@@ -96,7 +74,11 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
  const all=unique(eligible),tags=(s:RosterInstance)=>orkKeywords(army,s);
  const groups=formations.groups.map(g=>({body:g.root,members:g.members}));
  const matching=(test:(group:typeof groups[number])=>boolean)=>groups.filter(test).map(g=>g.body.id);
- const groupWeapons=(groupId:string)=>[...new Set(eligible.filter(s=>root(s)===groupId).flatMap(s=>cards[s.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(s,w.name)>0).map(w=>w.name)))];
+ const groupWeapons=(groupId:string)=>[...new Set(eligible.filter(s=>root(s)===groupId).flatMap(s=>{
+  const names=cards[s.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(s,w.name)>0).map(w=>w.name);
+  const gun=orkGrantedGun(army,s);
+  return gun?[...names,gun.name]:names;
+ }))];
  const output:GeneratedReminder[]=[];
  for(const squad of eligible){
    const {unit,id}=squad,form=root(squad),stats=cards[unit],group=groups.find(g=>g.body.id===form)!;
@@ -111,9 +93,9 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
      const names=groupWeapons(p.id);
      return names.length?[{id:p.id,names:names.join(', ')}]:[];
    }):[];
-   const guns=group.members.some(orkHasRangedWeapon)||borrowedGuns.length>0;
+   const guns=group.members.some(s=>orkHasRangedWeapon(s)||!!orkGrantedGun(army,s))||borrowedGuns.length>0;
    for(const r of personal[unit]??[])for(const stage of r.stages){
-     if(r.name!=='Ramshackle Cover'&&(stage===shoot||stage===snap)&&(!guns||r.bearer&&!orkHasRangedWeapon(squad)))continue;
+     if(r.name!=='Ramshackle Cover'&&(stage===shoot||stage===snap)&&(!guns||r.bearer&&!orkHasRangedWeapon(squad)&&!orkGrantedGun(army,squad)))continue;
      emit(r.name,stage,r.text,r.bearer?[id]:[form]);
    }
    const actualCore=stats.core??[];
@@ -133,8 +115,12 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    for(const stage of [shoot,fight,snap]){
      if(stage===snap&&tags(squad).has('TITANIC'))continue;
      const phase=stage===fight?'Fight':'Shooting';
-     const text=orkWeaponText(squad,stats,group.members,phase,stage===snap);
+     const text=orkWeaponText(army,squad,stats,group.members,phase,stage===snap);
      if(text)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',stage,(stage===snap?'When firing Overwatch: ':'')+text,[id]);
+   }
+   if(orkWreckasReturnFire(army,group.members)){
+    const text=orkWeaponText(army,squad,stats,group.members,'Shooting',false,undefined,true);
+    if(text)emit('Gun-Crazy Show-offs · weapon profiles',['Shooting','opponent','during'],'After an enemy unit shoots and hits this formation, Gun-Crazy Show-offs (1CP) permits normal shooting against that enemy alone. '+text,[id]);
    }
    if(cargo.length){
      const ids=cargo.map(s=>s.id);
@@ -144,7 +130,14 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
      if(unit==='Hunta Rig')emit('Fully Loaded Butchery',fight,'The Butcha Boyz melee weapon gains 2 Attacks per embarked model, to a maximum bonus of 22. Possible formations: '+ids.join(', ')+'.',[id,...ids]);
      if(unit==='Big’ed Bossbunka')for(const stage of everyPhase)emit('Raucous Occupants',stage,'While within range of your home objective, add the total OC of the models actually embarked to this Bossbunka’s OC. Possible formations: '+ids.join(', ')+'.',[id,...ids]);
      if(firingDeck&&borrowedGuns.length){
-       emit(firingDeck,shoot,'When selected to shoot in your Shooting phase, choose up to '+firingDeck.slice(12)+' embarked models whose units have not shot this phase. For each, the transport may fire one equipped ranged weapon other than One Shot. Embarked units cannot then shoot for the rest of the turn. Possible guns: '+borrowedGuns.map(x=>x.id+' ('+x.names+')').join('; ')+'.',[id,...borrowedGuns.map(x=>x.id)]);
+       const passengers=eligible.filter(s=>borrowedGuns.some(p=>p.id===root(s)));
+       const effects=[
+        passengers.some(s=>s.unit==='Flash Gitz')?'Finderz Keeperz':'',
+        passengers.some(s=>['Big Mek','Big Mek In Mega Armour','Big Mek With Shokk Attack Gun'].includes(s.unit))?'More Dakka':'',
+        passengers.some(s=>activeOrkUpgrade(army,s)?.id==='000011132003')?'Supa-snazz Dakka':'',
+       ].filter(Boolean);
+       const passengerRules=effects.length?' The passengers keep '+effects.join(', ')+' for attacks made by their own unit.':'';
+       emit(firingDeck,shoot,'When selected to shoot in your Shooting phase, choose up to '+firingDeck.slice(12)+' embarked models whose units have not shot this phase. For each, the transport may fire one equipped ranged weapon other than One Shot. Embarked units cannot then shoot for the rest of the turn. Apply the transport’s own shooting rules to each borrowed weapon.'+passengerRules+' Possible guns: '+borrowedGuns.map(x=>x.id+' ('+x.names+')').join('; ')+'.',[id,...borrowedGuns.map(x=>x.id)]);
      }
      const grots=cargo.filter(p=>groups.find(g=>g.body.id===p.id)?.members.some(m=>m.unit==='Gretchin'));
      if(grots.length)emit('Downtrodden',['Pre-battle','either','during'],'Count each two Gretchin models, rounding up, as one transport space. Other models attached to those formations pay their own transport space. Possible passengers: '+grots.map(g=>g.id).join(', ')+'.',grots.map(g=>g.id));
