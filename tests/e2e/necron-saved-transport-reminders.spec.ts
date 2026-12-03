@@ -101,7 +101,13 @@ for (const width of [390, 1280]) {
     // Only whole optional formations appear: no compulsory Doom Scythe or
     // separately listed Warden, Technomancer or joined Cryptothralls.
     await expect(declaration.locator('.rule-subjects')).toHaveText('Roster: Ghost Ark#1, Night Scythe#1, Necron Warriors#1, Canoptek Wraiths#1, Canoptek Doomstalker#1, Flayed Ones#1');
-    await expect(card('Night Scythe · embarkation').locator('.rule-subjects')).toHaveText(passengerSubjects);
+    const embark = card('Night Scythe · embarkation');
+    await expect(embark.locator('.rule-subjects')).toHaveText('Roster: Canoptek Wraiths#1, Flayed Ones#1');
+    await expect(embark).toContainText('exclude Necron Warriors#1');
+    const occupied = card('Night Scythe#1 · starting reserves');
+    await expect(occupied.locator('.rule-subjects')).toHaveText('Roster: Flayed Ones#1');
+    await expect(occupied).toContainText('Flayed Ones#1 (380 points)');
+    await expect(occupied).toContainText('Canoptek Wraiths#1 (560 points) would exceed');
     const ark = card('Ghost Ark · Dedicated Transport');
     await expect(ark).toContainText('Eligible formation candidates: Necron Warriors#1.');
     await expect(ark).not.toContainText('Canoptek Wraiths#1');
@@ -142,6 +148,7 @@ for (const width of [390, 1280]) {
     await expect(printed).toBeVisible();
     const printCard = (title: string) => printed.locator('p').filter({has: page.getByText(title, {exact: true})});
     await expect(printCard('Declare Strategic Reserves')).toContainText('After compulsory Aircraft, 300 points remain');
+    await expect(printCard('Night Scythe#1 · starting reserves')).toContainText('Canoptek Wraiths#1 (560 points) would exceed');
     await expect(printCard('Night Scythe#1 · Quantum Invader')).toContainText('Your turn · during');
     await expect(printCard('Night Scythe#1 · Quantum Invader')).toContainText('Move Units step');
     await expect(printCard('Choose disembark mode')).toContainText('set every model wholly within 3″');

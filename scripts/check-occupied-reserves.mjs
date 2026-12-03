@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {dirname,join} from 'node:path';
 import {createServer} from 'vite';
 
 const [reviewPath,corePath,podPath,kommandosPath,trukkPath,appendixPath]=process.argv.slice(2);
@@ -8,6 +9,10 @@ const review=JSON.parse(await readFile(reviewPath,'utf8'));
 assert.equal(review.edition,11);
 const ark=review.records.find(c=>c.unit==='Ghost Ark');
 assert.match(clean(ark.transport),/10necronwarriormodelsand1necronsinfantrycharactermodel/);
+const scythe=review.records.find(c=>c.unit==='Night Scythe');
+assert.match(clean(scythe.transport),/transportcapacityof1necronsinfantryunit/);
+const aircraft=review.records.filter(c=>c.keywords.some(k=>k.keyword.toUpperCase()==='AIRCRAFT')).map(c=>c.unit);
+assert.deepEqual(aircraft,['Doom Scythe']);
 const pod=clean(await readFile(podPath,'utf8'));
 assert(pod.includes('11thedition')&&pod.includes('thisunitmuststartthebattleinstrategicreserves'));
 assert.match(pod,/12adeptusastartesinfantrymodels.{0,75}gravisjumppackterminatormodels/);
@@ -44,6 +49,26 @@ try{
  assert.deepEqual(row?.units,[]);
  assert(row.summary.includes('Ghost Ark#1 (635 points)'));
  assert(declare({...necrons,battleSize2026:'Strike Force'}).units.includes('Ghost Ark#1'));
+ const current=JSON.parse(await readFile(join(dirname(reviewPath),'candidate.json'),'utf8'));
+ assert.equal(current.edition,11);
+ const cost=(name,size,copy=1)=>{
+  const data=current.datasheets.find(d=>d.unit===name);
+  return data.laterCopyPointsBySize?.[copy]?.[size]??data.pointsBySize[size];
+ };
+ let flight=build('Necrons',{'Doom Scythe':1,'Night Scythe':1,'Ghost Ark':1,'Necron Warriors':1,'Canoptek Wraiths':2,Technomancer:2},'Hand of the Dynasty');
+ for(const count of [1,2])flight=roster.setInstanceAttachment(flight,'Technomancer#'+count,'Canoptek Wraiths#'+count);
+ const flightRows=sheet.generate11thReminders(flight);
+ const deploy=flightRows.find(r=>r.title==='Night Scythe · embarkation');
+ assert.deepEqual(deploy.units,['Canoptek Wraiths#1','Canoptek Wraiths#2']);
+ assert(deploy.summary.includes('exclude Necron Warriors#1'));
+ const occupied=flightRows.find(r=>r.title==='Night Scythe#1 · starting reserves');
+ const reserved=cost('Doom Scythe',1)+cost('Night Scythe',1);
+ for(const copy of [1,2]){
+  const id='Canoptek Wraiths#'+copy,total=reserved+cost('Canoptek Wraiths',3,copy)+cost('Technomancer',1,copy);
+  assert(occupied.summary.includes(id+' ('+total+' points)'));
+  assert.equal(occupied.units.includes(id),total<=500);
+ }
+ console.log('Current Necron carrier keywords, one-unit capacity and both published costs for Wraiths and their Technomancers compared with actual occupied Night Scythe declarations.');
  let marines=build('Space Marines',{'Drop Pod':1,Impulsor:1,'Scout Squad':1,'Hellblaster Squad':1,'Land Raider Redeemer':1},'Phobos Shadow Force');
  marines=roster.setInstanceModelCount(marines,'Hellblaster Squad#1',10);
  const marine=declare(marines);
