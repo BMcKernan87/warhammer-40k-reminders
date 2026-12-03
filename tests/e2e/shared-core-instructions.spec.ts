@@ -42,6 +42,18 @@ for(const [faction,width] of [['Necrons',390],['Astra Militarum',1280]] as const
    await expect(page.getByLabel('11th upgrade for squad Cadian Command Squad#1',{exact:true})).toHaveValue('Tripwires');
   }
   await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  const phases=sheet(page).getByLabel('Show phase'),turns=sheet(page).getByLabel('Show turn');
+  await phases.selectOption('Movement');await turns.selectOption('own');
+  await expect(sheet(page).locator('.check label').filter({hasText:'Opponent’s turn'})).toHaveCount(0);
+  await expect(sheet(page).locator('.check label').filter({hasText:'Your turn'}).first()).toBeVisible();
+  await turns.selectOption('opponent');
+  await expect(sheet(page).locator('.check label').filter({hasText:'Your turn'})).toHaveCount(0);
+  await expect(sheet(page).locator('.check label').filter({hasText:'Opponent’s turn'}).first()).toBeVisible();
+  await page.emulateMedia({media:'print'});
+  const book=page.getByRole('region',{name:'Printable army reminders'});
+  await expect(book.getByRole('heading',{name:'End of your turn',exact:true})).toBeVisible();
+  await expect(book.getByRole('heading',{name:'End of opponent turn',exact:true})).toBeVisible();
+  await page.emulateMedia({media:'screen'});await turns.selectOption('all');
   if(faction==='Astra Militarum'){
    for(const phase of ['Movement','Shooting']){
     await sheet(page).getByLabel('Show phase').selectOption(phase);
