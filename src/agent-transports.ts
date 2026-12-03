@@ -1,6 +1,7 @@
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {spaceMarineAgentName} from './space-marines-data';
 import {canFillTransports} from './transport-matching';
+import type {AgentReserveSplit} from './agent-reserve-passengers';
 import type {ArmySelection} from './catalog';
 import {DATASHEETS_2026} from './datasheets-2026';
 import type {GeneratedReminder} from './generated-reminders';
@@ -19,7 +20,8 @@ export function agentTransports(army:ArmySelection){
   const transportName=(s:Transport)=>isSpaceMarineFaction(army.faction)?(spaceMarineAgentName(s.unit)??''):s.unit;
   const vehicles=roster.filter(s=>Object.hasOwn(capacity,transportName(s)));
   const splitPassengerIds=new Map<string,Set<string>>();
-  if(!vehicles.length)return {cues:[] as GeneratedReminder[],eligible:new Map<string,string[]>(),splitPassengerIds,dedicatedSatisfied:true,required:[] as string[]};
+  const reserveSplits:AgentReserveSplit[]=[];
+  if(!vehicles.length)return {cues:[] as GeneratedReminder[],eligible:new Map<string,string[]>(),splitPassengerIds,reserveSplits,dedicatedSatisfied:true,required:[] as string[]};
   const required=vehicles.filter(s=>transportName(s)!==corvus);
   const sheets=new Map(DATASHEETS_2026.filter(s=>s.faction===army.faction).map(s=>[s.unit,s]));
   const sizes=(s:RosterInstance)=>s.models??sheets.get(s.unit)?.sizes[0]??1;
@@ -44,15 +46,37 @@ export function agentTransports(army:ArmySelection){
   const cues:GeneratedReminder[]=[];
   const canSplit=vehicles.some(s=>transportName(s)===immolator);
   const sisters=canSplit?parties.filter(p=>p.body.unit==='Sisters of Battle Squad'):[];
+  // Appendix 01.02.06 counts the actual joined models when making equal halves.
+  function halves(p:Passenger){
+    const bodyModels=sizes(p.body),total=bodyModels+p.members.reduce((n,m)=>n+sizes(m),0);
+    const groups:RosterInstance[][]=[[]];
+    for(const m of p.members)groups.push(...groups.map(g=>[...g,m]));
+    return groups.flatMap(aboard=>[...new Set([Math.floor(total/2),Math.ceil(total/2)])].flatMap(count=>{
+      const bodySize=count-aboard.reduce((n,m)=>n+sizes(m),0);
+      if(bodySize<=0||bodySize>=bodyModels||!fits(immolator,p,bodySize,aboard))return [];
+      return [{bodySize,aboard,otherSize:bodyModels-bodySize,other:p.members.filter(m=>!aboard.includes(m))}];
+    }));
+  }
+  const partitions=new Map(sisters.map(p=>[p,halves(p)]));
+  for(const anchor of required.filter(v=>transportName(v)===immolator))for(const party of sisters){
+    for(const half of partitions.get(party)!){
+      const base={body:party.body.id,anchor:anchor.id,aboard:half.aboard.map(s=>s.id),other:half.other.map(s=>s.id)};
+      reserveSplits.push(base);
+      for(const v of required)if(v.id!==anchor.id&&fits(transportName(v),party,half.otherSize,half.other)){
+        reserveSplits.push({...base,companion:v.id});
+      }
+    }
+  }
   const eligible=new Map<string,string[]>();
   for(const v of vehicles){
     const names=parties.filter(p=>fits(transportName(v),p)).map(p=>p.body.id);
-    const split=sisters.filter(p=>fits(transportName(v),p,Math.ceil(sizes(p.body)/2),[])).map(p=>p.body.id);
+    const splitsForVehicle=reserveSplits.filter(s=>s.anchor===v.id||s.companion===v.id);
+    const split=[...new Set(splitsForVehicle.map(s=>s.body))];
     eligible.set(v.id,names);
     const members=new Set<string>();
-    for(const party of sisters){
-      for(const member of party.members){
-        if(authority.has(member.unit)&&fits(transportName(v),party,Math.ceil(sizes(party.body)/2),[member]))members.add(member.id);
+    for(const split of splitsForVehicle){
+      for(const id of split.anchor===v.id?split.aboard:split.other){
+        if(roster.some(member=>member.id===id&&authority.has(member.unit)))members.add(id);
       }
     }
     if(members.size)splitPassengerIds.set(v.id,members);
@@ -61,7 +85,7 @@ export function agentTransports(army:ArmySelection){
     const options=[names.length?'Whole formations that fit: '+names.join(', ')+'.':'',
       split.length?'With an Immolator splitting a Sisters squad, that squad may provide a half-strength passenger unit: '+split.join(', ')+'. Match attached models to the seats in each transport.':''].filter(Boolean).join(' ');
     cues.push({id:'11e-agents-transport-'+v.id,title:v.id+' · embarkation',window:'Pre-battle',timing:'during',turn:'either',origin:'unit',source,units:[v.id],
-      summary:'Capacity '+capacity[transportName(v)]+' models. '+options+(transportName(v)===immolator?' At the start of Declare Battle Formations, divide one Sisters squad as evenly as possible. One half must start aboard this Immolator. The other can deploy separately or embark in another eligible transport.':'')});
+      summary:'Capacity '+capacity[transportName(v)]+' models. '+options+(transportName(v)===immolator?' At the start of Declare Battle Formations, you may divide one Sisters squad as evenly as possible, including attached models. One half must start aboard this Immolator. The other can deploy separately or embark in another eligible transport.':'')});
     cues.push({id:'11e-agents-disembark-'+v.id,title:v.id+' · disembarkation',window:'Movement',timing:'during',turn:'own',origin:'unit',source:core,units:[v.id],
       summary:'An embarked unit can disembark if it did not embark this phase and the transport did not Advance or Fall Back. From a transport that moved normally or made ingress, disembark within 3″ and forgo charging this turn. Before it moves, use Tactical or Combat disembarkation, observing the placement and Hazard rules.'});
   }
@@ -78,19 +102,13 @@ export function agentTransports(army:ArmySelection){
     const anchor=transports.find(t=>transportName(t)===immolator);
     if(!anchor)return false;
     for(const p of remaining.filter(p=>sisters.includes(p))){
-      const small=Math.floor(sizes(p.body)/2),large=sizes(p.body)-small;
-      for(const n of new Set([small,large])){
-        const groups:RosterInstance[][]=[[]];
-        for(const m of p.members)groups.push(...groups.map(g=>[...g,m]));
-        for(const aboard of groups){
-          if(!fits(immolator,p,n,aboard))continue;
-          const other={party:p,size:sizes(p.body)-n,members:p.members.filter(s=>!aboard.includes(s))};
-          if(canFill(transports.filter(t=>t!==anchor),remaining.filter(g=>g!==p),[...halves,other]))return true;
-        }
+      for(const half of partitions.get(p)!){
+        const other={party:p,size:half.otherSize,members:half.other};
+        if(canFill(transports.filter(t=>t!==anchor),remaining.filter(g=>g!==p),[...halves,other]))return true;
       }
     }
     failed.add(state);
     return false;
   }
-  return {cues,eligible,splitPassengerIds,dedicatedSatisfied:canFill(required,parties,[]),required:required.map(v=>v.id)};
+  return {cues,eligible,splitPassengerIds,reserveSplits,dedicatedSatisfied:canFill(required,parties,[]),required:required.map(v=>v.id)};
 }
