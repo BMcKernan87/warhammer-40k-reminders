@@ -2,7 +2,7 @@ import {weaponRules} from './necron-weapon-cues';
 import type {BattleState,Phase} from './engine';
 import type {Observation, Signal} from './battlefield-events';
 import type {RosterInstance} from './roster-instances';
-import {carriesOrb, NECRON_LOADOUTS, necronKeywords} from './necron-wargear';
+import {carriesOrb, necronGearBearers, NECRON_LOADOUTS, necronKeywords} from './necron-wargear';
 
 export interface TriggerContext {
   battle: BattleState;
@@ -72,15 +72,15 @@ export const BATTLEFIELD_RULES: readonly TriggerRule[] = [
   rule('nebuloscope','Nebuloscope','Tomb Blades',['shoot','overwatch'],({bearer})=>{
     const weapons=bearer.modelLoadouts?.filter(row=>row.gear.includes('Nebuloscope')).map(row=>row.primary);
     const assignment=weapons?' Weapons on those bearers: '+weapons.join(', ')+'.':'';
-    return 'The ranged weapons of surviving Nebuloscope bearers have Ignores Cover ('+bearer.wargear!.Nebuloscope+' originally equipped).'+assignment;
+    return 'The ranged weapons of surviving Nebuloscope bearers have Ignores Cover ('+bearer.wargear!.Nebuloscope+' originally equipped).'+assignment+necronGearBearers(bearer,'Nebuloscope');
   },{gear:has('Nebuloscope')}),
   // The current Deathmarks card retains "Reinforcements step" terminology;
   // Core 09/20.04 now resolves ingress during Movement's Move Units step.
   rule('hunters','Hyperspace Hunters','Deathmarks','arrival','When an enemy arrives from reserves in the opponent’s Movement phase, you may shoot that visible enemy unit within 18″ as if it were your Shooting phase, if it is a legal target. All attacks from this reaction must target it. This is normal reactive shooting, not snap shooting. Synaptic disintegrators retain Precision; their Heavy bonus applies only in your Shooting phase.',{scope:'nearby',within:18,visible:true,phase:'Movement',turn:'opponent',limit:'turn'}),
   rule('flesh-hunger','Flesh Hunger','Flayed Ones','fight','Against this below-half-strength target, every successful melee hit is a Critical Hit.',{when:c=>!!c.observation?.belowHalf}),
-  rule('tomb-shield-move','Shieldvanes','Tomb Blades','phaseStart','Surviving shieldvane bearers have Move 8″, not 12″.',{phase:'Movement',gear:has('Shieldvanes')}),
-  rule('tomb-shield-save','Shieldvanes','Tomb Blades','allocated','Surviving shieldvane bearers have a 3+ Save.',{gear:has('Shieldvanes')}),
-  rule('tomb-shadowloom','Shadowloom','Tomb Blades','targeted','Surviving shadowloom bearers have Stealth; the ranged target gains its Stealth cover benefit only if every model in the unit has Stealth.',{gear:has('Shadowloom')}),
+  rule('tomb-shield-move','Shieldvanes','Tomb Blades','phaseStart',({bearer})=>'Surviving shieldvane bearers have Move 8″, not 12″.'+necronGearBearers(bearer,'Shieldvanes'),{phase:'Movement',gear:has('Shieldvanes')}),
+  rule('tomb-shield-save','Shieldvanes','Tomb Blades','allocated',({bearer})=>'Surviving shieldvane bearers have a 3+ Save.'+necronGearBearers(bearer,'Shieldvanes'),{gear:has('Shieldvanes')}),
+  rule('tomb-shadowloom','Shadowloom','Tomb Blades','targeted',({bearer})=>'Surviving shadowloom bearers have Stealth; the ranged target gains its Stealth cover benefit only if every model in the unit has Stealth.'+necronGearBearers(bearer,'Shadowloom'),{gear:has('Shadowloom')}),
   rule('thrall-fight','Systematic Vigour','Cryptothralls','meleeCasualty','If the destroyed Cryptothrall has not fought this phase, roll D6. On 2+, it fights after the enemy unit finishes its attacks, then is removed.'),
   rule('scarab','Self-destruction','Canoptek Scarab Swarms',atStart,'If engaged, one Scarab can be destroyed. Choose an enemy in that model’s Engagement Range. Add 1 to the die against a Vehicle. A 2–5 deals D3 mortal wounds and a 6+ deals 3.',{phase:'Fight'}),
   rule('harassment','Harassment Swarm','Canoptek Macrocytes','enemyAttacks','Subtract 1 from the attacking unit’s Hit rolls while it is within this aura.',{scope:'nearby',within:3,when:c=>c.observation?.target==='other'}),
@@ -90,7 +90,7 @@ export const BATTLEFIELD_RULES: readonly TriggerRule[] = [
   rule('ghost-repair','Repair Barge','Ghost Ark','enemyWounded','This Ghost Ark may activate the affected Warriors’ Reanimation Protocols.',{scope:'nearby',within:3,when:c=>c.subject?.unit==='Necron Warriors',limit:'turn'}),
   rule('reanimation-beam','Nanoscarab Reanimation Beam','Canoptek Reanimator','reanimate','This activation heals an extra D3 wounds. Multiple copies of the same aura do not add further dice.',{scope:'nearby',within:3}),
   rule('spyder-swarm','Canoptek Swarm','Canoptek Spyders',atStart,'During your Command phase, choose one surviving friendly Scarab Swarm unit within 6″ of this unit. Return one destroyed model to that unit for each surviving Spyder model in this unit. This is not a Reanimation Protocols activation.',{phase:'Command',turn:'own',when:c=>c.roster.some(s=>s.unit==='Canoptek Scarab Swarms'&&(s.models??1)>0)}),
-  rule('gloom','Gloom Prism','Canoptek Spyders','allocated','Models in the affected unit have Feel No Pain 5+ against these wounds.',{scope:'nearby',within:6,gear:has('Gloom prism'),when:c=>!!c.observation?.psychicOrMortal}),
+  rule('gloom','Gloom Prism','Canoptek Spyders','allocated',({bearer})=>'Models in the affected unit have Feel No Pain 5+ against these wounds. Measure 6″ from a surviving prism bearer. Use one applicable Feel No Pain roll per wound.'+necronGearBearers(bearer,'Gloom prism'),{scope:'nearby',within:6,gear:has('Gloom prism'),when:c=>!!c.observation?.psychicOrMortal}),
   rule('sentinel','Sentinel Construct','Canoptek Doomstalker','overwatch','Score Overwatch hits on unmodified rolls of 5+.'),
   rule('doomsday-still','Overwhelming Obliteration','Doomsday Ark','stationary','The doomsday cannon has Devastating Wounds until this turn ends.',{phase:'Movement',turn:'own'}),
   rule('doomsday-shoot','Overwhelming Obliteration','Doomsday Ark','shoot','This Ark remained stationary. Its doomsday cannon has Devastating Wounds.',{phase:'Shooting',turn:'own',when:c=>c.actedThisTurn('stationary')}),
@@ -128,7 +128,7 @@ export const BATTLEFIELD_RULES: readonly TriggerRule[] = [
   rule('nekrosor-aura','Infectious Murder-madness','Nekrosor Ammentar',['shoot','fight'],'Eligible attacking models gain Sustained Hits 1. For a target other than the closest eligible enemy, apply it only to Destroyer Cult models.',{scope:'nearby',within:6,when:c=>!hasKeyword(c,'MONSTER')&&!hasKeyword(c,'TITANIC')&&(hasKeyword(c,'DESTROYER CULT')||!!c.observation?.closest)}),
   rule('nullstone','Nullstone Field Generator','Nekrosor Ammentar','allocated','Models in the affected unit have Feel No Pain 5+ against mortal wounds and Psychic attacks.',{scope:'nearby',within:6,when:c=>!!c.observation?.psychicOrMortal}),
   rule('nodes','Reanimation Nodes','Convergence Of Dominion','allocated','The affected Necrons Infantry unit has Feel No Pain 6+.',{scope:'nearby',within:6,when:c=>hasKeyword(c,'INFANTRY')}),
-  rule('fabricator','Fabricator Claw Array','Canoptek Spyders','allocated','The affected Necrons Vehicle unit has Feel No Pain 6+.',{scope:'nearby',within:6,gear:has('Fabricator claw array'),when:c=>hasKeyword(c,'VEHICLE')}),
+  rule('fabricator','Fabricator Claw Array','Canoptek Spyders','allocated',({bearer})=>'The affected Necrons Vehicle unit has Feel No Pain 6+. Measure 6″ from a surviving array bearer, including its own Vehicle unit. Use one applicable Feel No Pain roll per wound.'+necronGearBearers(bearer,'Fabricator claw array'),{scope:'nearby',within:6,gear:has('Fabricator claw array'),when:c=>hasKeyword(c,'VEHICLE')}),
   rule('obelisk-node','Obelisk Node Control','Geomancer','arrival','An enemy arriving from reserves cannot set up within 12″ of the Geomancer while it is on a controlled objective.',{scope:'nearby',within:12,when:c=>!!c.observation?.measurements?.[c.bearer.id]?.controlledObjective}),
   rule('murder','Prophet of Destruction','Nekrosor Ammentar','killed','Choose another friendly Destroyer Cult unit within 9″. Its models re-roll Wound rolls of 1 for the rest of this phase.'),
   rule('trazyn','Surrogate Hosts','Trazyn the Infinite',atStart,'You may replace another friendly Necrons Infantry Character on the field. Exclude Epic Heroes and Skorpekh Lords. Ignore destruction triggers, restore Trazyn to full wounds and inherit the host’s leadership assignment.',{phase:'Command',turn:'own',when:c=>c.roster.some(s=>['Overlord','Overlord with translocation shroud','Chronomancer','Geomancer','Hexmark Destroyer','Plasmancer','Psychomancer','Royal Warden','Technomancer'].includes(s.unit))}),

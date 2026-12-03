@@ -225,4 +225,59 @@ try{
  }
  assert.equal(allocations,65);
  console.log(allocations+' legal physical weapon assignments and 425 forbidden duplicate replacements checked against the two published option tables.');
+
+ const plain=value=>(value??'').replace(/<[^>]+>/g,' ').replace(/&(?:nbsp|quot);/g,' ').replace(/\s+/g,' ').trim();
+ function clause(unit,name,pattern){
+  const field=review.records.find(c=>c.unit===unit).abilities.find(a=>(a.name||a.reference?.name||'').toLowerCase().startsWith(name.toLowerCase()));
+  assert.match(plain(field?.description||field?.reference?.description),pattern,unit+' / '+name);
+ }
+ const spyders='Canoptek Spyders',blades='Tomb Blades';
+ clause(spyders,'Gloom Prism',/6.*bearer.*feel no pain 5\+.*mortal wounds.*psychic/i);
+ clause(spyders,'Fabricator Claw Array',/vehicle.*6.*bearer.*feel no pain 6\+/i);
+ clause(blades,'Nebuloscope',/ranged weapons.*bearer.*ignores cover/i);
+ clause(blades,'Shadowloom',/bearer.*stealth/i);
+ clause(blades,'Shieldvanes',/bearer.*3\+.*save.*move.*8/i);
+ clause('Orikan the Diviner','Master Chronomancer',/leading a unit.*models in that unit.*4\+ invulnerable save/i);
+
+ const spies=make(spyders,'Immortals','Doomsday Ark'),spyId=id(spies,spyders);
+ const pair=roster.setInstanceModelCount(spies,spyId,2);
+ const gear=['Pair of particle beamers','Fabricator claw array','Gloom prism'];
+ const subset=mask=>gear.filter((_,i)=>(mask&(1<<i))!==0);
+ for(let left=0;left<8;left++)for(let right=0;right<8;right++){
+  const declared=[{gear:subset(left)},{gear:subset(right)}];
+  const built=roster.setInstanceModelLoadouts(pair,spyId,declared);
+  assert(roster.validateRosterInstances(built));
+  const sheet=rows(built);
+  for(const [item,title] of [[gear[1],'Fabricator Claw Array'],[gear[2],'Gloom Prism']]){
+   const bearers=declared.flatMap((m,i)=>m.gear.includes(item)?[i+1]:[]);
+   const effects=sheet.filter(r=>r.title===spyId+' · '+title);
+   assert.deepEqual(effects.map(r=>r.window).sort(),bearers.length?[...phases].sort():[]);
+   for(const r of effects){
+    assert(r.units.includes(spyId)&&r.units.includes(id(spies,'Doomsday Ark')));
+    assert.equal(r.units.includes(id(spies,'Immortals')),item===gear[2]);
+    const who=bearers.length===1?'model '+bearers[0]+' carries':'models 1, 2 carry';
+    assert(r.summary.includes(spyId+' '+who+' '+item));
+    assert.match(r.summary,/one applicable Feel No Pain roll per wound/i);
+   }
+  }
+ }
+ const bladeArmy=make(blades),bladeId=id(bladeArmy,blades);
+ for(const primary of ['Twin gauss blaster','Twin tesla carbine','Particle beamer']){
+  for(const shield of [false,true])for(const sight of ['', 'Nebuloscope','Shadowloom']){
+   const equipped=[...(shield?['Shieldvanes']:[]),...(sight?[sight]:[])];
+   const declared=[{primary:'Twin gauss blaster',gear:[]},{primary,gear:equipped},{primary:'Twin tesla carbine',gear:[]}];
+   const built=roster.setInstanceModelLoadouts(bladeArmy,bladeId,declared);
+   assert(roster.validateRosterInstances(built));
+   const sheet=rows(built);
+   for(const name of ['Shieldvanes','Nebuloscope','Shadowloom']){
+    const effects=sheet.filter(r=>r.title===bladeId+' · '+name);
+    assert.equal(effects.length>0,equipped.includes(name));
+    for(const r of effects){
+     assert(r.summary.includes(bladeId+' model 2 carries '+name));
+     if(name==='Nebuloscope')assert(r.summary.includes('Weapons on those bearers: '+primary+'.'));
+    }
+   }
+  }
+ }
+ console.log('Compared six printed defensive clauses and verified physical bearers, recipients and exclusions for 64 Spyder pairs and 18 Tomb Blade equipment combinations at '+review.revision+'.');
 }finally{await app.close();}

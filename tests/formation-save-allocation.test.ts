@@ -1,8 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {addSelectionUnit,newSelection,type ArmySelection} from '../src/catalog';
-import {setRetinue} from '../src/necron-retinues';
+import {formationDeploymentReminders} from '../src/formation-deployment';
+import {necronKeywords} from '../src/necron-wargear';
+import {necronFormationRoots,setRetinue} from '../src/necron-retinues';
 import {generate11thReminders} from '../src/reminders-11th';
-import {individualArmy,setInstanceAttachment,setInstanceEquipment,setInstanceWargear} from '../src/roster-instances';
+import {expandRoster,individualArmy,setInstanceModelCount,setInstanceModelLoadouts,setInstanceAttachment,setInstanceEquipment,setInstanceWargear} from '../src/roster-instances';
 
 const army=(...units:string[])=>individualArmy(units.reduce((a,u)=>addSelectionUnit(a,u),newSelection('Necrons')));
 const saveRows=(a:ArmySelection,id:string)=>generate11thReminders(a).filter(r=>r.title===id+' · Save allocation');
@@ -65,4 +67,53 @@ describe('printed Core 05.03, 05.04, 19.02–19.04 and 24.28 with current model 
   expect(rows[0].summary).toContain('Each model keeps its own keywords');
   expect(generate11thReminders(a).find(r=>r.window==='Movement'&&r.title==='Attached abilities after casualties')?.summary).toContain('A revived source');
  });
+});
+
+it('retains the printed defensive groups of the original Orikan, Warden and Cryptek retinue after Warrior losses',()=>{
+ const warden='Royal Warden#1',seer='Orikan the Diviner#1',thralls='Cryptothralls#1',warriors='Necron Warriors#1';
+ let a=army('Necron Warriors','Necron Warriors','Royal Warden','Orikan the Diviner','Cryptothralls');
+ a=setRetinue(setInstanceAttachment(setInstanceAttachment(a,warden,warriors),seer,warriors),thralls,warriors);
+ const declared=expandRoster(a);
+ const rows=(lost:string[])=>{
+  const formations=necronFormationRoots(a,declared.filter(s=>!lost.includes(s.id)));
+  const keywords=(u:string)=>Object.keys(necronKeywords).filter(k=>necronKeywords[k].has(u));
+  return formationDeploymentReminders(a,formations,keywords).filter(r=>r.title.includes('Save allocation'));
+ };
+ expect(saveRows(a,warriors)[0].summary).toContain('highest surviving Toughness (T 5 with both present)');
+ const survivors=rows([warriors]).filter(r=>r.title.startsWith(thralls));
+ expect(survivors).toHaveLength(3);
+ for(const r of survivors){
+  expect(r.summary).toContain('Starting Bodyguard Toughness is 4');
+  expect(r.summary).toContain('Cryptothralls#1 — W 3, Sv 3+, InSv 4+');
+  expect(r.summary).toContain('Royal Warden#1 (Character) — W 4, Sv 3+, InSv 4+');
+ }
+ const last=rows([warriors,thralls]);
+ expect(last).toHaveLength(3);
+ expect(last.every(r=>r.summary.includes('T 5 with both present')&&r.summary.includes('Master Chronomancer'))).toBe(true);
+ const ended=rows([warriors,seer]).filter(r=>r.title.startsWith(thralls));
+ expect(ended).toHaveLength(3);
+ expect(ended.every(r=>r.summary.includes('W 4, Sv 3+')&&!r.summary.includes('InSv 4+')&&!r.summary.includes('Master Chronomancer'))).toBe(true);
+ expect(rows([warriors]).some(r=>r.title.startsWith('Necron Warriors#2'))).toBe(false);
+});
+
+it('keeps shields, scopes, stealth and Spyder auras on the physical models selected in the builder',()=>{
+ const blades='Tomb Blades#1',spiders='Canoptek Spyders#1';
+ let a=setInstanceModelCount(army('Tomb Blades','Canoptek Spyders','Immortals','Doomsday Ark'),spiders,2);
+ a=setInstanceModelLoadouts(a,blades,[
+  {primary:'Twin gauss blaster',gear:['Shadowloom']},{primary:'Particle beamer',gear:['Shieldvanes','Nebuloscope']},{primary:'Particle beamer',gear:[]},
+ ]);
+ a=setInstanceModelLoadouts(a,spiders,[{gear:['Fabricator claw array']},{gear:['Gloom prism']}]);
+ const rows=generate11thReminders(JSON.parse(JSON.stringify(a)));
+ const item=(title:string)=>rows.filter(r=>r.title.endsWith(' · '+title));
+ expect(item('Gloom Prism')).toHaveLength(5);
+ expect(item('Gloom Prism').every(r=>r.summary.includes(spiders+' model 2 carries Gloom prism')&&r.units?.includes('Immortals#1'))).toBe(true);
+ expect(item('Fabricator Claw Array')).toHaveLength(5);
+ expect(item('Fabricator Claw Array').every(r=>r.summary.includes(spiders+' model 1 carries Fabricator claw array')&&r.units?.includes('Doomsday Ark#1')&&!r.units?.includes('Immortals#1'))).toBe(true);
+ expect(item('Nebuloscope')).toHaveLength(2);
+ expect(item('Nebuloscope').every(r=>r.summary.includes('Particle beamer')&&r.summary.includes(blades+' model 2 carries Nebuloscope'))).toBe(true);
+ expect(item('Shadowloom')).toHaveLength(2);
+ expect(item('Shadowloom').every(r=>r.summary.includes(blades+' model 1 carries Shadowloom'))).toBe(true);
+ expect(saveRows(a,blades)[0].summary).toContain(blades+' model 2 carries Shieldvanes');
+ const legacy={...a,instances:expandRoster(a).map(s=>({...s,modelLoadouts:undefined}))};
+ expect(generate11thReminders(legacy).some(r=>/model \d+ carries (?:Gloom prism|Shieldvanes)/.test(r.summary))).toBe(false);
 });
