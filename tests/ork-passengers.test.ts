@@ -66,3 +66,40 @@ it('prints only whole qualifying Beast Snagga formations across a full 2,000-poi
  expect(emergency?.units).not.toContain(id('Kill Rig'));
  expect(cues.find(r=>r.title==='Trukk#1 · starting passengers')?.units).toEqual([id('Trukk'),id('Boyz'),id('Gretchin')]);
 });
+
+it('uses two real Kommando parts once, keeps the Boss aboard one part, and never creates a third passenger',()=>{
+ const units=['Kommandos','Trukk','Trukk','Boss Snikrot'];
+ const army=lead(build(units),'Boss Snikrot','Kommandos');
+ expect(rosterCost2026(army).total).toBe(325);
+ expect(orkMusterFindings(army)).toEqual([]);
+ const rows=generate11thReminders(army);
+ expect(rows.find(r=>r.title==='Kommandos#1 · Taktikal Know-wotz')?.summary).toContain('5 and 6 models');
+ for(const n of [1,2]){
+  const row=rows.find(r=>r.title==='Trukk#'+n+' · starting passengers');
+  expect(row?.summary).toContain('Kommandos#1 (5 and 6 models)');
+  expect(row?.units).toEqual(['Trukk#'+n,'Kommandos#1']);
+  expect(rows.find(r=>r.title==='Trukk#'+n+' · Firing Deck 12')?.summary).toContain('physical models in the embarked part');
+ }
+ expect(orkMusterFindings(lead(build([...units,'Trukk']),'Boss Snikrot','Kommandos')).map(x=>x.code)).toContain('dedicated-transport-passengers');
+ const independent=build([...units,'Trukk']);
+ expect(orkMusterFindings(independent)).toEqual([]);
+ expect(generate11thReminders(independent).find(r=>r.title==='Kommandos#1 · Taktikal Know-wotz')?.summary).toContain('5 and 5 models');
+});
+
+it('charges a reserved Trukk and its real occupants after compulsory Aircraft, including Flyboyz and later copies',()=>{
+ const inc=(units:string[],det='War Horde'):ArmySelection=>({...build(units,det),battleSize2026:'Incursion'});
+ const row=(a:ArmySelection)=>generate11thReminders(a).find(r=>r.title==='Declare Strategic Reserves')!;
+ const planes=['Wazbom Blastajet','Wazbom Blastajet'];
+ const units=[...planes,'Trukk','Warboss'];
+ expect(row(inc(units)).units).toEqual([]);
+ expect(row(inc(units)).summary).toContain('Trukk#1 (590 points)');
+ expect(row(inc(units,'Flyboyz')).units).toEqual(expect.arrayContaining(['Trukk#1','Warboss#1']));
+ const joined=lead(inc([...planes,'Kommandos','Trukk','Trukk','Boss Snikrot']),'Boss Snikrot','Kommandos');
+ expect(row(joined).units).toEqual([]);
+ expect(row(joined).summary).toContain('one Kommando part aboard: Trukk#1, Trukk#2');
+ expect(row(joined).summary).not.toContain('Trukk#1 (');
+ expect(row({...joined,battleSize2026:'Strike Force'}).units).toEqual(expect.arrayContaining(['Trukk#1','Trukk#2','Kommandos#1']));
+ const four=inc([...planes,'Trukk','Trukk','Trukk','Trukk','Gretchin','Gretchin','Boyz','Warboss']);
+ expect(row(four).summary).toContain('Trukk#1 (535 points)');
+ expect(row(four).summary).toContain('Trukk#4 (545 points)');
+});

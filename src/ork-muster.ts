@@ -73,6 +73,27 @@ export function orkCargoGroups(army:ArmySelection,transport:RosterInstance,roste
   return root.id!==transport.id&&spaces!==undefined&&spaces<=capacity?[{root,members,spaces}]:[];
  });
 }
+export function kommandoSplitSizes(members:readonly RosterInstance[]):[number,number]|undefined {
+ const [body]=members;
+ if(body?.unit!=='Kommandos'||(body.models??10)!==10)return;
+ const total=members.reduce((n,s)=>n+(s.models??sheets.get(s.unit)?.sizes[0]??1),0);
+ return [Math.floor(total/2),Math.ceil(total/2)];
+}
+export interface OrkSplitCargo {root:RosterInstance;sizes:[number,number]}
+export function orkSplitCargo(army:ArmySelection,transport:RosterInstance,roster:readonly RosterInstance[]):OrkSplitCargo[] {
+ const capacity=orkTransportCapacity(transport);
+ if(!capacity||!roster.some(s=>s.id===transport.id&&s.unit===transport.unit))return [];
+ return orkCargoFormations(army,roster).flatMap(members=>{
+  const sizes=kommandoSplitSizes(members);
+  if(!sizes)return [];
+  const spaces=orkCargoSpaces(army,transport,members);
+  // Every native Kommando uses one seat. Even putting all the extra seats
+  // for attached Mega Armour in the larger part must fit this transport.
+  const extraSeats=spaces===undefined?Infinity:spaces-sizes[0]-sizes[1];
+  return sizes[1]+extraSeats<=capacity
+   ?[{root:members[0],sizes}]:[];
+ });
+}
 export function eligibleOrkPassengers(army:ArmySelection,transport:RosterInstance,roster?:readonly RosterInstance[]):RosterInstance[]{
  return orkCargoGroups(army,transport,roster).map(group=>group.root);
 }
@@ -106,7 +127,11 @@ export function orkMusterFindings(army:ArmySelection):RosterFinding[] {
  }
  if(!resolvedOrkWarlord(army))findings.push({code:'warlord-required',severity:'error',message:'Choose an eligible Ork Character as Warlord.'});
  const trukks=roster.filter(s=>s.unit==='Trukk');
- if(trukks.length&&eligibleOrkPassengers(army,trukks[0],roster).length<trukks.length)findings.push({code:'dedicated-transport-passengers',severity:'error',unit:'Trukk',message:'Each Trukk must begin with a separate eligible Infantry unit embarked, within its 12-model capacity.'});
+ if(trukks.length){
+  const split=new Set(orkSplitCargo(army,trukks[0],roster).map(g=>g.root.id));
+  const intact=eligibleOrkPassengers(army,trukks[0],roster).filter(s=>!split.has(s.id));
+  if(intact.length+2*split.size<trukks.length)findings.push({code:'dedicated-transport-passengers',severity:'error',unit:'Trukk',message:'Each Trukk needs a distinct eligible unit aboard. A Kommando formation can supply two passengers if you split it before deployment.'});
+ }
  const budget=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points;
  const cost=rosterCost2026(army);
  const compulsory=orkMandatoryReservePoints(army,cost.entries);
