@@ -4,7 +4,15 @@ import {loadExport} from './import-wahapedia-11e.mjs';
 
 const source=await loadExport();
 const rows=source.tables.Enhancements;
-const plain=s=>(s??'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&quot;/g,'"').replace(/[−–]/g,'-').replace(/\s+/g,' ').trim();
+const plain=s=>(s??'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&quot;|&#34;|&#8243;/g,'"').replace(/[−–‑]/g,'-').replace(/\s+/g,' ').trim();
+async function publishedPage(path){
+ for(const host of ['wahapedia.ru','www.wahapedia.ru']){
+  const response=await fetch('https://'+host+'/wh40k11ed/'+path,{signal:AbortSignal.timeout(35000)}).catch(()=>undefined);
+  if(response?.ok)return plain(await response.text()).replace(/&(?:rsquo|lsquo|apos);|&#(?:39|8217);|[’‘]/gi,"'").replace(/&minus;|&#8722;/gi,'-').toLowerCase();
+ }
+ throw Error('Current 11e page unavailable: '+path);
+}
+const [faction,core]=await Promise.all([publishedPage('factions/orks/'),publishedPage('the-rules/core-rules/')]);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [catalog,roster,upgrades,costs,reminders]=await Promise.all(['catalog','roster-instances','upgrades-2026','datasheets-2026','reminders-11th'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
@@ -16,10 +24,12 @@ try{
  ]){
   const printed=rows.find(r=>r.id===key);assert(printed);
   assert.equal(Number(printed.cost),cost);
-  const text=plain(printed.description);
+  assert.match(plain(printed.description),/this model has the following weapon/i);
   const statsPattern=stats.map((n,i)=>String(n)+(i===0?'["″]?':i===2?'\\+?':'')).join('\\s+');
-  assert.match(text,new RegExp(statsPattern),printed.name+' weapon table: '+text);
-  for(const keyword of keywords)assert(text.toLowerCase().includes(keyword.toLowerCase()),printed.name+' / '+keyword);
+  const name=printed.name.toLowerCase().replace(/[’‘]/g,"'");
+  const near=[...faction.matchAll(new RegExp(name,'g'))].map(m=>faction.slice(m.index,m.index+300));
+  const table=near.find(t=>new RegExp(statsPattern).test(t)&&keywords.every(word=>t.includes(word.toLowerCase())));
+  assert.ok(table,'Rendered enhancement weapon table differs for '+printed.name+': '+near.slice(-2).join(' / '));
   const army=make(det,bearer,'Boyz','Trukk'),who=bearer+'#1';
   const joined=roster.setInstanceAttachment(army,who,'Boyz#1');
   const bought=upgrades.selectUpgrade2026(joined,who,printed.name);
@@ -50,6 +60,7 @@ try{
  const reactive=sheet.find(r=>r.title==='Flash Gitz#1 · Gun-Crazy Show-offs · weapon profiles');
  assert.equal(reactive?.turn,'opponent');
  assert.equal(reactive.summary.match(/Rapid Fire 1 \(/g)?.length,3);
+ assert.match(core,/flash gitz.{0,90}supa-snazz dakka.{0,90}big mek.{0,90}trukk.{0,200}finderz keeperz.{0,120}more dakka.{0,100}supa-snazz dakka/i);
  const deck=sheet.find(r=>r.title.startsWith('Trukk#1 · Firing Deck'));
  assert.match(deck.summary,/passengers keep Finderz Keeperz, More Dakka, Supa-snazz Dakka for attacks made by their own unit/);
  console.log('Three purchased guns checked against their printed weapon tables and points in both firing windows and Firing Deck. Also checked Targetin’ Squigs, Supa-snazz Dakka and Gun-Crazy Show-offs against the current Ork export '+source.tables.Last_update[0].last_update+'; Enhancements SHA-256 '+source.hashes.Enhancements+'.');
