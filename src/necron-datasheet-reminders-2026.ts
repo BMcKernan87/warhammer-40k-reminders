@@ -7,7 +7,7 @@ import {NECRON_RETINUES,necronFormationRoots,formationBodyguardStrength,ghostArk
 import {canUseUnnaturalAggression,CONVERGENCE_OF_DOMINION,handRetaliation,necronBattleRoster,necronBattleFormations,necronReanimationModifiers,vengefulStarsRecipients} from './necron-battle-units';
 import {expandRoster, type RosterInstance} from './roster-instances';
 import {BATTLEFIELD_RULES,type TriggerRule} from './necron-battlefield-rules';
-import {atomicDisintegratorChoice,necronCourtWeaponNotes,necronMovementWeapons,necronProtocolWeaponText,necronWeaponDetails,necronWeaponUpgradeText,printedNecronWeapon,weaponStatline,type WeaponGrants} from './necron-weapon-cues';
+import {atomicDisintegratorChoice,necronDetachmentWeaponNotes,necronMovementWeapons,necronProtocolWeaponText,necronWeaponDetails,necronWeaponUpgradeText,printedNecronWeapon,weaponStatline,type WeaponGrants} from './necron-weapon-cues';
 import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
@@ -130,7 +130,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
     if(toolsOfDominion)text+=' Tools of Dominion grants Rapid Fire 1. On its one use, add one attack if the target is within half range.';
     const arrow=printedNecronWeapon(squad.unit,'shoot','Tachyon arrow')!;
     text+=' '+weaponStatline(arrow,extraRange,toolsOfDominion)+'.';
-    const extras=[...necronWeaponUpgradeText(arrow,grants,mode===true),...necronProtocolWeaponText(arrow,grants,mode,extraRange),...necronCourtWeaponNotes([arrow],grants,mode)];
+    const extras=[...necronWeaponUpgradeText(arrow,grants,mode===true),...necronProtocolWeaponText(arrow,grants,mode,extraRange),...necronDetachmentWeaponNotes([arrow],grants,mode)];
     if(mode!==true&&grants.rangedCriticalSource)extras.push(grants.rangedCriticalSource+' makes a successful unmodified 5+ a Critical Hit');
     if(mode===false&&atomicDisintegratorChoice(grants))extras.push(atomicDisintegratorChoice(grants));
     if(extras.length)text+=' '+extras.join('. ');
@@ -143,7 +143,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
       return p.name+' ('+abilities.join(', ')+'), '+p.statline+'. '+effects.join('. ');
     });
     text+=' Available powers: '+choices.join('. ')+'. These keywords apply only to the chosen weapons.';
-    const court=necronCourtWeaponNotes(powers,grants,mode);
+    const court=necronDetachmentWeaponNotes(powers,grants,mode);
     if(court.length)text+=' '+court.join(' ');
   }
   if(rule.id==='command-king')return 'Start of the battle round, before either turn: choose one Triarch ability until next round. See its conditional phase reminders.';
@@ -244,6 +244,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     const name=original&&upgradeName2026(army,original);
     if(name&&eligibleUpgrades2026(army,member.unit).some(option=>option.name===name))liveUpgrades.set(member.id,name);
   }
+  const starshatter=army.detachments2026?.includes('Starshatter Arsenal');
+  const dreadMajesty=[...liveUpgrades].filter(([,name])=>name==='Dread Majesty').map(([id])=>id);
+  const excludedStarUnit=(m:RosterInstance)=>necronKeywords.MONSTER.has(m.unit)||necronKeywords.TITANIC.has(m.unit);
   const court=army.detachments2026?.includes('Canoptek Court')===true;
   const originalCryptek=court&&mustered.some(start=>{
     if(!necronKeywords.CRYPTEK.has(start.unit))return false;
@@ -279,9 +282,11 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     const awakened=army.detachments2026?.includes('Awakened Dynasty');
     const destroyer=formation?.members.some(m=>necronKeywords['DESTROYER CULT'].has(m.unit)
       ||army.detachments2026?.includes('Cursed Legion')&&['Murdermind','Destroyer Ankh'].includes(liveUpgrades.get(m.id)??''));
+    const starUnit=!!formation&&!formation.members.some(excludedStarUnit);
     const grants:WeaponGrants={assault,toolsOfDominion,unitUpgrades,bearerUpgrade:liveUpgrades.get(squad.id),
       awakened:awakened?(formation?.leading.some(m=>necronKeywords.CHARACTER.has(m.unit))?'led':'unled'):undefined,
       annihilation:army.detachments2026?.includes('Annihilation Legion')&&destroyer,
+      starshatter:starshatter?{objectiveHit:!necronKeywords.MONSTER.has(squad.unit),reclamation:starUnit,majesty:starUnit?dreadMajesty:[]}:undefined,
       court:court?{matrix:formation?.members.some(courtModel)??false,model:courtModel(squad),
         fulcrum:formation?.leading.some(m=>liveUpgrades.get(m.id)==='Hyperphasic Fulcrum')??false,
         solar:originalCryptek,marked:originalCryptek&&necronKeywords.CANOPTEK.has(squad.unit)}:undefined,
