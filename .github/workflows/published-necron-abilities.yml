@@ -31,6 +31,7 @@ on:
       - src/necron-save-allocation.ts
       - src/necron-remaining-detachments.ts
       - src/necron-battlefield-rules.ts
+      - scripts/check-necron-protocol-weapons.mjs
       - scripts/check-necron-datasheet-effects.mjs
       - scripts/check-necron-card-effects.mjs
       - .github/workflows/published-necron-abilities.yml
@@ -80,3 +81,5 @@ jobs:
         run: node scripts/check-necron-detachment-rules.mjs "$RUNNER_TEMP/necron-review/review.json"
       - name: Compare bearer and formation enhancements on actual equipped weapon rows
         run: node scripts/check-necron-enhanced-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt" "$RUNNER_TEMP/necron-core.txt"
+      - name: Compare Awakened Dynasty and Annihilation Legion decisions on equipped weapons
+        run: node scripts/check-necron-protocol-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt"
