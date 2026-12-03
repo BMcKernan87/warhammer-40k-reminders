@@ -53,7 +53,7 @@ import {supportsMixedPrimaryWeapons} from './mixed-weapons';
 import {legalUnitSizes,defaultUnitSize} from './unit-sizes';
 import {rosterFindings} from './roster-findings';
 import {expandRoster,autoAttachUnambiguousInstances,setInstanceAttachment,setInstanceEquipment,setInstanceEnhancement,removeRosterInstance,setInstanceModelCount,setInstanceWeaponCounts,setInstanceResurrectionOrb} from './roster-instances';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createBattle,validateBattleState,type BattleState} from './engine';
 import {CATALOG,newSelection,addSelectionUnit,removeSelectionUnit,validateSelection,type ArmySelection,type Faction as CatalogFaction} from './catalog';
@@ -65,7 +65,7 @@ import {PROFILE_KEY,initialStore,updateProfile,createProfile,deleteProfile,openP
 import {eligibleUpgrades2026,selectUpgrade2026} from './upgrades-2026';
 import {RosterPoints} from './RosterPoints';
 import {verifiedUnitSizes2026} from './datasheets-2026';
-import {openSavedArmies,storeSavedArmies} from './saved-armies';
+import {readDeviceArmies,writeDeviceArmies} from './saved-armies';
 import {changeBattleSize,changeDetachments,detachmentChoiceReason} from './roster-battle-size';
 import {importList} from './list-import';
 import './style.css';
@@ -76,16 +76,8 @@ const armyStorageKey='w40k-reminders-army-v1';
 function loadArmy():ArmySelection{try{const x=migrateSavedArmy(JSON.parse(localStorage.getItem(armyStorageKey)||'null'));return validateSelection(x)?x:newSelection();}catch{return newSelection();}}
 function loadCompleted():string[]{try{const x=JSON.parse(localStorage.getItem(completionStorageKey)||'[]');return Array.isArray(x)?x.filter((v):v is string=>typeof v==='string').slice(-500):[];}catch{return [];}}
 function load():BattleState {try{const x=JSON.parse(localStorage.getItem(storageKey)||'null');return validateBattleState(x)?x:createBattle();}catch{return createBattle();}}
-function loadProfiles() {
- const fallback=()=>initialStore(loadArmy(),load(),loadCompleted());
- const serialized=localStorage.getItem(PROFILE_KEY);
- try{return openSavedArmies(JSON.parse(serialized??'null'),fallback);}
- catch{
-   // Preserve the original if an interrupted write or an older version cannot be read.
-   if(serialized&&!localStorage.getItem(PROFILE_KEY+'-recovery'))localStorage.setItem(PROFILE_KEY+'-recovery',serialized);
-   return {store:fallback(),retained:[]};
- }
-}
+const singleArmyFallback=()=>initialStore(loadArmy(),load(),loadCompleted());
+const loadProfiles=()=>readDeviceArmies(()=>localStorage,singleArmyFallback);
 const FACTIONS=(Object.keys(CATALOG) as CatalogFaction[]).sort((a,b)=>a.localeCompare(b));
 function ImportPanel({onImport}:{onImport:(army:ArmySelection,message:string)=>void}){
  const [text,setText]=useState('');
@@ -110,8 +102,10 @@ function ImportPanel({onImport}:{onImport:(army:ArmySelection,message:string)=>v
  </section>;
 }
 function App(){
- const [saved]=useState(loadProfiles);
+ const [saved,setSaved]=useState(loadProfiles);
+ const lastSave=useRef(saved);
  const [profiles,setProfiles]=useState<ProfileStore>(saved.store);
+ const [saveFailed,setSaveFailed]=useState(false),[saveAttempt,setSaveAttempt]=useState(0);
  const profile=profiles.profiles.find(p=>p.id===profiles.activeId)!;
  const army=profile.army;
  const [mode,setMode]=useState<'Edit'|'Play'>('Edit');
@@ -119,13 +113,29 @@ function App(){
  const [selectedCount,setSelectedCount]=useState(1);
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
- useEffect(()=>{localStorage.setItem(PROFILE_KEY,storeSavedArmies(profiles,saved.retained));},[profiles,saved]);
- // Keep existing single-army saves usable as a fallback on the same device.
  useEffect(()=>{
-   localStorage.setItem(armyStorageKey,JSON.stringify(profile.army));
-   localStorage.setItem(storageKey,JSON.stringify(profile.battle));
-   localStorage.setItem(completionStorageKey,JSON.stringify(profile.completed));
- },[profile]);
+   let active=true;
+   const persist=()=>{
+     if(!active)return;
+     try{
+       const next=writeDeviceArmies(localStorage,lastSave.current,profiles,singleArmyFallback);
+       lastSave.current=next;
+       if(next.retained!==saved.retained)setSaved(next);
+       if(next.store!==profiles)setProfiles(next.store);
+       setSaveFailed(false);
+       // Single-army compatibility copies are secondary to the full saved roster library.
+       const opened=next.store.profiles.find(p=>p.id===next.store.activeId)!;
+       try{
+         localStorage.setItem(armyStorageKey,JSON.stringify(opened.army));
+         localStorage.setItem(storageKey,JSON.stringify(opened.battle));
+         localStorage.setItem(completionStorageKey,JSON.stringify(opened.completed));
+       }catch{/* The complete profile has already been saved. */}
+     }catch{setSaveFailed(true);}
+   };
+   if(navigator.locks)void navigator.locks.request(PROFILE_KEY,persist).catch(()=>{if(active)persist();});
+   else persist();
+   return ()=>{active=false;};
+ },[profiles,saved,saveAttempt]);
  const setArmy=(value:ArmySelection|((army:ArmySelection)=>ArmySelection))=>{
    const next=typeof value==='function'?value(army):value;
    setProfiles(s=>updateProfile(s,profile.id,{army:reconcileHoundpack(army,next)}));
@@ -149,7 +159,7 @@ function App(){
  };
  const remainingCopies=selectedUnit&&availableUnits.includes(selectedUnit)?copiesLeft(selectedUnit):0;
  return <main><header><h1>Warhammer 40K Reminders</h1><p>11th edition · Rules coverage varies by faction.</p></header>
- <section className="panel"><h2>Saved armies</h2>{saved.retained.length>0&&<p role="status">{saved.retained.length} older saved {saved.retained.length===1?'army needs':'armies need'} migration before editing. The original data is preserved.</p>}<div className="unit-form">
+ <section className="panel"><h2>Saved armies</h2>{saveFailed&&<div role="alert"><p>This browser could not save your army. Keep this tab open while you free space or allow browser storage.</p><button type="button" onClick={()=>setSaveAttempt(n=>n+1)}>Retry saving</button></div>}{saved.retained.length>0&&<p role="status">{saved.retained.length} older saved {saved.retained.length===1?'army needs':'armies need'} migration before editing. The original data is preserved.</p>}<div className="unit-form">
    <label>Army <select aria-label="Saved army" value={profile.id} onChange={e=>{const id=e.target.value;setProfiles(s=>({...s,activeId:id}));resetEditor();}}>
      {profiles.profiles.map(p=><option key={p.id} value={p.id}>{p.name} · {p.army.faction}</option>)}
    </select></label>

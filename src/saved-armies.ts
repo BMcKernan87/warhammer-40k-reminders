@@ -1,5 +1,5 @@
 import {migrateSavedArmy} from './migrate-saved-army';
-import {initialStore, validateStore, type ArmyProfile, type ProfileStore} from './profiles';
+import {initialStore, PROFILE_KEY, validateStore, type ArmyProfile, type ProfileStore} from './profiles';
 
 export interface SavedArmies {
   store: ProfileStore;
@@ -36,4 +36,67 @@ export function openSavedArmies(raw: unknown, fallback: () => ProfileStore = ini
 
 export function storeSavedArmies(store: ProfileStore, retained: unknown[]) {
   return JSON.stringify({...store, profiles: [...store.profiles, ...retained]});
+}
+
+type DeviceSave=SavedArmies & {raw:string|null|undefined; damaged:boolean};
+type ArmyStorage=Pick<Storage,'getItem'|'setItem'>;
+
+function decode(raw:string|null,fallback:()=>ProfileStore):DeviceSave{
+  if(raw===null)return {store:fallback(),retained:[],raw,damaged:false};
+  try{
+    const value=JSON.parse(raw);
+    if(value&&Array.isArray(value.profiles))return {...openSavedArmies(value,fallback),raw,damaged:false};
+  }catch{/* Preserve the original bytes before replacing an unreadable save. */}
+  return {store:fallback(),retained:[],raw,damaged:true};
+}
+
+export function readDeviceArmies(storage:()=>ArmyStorage,fallback=initialStore):DeviceSave{
+  try{return decode(storage().getItem(PROFILE_KEY),fallback);}
+  catch{return {store:fallback(),retained:[],raw:undefined,damaged:false};}
+}
+
+// Merge changes against the profile each tab opened. Keep both versions when
+// the two tabs edited the same army or a remote migration retained its old ID.
+function mergeEdits(base:ProfileStore,draft:ProfileStore,disk:SavedArmies):ProfileStore{
+  if(draft===base)return disk.store;
+  const same=(a?:ArmyProfile,b?:ArmyProfile)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+  const local=new Map(draft.profiles.map(p=>[p.id,p]));
+  const prior=new Map(base.profiles.map(p=>[p.id,p]));
+  const result=new Map(disk.store.profiles.map(p=>[p.id,p]));
+  const reserved=new Set(disk.retained.flatMap(p=>p&&typeof p==='object'&&'id' in p?[p.id]:[]));
+  let activeId=draft.activeId;
+  for(const p of base.profiles){
+    if(!local.has(p.id)&&same(p,result.get(p.id)))result.delete(p.id);
+  }
+  for(const p of draft.profiles){
+    const old=prior.get(p.id),remote=result.get(p.id);
+    if(same(p,old)||same(p,remote))continue;
+    if(!reserved.has(p.id)&&same(old,remote))result.set(p.id,p);
+    else{
+      let id:string;
+      do{id=crypto.randomUUID();}while(result.has(id)||local.has(id)||reserved.has(id));
+      result.set(id,{...p,id,name:(p.name.slice(0,88)+' (this tab)')});
+      if(activeId===p.id)activeId=id;
+    }
+  }
+  const profiles=[...result.values()];
+  if(!profiles.length)return disk.store;
+  if(!result.has(activeId))activeId=result.has(disk.store.activeId)?disk.store.activeId:profiles[0].id;
+  return {activeId,profiles};
+}
+
+export function writeDeviceArmies(storage:ArmyStorage,before:DeviceSave,draft:ProfileStore,fallback=initialStore):DeviceSave{
+  const current=storage.getItem(PROFILE_KEY);
+  const disk=current===before.raw?before:decode(current,fallback);
+  const store=disk===before||disk.damaged?draft:mergeEdits(before.store,draft,disk);
+  const retained=disk.damaged?before.retained:disk.retained;
+  if(disk.damaged&&current!==null){
+    const prefix=PROFILE_KEY+'-recovery';
+    let key=prefix,n=1,existing=storage.getItem(key);
+    while(existing!==null&&existing!==current){key=prefix+'-'+(++n);existing=storage.getItem(key);}
+    if(existing===null)storage.setItem(key,current);
+  }
+  const raw=storeSavedArmies(store,retained);
+  if(raw!==current)storage.setItem(PROFILE_KEY,raw);
+  return {store,retained,raw,damaged:false};
 }
