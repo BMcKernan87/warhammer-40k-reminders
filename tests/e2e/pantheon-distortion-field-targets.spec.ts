@@ -26,11 +26,18 @@ test('reopens a Pantheon army and prints the shard range and each eligible attac
  const reaction=cards.filter({hasText:'During Multi-threat Eliminator return fire'});
  await expect(reaction).toContainText('Hexmark Destroyer#1');
  await expect(reaction).not.toContainText('Doomsday Ark#1');
+ await sheet.getByLabel('Show turn').selectOption('own');
+ const gaze=sheet.locator('.check').filter({has:page.getByText(/^C’tan Shard of the Nightbringer#1 · Ranged weapon (abilities|profiles)$/)});
+ await expect(gaze).toContainText('Gaze of death');
+ await expect(gaze).toContainText('this weapon’s printed AP to -4');
+ await expect(gaze).not.toContainText('Entrophasic Aura Targeting');
  await page.emulateMedia({media:'print'});
  const printed=page.getByRole('region',{name:'Printable army reminders'});
  const fight=printed.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
  await expect(fight).toContainText('When a friendly model makes a melee attack');
  await expect(fight).toContainText('Lychguard#1');
  await expect(fight).toContainText('enemy can have left its original field');
+ await expect(fight).toContainText('this weapon’s printed AP to -5');
+ await expect(fight).toContainText('this weapon’s printed AP to -3');
  await verifyPrint(page,info);
 });

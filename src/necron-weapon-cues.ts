@@ -487,6 +487,10 @@ export interface WeaponGrants {
   optimiser?:boolean;
   conclave?:'cryptek'|'empowered'|'other';
   animusMark?:boolean;
+  coldFervour?:'model'|'triggered';
+  methodical?:boolean;
+  distortion?:boolean;
+  entrophasic?:boolean;
   starshatter?:{objectiveHit:boolean;reclamation:boolean;majesty:string[]};
   phalanx?:{worthy:boolean;guard:boolean;artifice:boolean};
   court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
@@ -530,6 +534,18 @@ export function necronProtocolWeaponText(card:NecronWeaponProfile,grants:WeaponG
     if(range)notes.push('If you use Conquering Tyrant (1CP) before shooting, within '+((Number(range[1])+extraRange)/2)+'″ '+(grants.awakened==='led'?'re-roll any Hit roll':'re-roll Hit rolls of 1'));
   }
   const ap=card.statline.match(/\bAP (-?\d+),/);
+  if(grants.distortion&&ap){
+    notes.push('Against an unravelling target, Distortion Fields improves this weapon’s printed AP to '+(Number(ap[1])-1));
+  }
+  if(grants.coldFervour){
+    const strength=card.statline.match(/\bS (\d+),/);
+    if(strength){
+      const base=Number(strength[1]);
+      const stat='S '+(base+2)+' (printed '+base+(card.name==='Staff of Tomorrow'?', S '+(3*base+2)+' if The Stars Are Right is active':'')+')';
+      notes.push(grants.coldFervour==='model'?'Cold Fervour gives this Destroyer Cult model '+stat:
+        'Cold Fervour gives this model '+stat+' once triggered');
+    }
+  }
   if(grants.awakened&&!ranged){
     const strength=card.statline.match(/\bS (\d+),/);
     if(strength){
@@ -576,6 +592,19 @@ export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[]
   if(!cards.length)return notes;
   const ranged=cards[0].phase==='Ranged',hitWeapons=cards.filter(c=>!c.abilities.includes('Torrent'));
   const hitRoll=mode!==true&&hitWeapons.length>0;
+  if(grants.distortion)notes.push('Check whether the target is within 6″ of a friendly Monster, or 9″ if that Monster extended its Distortion Field this phase. Overlapping fields improve AP once.');
+  if(grants.coldFervour==='triggered')notes.push('Use the higher Strength only after a Destroyer Cult unit has finished attacks that destroyed an enemy or brought it below Half-strength this turn. The bonus lasts until turn end.');
+  if(hitRoll&&grants.unitUpgrades?.has('Mark of the Nekrosor'))notes.push('Mark of the Nekrosor adds 1 to this formation’s Hit rolls.');
+  if(grants.methodical&&mode===false){
+    const gains=hitWeapons.filter(c=>!c.abilities.some(k=>/^Sustained Hits \d+$/.test(k)));
+    if(gains.length)notes.push('Before selecting this formation to '+(ranged?'shoot in your Shooting phase':'fight in either Fight phase')+', Methodical Murder (1CP) grants Sustained Hits 1 to '+gains.map(c=>c.name).join(', ')+'. Each Critical Hit scores one additional hit. Choose one applicable Sustained Hits value.');
+  }
+  if(grants.entrophasic&&mode===false){
+    const wound=grants.distortion&&cards.some(c=>!c.abilities.includes('Twin-Linked'));
+    const rolls=[hitRoll?'Hit rolls of 1':'',wound?'Wound rolls of 1 against an unravelling target':''].filter(Boolean);
+    if(rolls.length)notes.push('Before selecting this formation to '+(ranged?'shoot in your Shooting phase':'fight in either Fight phase')+', Entrophasic Aura Targeting (1CP) lets it re-roll '+rolls.join(' and ')+' until phase end.'+
+      (hitRoll&&cards.some(c=>c.abilities.includes('Indirect Fire'))?' Indirect shooting prevents Hit re-rolls.':''));
+  }
   if(grants.animusMark&&hitRoll){
     const scope=hitWeapons.length<cards.length?' with '+hitWeapons.map(c=>c.name).join(', '):'';
     notes.push('If Animus Curse previously marked this enemy for destroying a Cryptek, you may re-roll Hit rolls'+scope+' against it for the rest of the battle.'+

@@ -24,6 +24,10 @@ test('saves and prints Cursed Legion bearers, advance permission and opponent ch
  await expect(cold).toHaveCount(1);
  await expect(cold).toContainText('Always add 2 to the Strength of ranged weapons equipped by Overlord#1.');
  await expect(cold).toContainText('Then add 2 to the Strength of ranged weapons equipped by Immortals#1');
+ const guns=sheet.locator('.check').filter({has:page.getByText(/^Immortals#1 · Ranged weapon (abilities|profiles)$/)});
+ await expect(guns).toContainText('Cold Fervour gives this model S 7 (printed 5)');
+ await expect(guns).toContainText('only after a Destroyer Cult unit has finished attacks');
+ await expect(guns).toContainText('Methodical Murder (1CP)');
  await sheet.getByLabel('Show phase').selectOption('Charge');
  await expect(sheet.getByText(/Heroic Intervention or Unnatural Aggression/)).toBeVisible();
  await expect(sheet.getByText(/no further CP/)).toBeVisible();
@@ -35,5 +39,6 @@ test('saves and prints Cursed Legion bearers, advance permission and opponent ch
  const fight=printed.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
  await expect(fight).toContainText('melee weapons equipped by Overlord#1.');
  await expect(fight).toContainText('each model has Fights First until turn end');
+ await expect(fight).toContainText('Cold Fervour gives this Destroyer Cult model');
  await verifyPrint(page,info);
 });

@@ -2,21 +2,32 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {canUseUnnaturalAggression,handRetaliation,necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
 import {hasNecronRangedWeapon,necronKeywords} from './necron-wargear';
-import type {RosterInstance} from './roster-instances';
+import {expandRoster,type RosterInstance} from './roster-instances';
 import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
 
 const pack='https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf';
+
+export function isDestroyerModel(army:ArmySelection,model:RosterInstance):boolean{
+ if(necronKeywords['DESTROYER CULT'].has(model.unit))return true;
+ if(!army.detachments2026?.includes('Cursed Legion'))return false;
+ const upgrade=upgradeName2026(army,model);
+ return (upgrade==='Destroyer Ankh'||upgrade==='Murdermind')&&eligibleUpgrades2026(army,model.unit).some(option=>option.name===upgrade);
+}
+export function couldTriggerColdFervour(army:ArmySelection,roster:readonly RosterInstance[]):boolean{
+ return expandRoster(army).some(original=>{
+  if(!isDestroyerModel(army,original))return false;
+  const current=roster.filter(m=>m.id===original.id);
+  return !current.length||current.length===1&&current[0].unit===original.unit&&current[0].attachedTo===original.attachedTo&&current[0].retinueTo===original.retinueTo;
+ });
+}
 
 export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
  if(army.faction!=='Necrons'||!army.detachments2026?.includes('Cursed Legion'))return [];
  const formations=necronBattleFormations(army,roster);
  const nonHeavy=formations.filter(f=>!f.members.some(s=>necronKeywords.MONSTER.has(s.unit)||necronKeywords.VEHICLE.has(s.unit)));
  const chargeTargets=formations.filter(f=>canUseUnnaturalAggression(army,f)).map(f=>f.id);
- const destroyerModels=new Set(roster.filter(s=>{
-  if(necronKeywords['DESTROYER CULT'].has(s.unit))return true;
-  const upgrade=upgradeName2026(army,s);
-  return (upgrade==='Destroyer Ankh'||upgrade==='Murdermind')&&eligibleUpgrades2026(army,s.unit).some(option=>option.name===upgrade);
- }).map(s=>s.id));
+ const destroyerModels=new Set(roster.filter(s=>isDestroyerModel(army,s)).map(s=>s.id));
+ const priorTrigger=couldTriggerColdFervour(army,roster);
  const destroyers=formations.filter(f=>f.members.some(m=>destroyerModels.has(m.id)));
  const result:GeneratedReminder[]=[];
  const add=(id:string,title:string,window:ReminderWindow,turn:GeneratedReminder['turn'],summary:string,units:string[],timing:GeneratedReminder['timing']='during',page=10)=>{
@@ -25,7 +36,7 @@ export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterI
 
  // An attached unit shares keywords for triggering a kill. The unconditional Strength bonus belongs to individual models.
  const cold=(id:string,window:ReminderWindow,turn:GeneratedReminder['turn'],membersOf:(f:typeof formations[number])=>RosterInstance[],trigger:string)=>{
-  if(!destroyers.length)return;
+  if(!priorTrigger)return;
   const innate:string[]=[],conditional:string[]=[],units:string[]=[];
   for(const f of formations){
    const members=membersOf(f).filter(m=>window==='Fight'||hasNecronRangedWeapon(m));
@@ -38,7 +49,11 @@ export function cursedLegionReminders(army:ArmySelection,roster:readonly RosterI
   const weapon=window==='Fight'?'melee':'ranged';
   const text=[trigger];
   if(innate.length)text.push('Always add 2 to the Strength of '+weapon+' weapons equipped by '+innate.join(', ')+'.');
-  if(conditional.length)text.push('When the first Destroyer Cult unit this turn destroys an enemy unit or causes it to become Below Half-strength with its attacks, finish resolving that unit’s attacks. Then add 2 to the Strength of '+weapon+' weapons equipped by '+conditional.join(', ')+' until turn end. A kill by a Bodyguard model in a Destroyer Cult formation also qualifies.');
+  if(conditional.length){
+   const trigger=destroyers.length?'When the first Destroyer Cult unit this turn destroys an enemy unit or causes it to become Below Half-strength with its attacks, finish resolving that unit’s attacks. Then':
+    'Only if a Destroyer Cult unit finished resolving such attacks earlier this turn, destroying an enemy or bringing it below Half-strength before the Destroyer was lost,';
+   text.push(trigger+' add 2 to the Strength of '+weapon+' weapons equipped by '+conditional.join(', ')+' until turn end. A kill by a Bodyguard model in a Destroyer Cult formation also qualifies.');
+  }
   add(id,'Cursed Legion · Cold Fervour',window,turn,text.join(' '),units,'during',9);
  };
  cold('cold-fervour-shooting','Shooting','own',f=>f.members,'Your Shooting phase.');

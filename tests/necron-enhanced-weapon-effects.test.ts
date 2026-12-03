@@ -7,6 +7,7 @@ import {expandRoster,individualArmy,setInstanceAttachment,setInstanceEquipment} 
 import {setRetinue} from '../src/necron-retinues';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {rosterFindings} from '../src/roster-findings';
+import {cursedLegionReminders} from '../src/necron-cursed-legion';
 
 const lord='Overlord#1',tech='Technomancer#1',joined='Immortals#1',second='Immortals#2';
 function army(detachments:string[],retinue=false){
@@ -122,4 +123,60 @@ it('shows a Cryptek’s inherent Assault and augments the one-shot arrow only in
  expect(own).toContain('choose one Technosorcerous Augmentation');
  expect(own.match(/Untapped Power \(1CP\)/g)).toHaveLength(1);
  expect(arrows.find(r=>r.window==='Movement')!.summary).not.toContain('Technosorcerous');
+});
+
+it('applies Cursed Legion Strength by firing model, and keeps an earlier trigger for surviving attacks after the Destroyer is lost',()=>{
+ let a=selectUpgrade2026(army(['Cursed Legion'],true),lord,'Destroyer Ankh');
+ a=setInstanceEquipment(a,lord,'Tachyon arrow and Overlord’s blade');
+ a=setInstanceEquipment(a,second,'Tesla carbine');legal(a);
+ const rows=generate11thReminders(a);
+ const arrow=rows.find(r=>r.title.startsWith(lord)&&r.title.toLowerCase().includes('tachyon')&&r.window==='Shooting')!;
+ expect(arrow.summary).toMatch(/this Destroyer Cult model S 18 \(printed 16\)/);
+ expect(arrow.summary).toContain('Methodical Murder (1CP)');
+ for(const id of [joined,tech,'Cryptothralls#1']){
+  const shooting=weapons(rows,id,'Shooting','own'),snap=weapons(rows,id,'Movement','opponent');
+  expect(shooting).toContain('only after a Destroyer Cult unit has finished attacks');
+  expect(shooting).not.toContain('this Destroyer Cult model');
+  expect(snap).toContain('Cold Fervour');
+  expect(snap).not.toContain('Methodical Murder');
+ }
+ expect(weapons(rows,second,'Shooting','own')).not.toContain('Methodical Murder');
+ const after=expandRoster(a).filter(m=>m.id!==lord);
+ expect(weapons(necronDatasheetReminders2026(a,after),joined,'Shooting','own')).toContain('only after a Destroyer Cult unit has finished attacks');
+ expect(cursedLegionReminders(a,after).find(r=>r.title.endsWith('Cold Fervour'))?.summary).toContain('earlier this turn');
+ const noAnkh=selectUpgrade2026(a,lord,null);
+ expect(weapons(generate11thReminders(noAnkh),joined,'Shooting','own')).not.toContain('Cold Fervour');
+});
+
+it('prices the Distortion Field AP on each equipped profile and stops offering the wound reroll after the last field is lost',()=>{
+ const shard='C’tan Shard of the Nightbringer',ark='Doomsday Ark';
+ const a=individualArmy({...newSelection('Necrons'),battleSize2026:'Strike Force',detachments2026:['Pantheon of Woe'],
+  units:{Overlord:1,Immortals:1,[shard]:1,[ark]:1},warlordId:lord});
+ legal(a);
+ const rows=generate11thReminders(a),shoot=weapons(rows,joined,'Shooting','own');
+ expect(shoot).toContain('this weapon’s printed AP to -2');
+ expect(shoot).toMatch(/Entrophasic Aura Targeting.*Wound rolls of 1 against an unravelling target/);
+ expect(weapons(rows,shard+'#1','Shooting','own')).toContain('Distortion Field');
+ expect(weapons(rows,shard+'#1','Shooting','own')).not.toContain('Entrophasic Aura Targeting');
+ expect(weapons(rows,ark+'#1','Shooting','own')).toContain('Entrophasic Aura Targeting');
+ const snap=weapons(rows,joined,'Movement','opponent');
+ expect(snap).toContain('this weapon’s printed AP to -2');
+ expect(snap).not.toContain('Entrophasic Aura Targeting');
+ const survivors=expandRoster(a).filter(m=>m.unit!==shard);
+ const without=weapons(necronDatasheetReminders2026(a,survivors),joined,'Shooting','own');
+ expect(without).toContain('re-roll Hit rolls of 1 until phase end');
+ expect(without).not.toMatch(/Distortion Field|unravelling target/);
+});
+
+it('keeps Mark of the Nekrosor on its bearer’s formation and applies the conditional Strength after Orikan triples his staff',()=>{
+ const l='Lokhust Lord',g='Lokhust Heavy Destroyers',orikan='Orikan the Diviner';
+ let a=individualArmy({...newSelection('Necrons'),battleSize2026:'Strike Force',detachments2026:['Cursed Legion'],
+  units:{[l]:1,[g]:2,[orikan]:1,Immortals:1},warlordId:l+'#1'});
+ a=setInstanceAttachment(setInstanceAttachment(a,l+'#1',g+'#2'),orikan+'#1',joined);
+ a=selectUpgrade2026(a,l+'#1','Mark of the Nekrosor');legal(a);
+ const rows=generate11thReminders(a);
+ expect(weapons(rows,g+'#2','Shooting','own')).toContain('Mark of the Nekrosor adds 1');
+ expect(weapons(rows,g+'#1','Shooting','own')).not.toContain('Mark of the Nekrosor');
+ expect(weapons(rows,g+'#2','Movement','opponent')).not.toContain('Mark of the Nekrosor');
+ expect(weapons(rows,orikan+'#1','Fight','either')).toContain('S 14 if The Stars Are Right is active');
 });
