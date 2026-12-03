@@ -80,7 +80,8 @@ describe('Final Day personal triggers in the correct turn and phase',()=>{
   const cards=rows(pod,mouth,wings,prime,entry('Neophyte Hybrids'));
   const moves=cards.filter(r=>r.title==='Aerial Seeding'&&r.window==='Movement');
   expect(moves.map(r=>r.turn)).toEqual(['own','opponent']);expect(moves[0].units).toEqual([pod.id,wings.id]);
-  expect(moves[0].summary).toMatch(/first, second or third.*disembark.*8″.*3″.*cannot charge.*No unit can embark/);
+  expect(moves[0].summary).toMatch(/first, second or third.*disembark.*3″.*8″.*cannot declare a charge.*no unit can embark/);
+  for(const move of moves)expect(move.summary).toMatch(/too large.*base within 1″.*unengaged/);
   expect(cards.find(r=>r.title==='Aerial Seeding'&&r.window==='Pre-battle')?.summary).toMatch(/number of reserve units.*points still count/);
   expect(cards.find(r=>r.title==='Deadly Demise D3')?.summary).toMatch(/emergency disembarkation first.*each unit.*separately/);
  });

@@ -6,7 +6,8 @@ import {TYRANID_SHEETS} from '../src/tyranid-data';
 import {tyranidKeywords} from '../src/tyranid-keywords';
 import {tyranidLoadout,tyranidWeaponCount} from '../src/tyranid-loadouts';
 import {setKnightGear} from '../src/knight-loadouts';
-import {tyranidWarlordCandidates,selectTyranidWarlord,tyranidUnitLimit,resolvedTyranidWarlord,setTyranidCharacter,tyranidReserveAccounting} from '../src/tyranid-muster';
+import {tyranidWarlordCandidates,selectTyranidWarlord,tyranidUnitLimit,resolvedTyranidWarlord,setTyranidCharacter} from '../src/tyranid-muster';
+import {tyrannocyteReserves} from '../src/tyrannocyte-reserves';
 import {tyranidCargoFits,tyranidCargoFormations,tyranidFormations} from '../src/tyranid-transports';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount,autoAttachUnambiguousInstances,validateRosterInstances,reconcileInstanceAttachments,removeRosterInstance} from '../src/roster-instances';
 import {rosterFindings} from '../src/roster-findings';
@@ -174,17 +175,22 @@ it('checks each physical Hierophant passenger for Fly, Monster status and weight
  expect(cargo(a,'Hierophant').find(g=>g.root.unit===warriors)?.spaces).toBe(18);
  expect(tyranidCargoFits(a,squad(a,'Hierophant'),[id(warriors),id('Genestealers')])).toBe(false);
 });
-it('counts compulsory Aircraft while allowing actual Tyrannocyte passenger exemptions',()=>{
+it('keeps Aircraft and Tyrannocytes in the points allowance and charges an embarked Aircraft only once',()=>{
  const a=build(['Harpy','Harpy','Hive Crone','Broodlord'],'Incursion');
- expect(tyranidReserveAccounting(a).aircraftPoints).toBeGreaterThan(500);
+ expect(tyrannocyteReserves(a).compulsoryPoints).toBe(540);
  expect(errors(a)).toContain('compulsory-reserves');
  const b=addSelectionUnit(a,'Tyrannocyte');
- expect(tyranidReserveAccounting(b).possibleExemption).toBe(185);
- expect(tyranidReserveAccounting(b).minimumAircraftPoints).toBe(355);
- expect(errors(b)).not.toContain('compulsory-reserves');
+ expect(tyrannocyteReserves(b)).toMatchObject({compulsoryPoints:620,minimumCargo:0});
+ expect(errors(b)).toContain('compulsory-reserves');
  const reminder=generate11thReminders(b).find(r=>r.title==='Declare Strategic Reserves')!;
- expect(reminder.units).not.toContain(id('Tyrannocyte'));
- expect(reminder.summary).toContain('actual embarked passengers');expect(reminder.summary).toContain('If you start');
+ expect(reminder.units).toEqual([]);
+ expect(reminder.summary).toContain('minimum starting reserve cost with occupied pods is 620 points');
+ const c=build(['Harpy','Hive Crone','Tyrannocyte','Broodlord','Neurogaunts','Tervigon'],'Incursion');
+ const declaration=generate11thReminders(c).find(r=>r.title==='Declare Strategic Reserves')!;
+ expect(declaration.summary).toContain('435 points');
+ expect(declaration.units).toContain(id('Neurogaunts'));
+ expect(declaration.units).not.toContain(id('Tervigon'));
+ expect(declaration.units).not.toContain(id('Tyrannocyte'));
 });
 it('prints first-turn seeding and prohibits later embarkation without duplicating native transport cues',()=>{
  const a=build(['Tyrannocyte','Broodlord','Genestealers']);

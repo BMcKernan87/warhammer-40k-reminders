@@ -81,6 +81,30 @@ test('desktop 2,000-point Final Day retains the chosen Tyrant cannon and enhance
  await expect(pod).toContainText('Winged Hive Tyrant#1');
  await expect(pod).not.toContainText('Raveners#1');
  await expect(pod).not.toContainText('Benefictus#1');
+ const reserves=print.getByText('Declare Strategic Reserves',{exact:true}).locator('..');
+ await expect(reserves).toContainText('minimum starting reserve cost with occupied pods');
+ const listed=reserves.locator('.rule-subjects');
+ await expect(listed).not.toContainText('Tyrannocyte#1');
+});
+
+test('a saved Final Day list prices its fourth pod and checks the passengers in a reserved Goliath',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await begin(page,'Final Day','Incursion');
+ for(const unit of ['Magus','Goliath Truck',neo,'Lictor',...Array<string>(4).fill('Tyrannocyte')])await add(page,unit);
+ await page.reload();
+ await expect(page.getByLabel('Attach squad Magus#1',{exact:true})).toHaveValue(neo+'#1');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+ const declaration=sheet.locator('.check').filter({has:page.getByText('Declare Strategic Reserves',{exact:true})});
+ await expect(declaration).toContainText('minimum starting reserve cost with occupied pods is 390 points');
+ await expect(declaration).toContainText('Goliath Truck#1 (585 points)');
+ await expect(declaration.locator('.rule-subjects')).toContainText('Lictor#1');
+ await expect(declaration.locator('.rule-subjects')).not.toContainText('Goliath Truck#1');
+ await expect(declaration.locator('.rule-subjects')).not.toContainText('Tyrannocyte#4');
+ await page.emulateMedia({media:'print'});
+ await expect(page.getByRole('region',{name:'Printable army reminders'})).toContainText('minimum starting reserve cost with occupied pods is 390 points');
 });
 
 test('only the rifle Sanctus prints protection from return fire, while both models retain Overwatch protection',async({page},info)=>{

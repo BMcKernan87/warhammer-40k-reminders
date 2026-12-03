@@ -6,6 +6,7 @@ import {GSC_ALLIED_CORE,GSC_ALLIED_SHEETS} from './gsc-allies-data.generated';
 import {gscTransportOptions} from './gsc-army-transports';
 import {gscFormations} from './gsc-transports';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {aerialSeedingDeclaration,aerialSeedingLanding} from './tyranid-transports';
 
 const core='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
 const pack='https://assets.warhammer-community.com/eng_14-10_wh40k_faction_pack_tyranids-an12izciwp-np2hnkcsje.pdf';
@@ -85,10 +86,9 @@ export function finalDayIntrinsicReminders(army:ArmySelection,roster:readonly Ro
   }
   if(unit==='Tyrannocyte'){
    const passengers=pods.find(p=>p.transport.id===id)?.passengers??[];
-   add('Aerial Seeding','Pre-battle','either','during','Start this transport in Strategic Reserves. Exclude it and its embarked units from limits on the number of reserve units. Their points still count towards the starting points allowance.',[id],pack+'#page=20');
-   const disembark='Immediately disembark all passengers after setting up the Tyrannocyte. Place them more than 8″ from every enemy model as well as wholly within 3″ of the hull. Those passengers cannot charge this turn. No unit can embark in it afterwards.';
-   add('Aerial Seeding','Movement','own','during','It may arrive during the Move Units step of your first, second or third Movement phase regardless of mission restrictions. '+disembark,[id,...passengers],pack+'#page=20');
-   add('Aerial Seeding','Movement','opponent','end','If this transport arrives by Rapid Ingress from battle round two, '+disembark.charAt(0).toLowerCase()+disembark.slice(1),[id,...passengers],pack+'#page=20');
+   add('Aerial Seeding','Pre-battle','either','during',aerialSeedingDeclaration,[id],pack+'#page=20');
+   add('Aerial Seeding','Movement','own','during','It may arrive during the Move Units step of your first, second or third Movement phase regardless of mission restrictions. '+aerialSeedingLanding,[id,...passengers],pack+'#page=20');
+   add('Aerial Seeding','Movement','opponent','end','If this pod arrives by Rapid Ingress from battle round two, resolve Aerial Seeding. '+aerialSeedingLanding,[id,...passengers],pack+'#page=20');
   }
   if(unit==='Trygon'){
    add('Subterranean Tunnels','Movement','own','during','When using Deep Strike in your Movement phase, you may set up more than 6″ horizontally from all enemies. Using the tunnel prevents this model from declaring a charge this turn.',[id],pack+'#page=20');
