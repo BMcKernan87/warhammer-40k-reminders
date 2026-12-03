@@ -143,6 +143,9 @@ for (const width of [390, 1280]) {
     await expect(beams).toContainText('wholly within 6″');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+    await page.evaluate(() => {window.print = () => {document.documentElement.dataset.printRequested = 'yes';};});
+    await page.getByRole('button', {name: 'Print reminders'}).click();
+    await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'yes');
     await page.emulateMedia({media: 'print'});
     const printed = page.getByRole('region', {name: 'Printable army reminders'});
     await expect(printed).toBeVisible();
@@ -158,7 +161,13 @@ for (const width of [390, 1280]) {
     const printedAircraft = printed.locator('p').filter({has: page.locator('strong').filter({hasText: /^Aircraft · /})});
     await expect(printedAircraft).toHaveCount(6);
     await expect(printedAircraft.locator('.rule-subjects')).toHaveText(Array(6).fill('Roster: Doom Scythe#1'));
-    await verifyPrint(page, info);
+    await expect(sheet).toBeHidden();
+    const phases = printed.getByRole('heading', {level: 3});
+    await expect(phases).toHaveCount(11);
+    for (const phase of await phases.all()) await expect(phase).toBeVisible();
+    // Playwright exports tagged PDFs on Chromium. Both engines exercise the
+    // print command and the real print styles with the Fight filter in effect.
+    if (info.project.use.browserName === 'chromium') await verifyPrint(page, info);
     expect(errors).toEqual([]);
   });
 }
