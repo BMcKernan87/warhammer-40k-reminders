@@ -1,0 +1,35 @@
+name: Published transport reserves
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/formation-deployment.ts
+      - src/transport-matching.ts
+      - src/necron-retinues.ts
+      - src/space-marines-transports.ts
+      - src/datasheets-2026.ts
+      - scripts/check-occupied-reserves.mjs
+      - .github/workflows/published-transport-reserves.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - name: Read the current 11th-edition cards and the publisher's Core Rules
+        run: |
+          node scripts/import-wahapedia-11e.mjs "$RUNNER_TEMP/necron-review"
+          curl --fail --silent --show-error --location --connect-timeout 12 --max-time 35 --retry 2 'https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf' -o "$RUNNER_TEMP/core.pdf"
+          curl --fail --silent --show-error --location --connect-timeout 12 --max-time 35 --retry 2 'https://wahapedia.ru/wh40k11ed/factions/space-marines/Drop-Pod' -o "$RUNNER_TEMP/drop-pod.html"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdftotext -raw "$RUNNER_TEMP/core.pdf" "$RUNNER_TEMP/core.txt"
+      - name: Compare whole-formation declarations and actual costs on both army sheets
+        run: node scripts/check-occupied-reserves.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/core.txt" "$RUNNER_TEMP/drop-pod.html"
