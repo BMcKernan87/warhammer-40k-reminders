@@ -145,6 +145,13 @@ function unitsByKeyword():Readonly<Record<string,ReadonlySet<string>>> {
 }
 export const necronKeywords=unitsByKeyword();
 
+export function isPhalanxGuard(squad:RosterInstance):boolean {
+ return necronKeywords.LYCHGUARD.has(squad.unit)||necronKeywords.TRIARCH.has(squad.unit);
+}
+export function qualifiesForWorthyFoes(squad:RosterInstance):boolean {
+ return necronKeywords.NOBLE.has(squad.unit)||isPhalanxGuard(squad);
+}
+
 const mobileDatasheets=new Set(IMPORTED_DATASHEETS_2026.filter(sheet=>{
  const models=sheet.profile?[sheet.profile]:Object.values(sheet.modelProfiles??{});
  return models.some(model=>/^\d/.test(model.move));
