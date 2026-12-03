@@ -59,7 +59,7 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
   else if(agency?.required.includes(f.id))imperialCargo.set(f.id,agency.eligible.get(f.id)??[]);
  }
  const dedicated=formations.filter(f=>imperialCargo.has(f.id)||(army.faction==='Necrons'?f.body.unit==='Ghost Ark':army.faction==='Orks'?f.body.unit==='Trukk':marine&&spaceMarineCarrierCapacity[f.body.unit]?.dedicated));
- const candidates=formations.filter(f=>!(marine&&f.body.unit==='Drop Pod')&&!(army.faction==='Tyranids'&&f.body.unit==='Tyrannocyte')&&reserveEligible.includes(f.id)&&!mandatoryAircraft.includes(f)&&cost(f)<=available);
+ const candidates=formations.filter(f=>!(marine&&f.body.unit==='Drop Pod')&&!(army.faction==='Tyranids'&&f.body.unit==='Tyrannocyte')&&reserveEligible.includes(f.id)&&!mandatoryAircraft.includes(f));
  const startingReserves:string[]=[];
  const withheld:string[]=[];
  const kommandos=army.faction==='Orks'&&dedicated.length?orkSplitCargo(army,dedicated[0].body,roster):[];
@@ -84,11 +84,14 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const minimumCargo=ownCarriers&&!splitPassengers.size?additionalReserveCost(transports,passengers,''):null;
  for(const f of candidates){
   if(!affordablePods)continue;
+  // An oversize Imperial passenger still explains why its dedicated vehicle
+  // cannot be reserved. Other independently unaffordable choices stay off the sheet.
+  if(cost(f)>available&&!(ownCarriers&&imperium&&passengers.has(f.id)))continue;
   if(!ownCarriers){startingReserves.push(f.id);continue;}
   const needsAssignment=passengers.has(f.id)||transports.some(c=>c.id===f.id);
   const ork=splitPassengers.size?orkSplitReserveCost(transports,passengers,splitPassengers,f.id):undefined;
   const ordinary=needsAssignment?additionalReserveCost(transports,passengers,f.id):minimumCargo;
-  const budget=available-cost(f);
+  const budget=reserveLimit-compulsory-cost(f);
   const agents=agency?.reserveSplits.length&&(ordinary==null||ordinary>budget)
    ?agentSplitReserveCost(transports,passengers,prices,agency.reserveSplits,f.id,budget):undefined;
   const extra=ork?ork.extra:agents?agents.extra:ordinary;
