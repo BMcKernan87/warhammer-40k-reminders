@@ -1,4 +1,4 @@
-import {weaponAbilityText} from './weapon-abilities-11th';
+import {precisionAllocationText,weaponAbilityText} from './weapon-abilities-11th';
 import {necronWeaponProfiles,type NecronWeaponProfile} from './necron-weapon-profiles.generated';
 import type {RosterInstance} from './roster-instances';
 import {NECRON_LOADOUTS,currentEquipmentName} from './necron-wargear';
@@ -482,6 +482,7 @@ export interface WeaponGrants {
   awakened?:'led'|'unled';
   annihilation?:boolean;
   starshatter?:{objectiveHit:boolean;reclamation:boolean;majesty:string[]};
+  phalanx?:{worthy:boolean;guard:boolean;artifice:boolean};
   court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
 }
 
@@ -566,9 +567,26 @@ export function necronCourtWeaponNotes(cards:readonly NecronWeaponProfile[],gran
  * It cannot activate a Stratagem whose window is the player's Shooting phase. */
 export function necronDetachmentWeaponNotes(cards:readonly NecronWeaponProfile[],grants:WeaponGrants,mode:boolean|'normal reaction'):string[]{
   const notes=necronCourtWeaponNotes(cards,grants,mode),star=grants.starshatter;
-  if(!star||!cards.length)return notes;
+  if(!cards.length)return notes;
   const ranged=cards[0].phase==='Ranged',hitWeapons=cards.filter(c=>!c.abilities.includes('Torrent'));
   const hitRoll=mode!==true&&hitWeapons.length>0;
+  const phalanx=grants.phalanx;
+  if(phalanx){
+    const hitScope=hitWeapons.length<cards.length?' with '+hitWeapons.map(c=>c.name).join(', '):'';
+    if(phalanx.worthy)
+      notes.push('Worthy Foes adds 1 to Wound rolls against the enemy marked in your Command phase, until the start of your next Command phase.');
+    if(hitRoll&&grants.unitUpgrades?.has('Eternal Conqueror'))
+      notes.push('Eternal Conqueror lets these models re-roll Hit rolls'+hitScope+' against an enemy within range of an objective marker.'+
+        (hitWeapons.some(c=>c.abilities.includes('Indirect Fire'))?' Indirect shooting prevents Hit re-rolls.':''));
+    if(phalanx.artifice&&mode===false&&hitRoll){
+      const window=ranged?'shoot in your Shooting phase':'fight in either Fight phase';
+      notes.push('Before selecting this formation to '+window+', Enslaved Artifice (1CP) makes an unmodified Hit roll of 5+ a Critical Hit'+hitScope+' until phase end.'+
+        (ranged&&grants.rangedCriticalSource?' '+grants.rangedCriticalSource+' already grants this on successful rolls of 5+.':''));
+    }
+    if(phalanx.guard&&!ranged&&mode===false&&grants.bearerUpgrade!=='Unflinching Will'&&cards.some(c=>!c.abilities.includes('Precision')))
+      notes.push('Before selecting this formation to fight, Suffer No Rival (1CP) grants its melee weapons Precision until phase end. '+precisionAllocationText);
+  }
+  if(!star)return notes;
   if(star.objectiveHit&&hitRoll){
     const only=hitWeapons.length!==cards.length?' for '+hitWeapons.map(c=>c.name).join(', '):'';
     notes.push('Relentless Onslaught adds 1 to the Hit roll'+only+' against a target within range of an objective marker.');

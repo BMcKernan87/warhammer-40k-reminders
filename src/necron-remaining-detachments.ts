@@ -5,13 +5,11 @@ import {necronBattleFormations,necronReanimationModifiers,vengefulStarsRecipient
 import {resolvedWarlord} from './necron-muster-legality';
 import type {RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {hasNecronRangedWeapon,necronKeywords as k} from './necron-wargear';
+import {hasNecronRangedWeapon,isPhalanxGuard,qualifiesForWorthyFoes,necronKeywords as k} from './necron-wargear';
 
 export const REMAINING_NECRON_SOURCE='https://wahapedia.ru/wh40k11ed/factions/necrons/';
 export const NECRON_CHARACTER_BEARERS=['Chronomancer','Geomancer','Hexmark Destroyer','Overlord','Overlord with translocation shroud','Plasmancer','Psychomancer','Royal Warden','Skorpekh Lord','Technomancer','Lokhust Lord','Catacomb Command Barge'] as const;
 const characters=new Set<string>([...NECRON_CHARACTER_BEARERS,'Transcendent C’tan','Illuminor Szeras','Imotekh the Stormlord','Nekrosor Ammentar','Orikan the Diviner','Trazyn the Infinite','C’tan Shard of the Deceiver','C’tan Shard of the Nightbringer','C’tan Shard of the Void Dragon','The Silent King']);
-const nobles=new Set(['Overlord','Overlord with translocation shroud','Imotekh the Stormlord','Trazyn the Infinite','Catacomb Command Barge']);
-const triarch=new Set(['The Silent King','Triarch Praetorians','Triarch Stalker']);
 export const OVERLORD_BEARERS=['Overlord','Overlord with translocation shroud'] as const;
 export const DESTROYER_BEARERS=['Hexmark Destroyer','Lokhust Lord','Skorpekh Lord'] as const;
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
@@ -107,15 +105,15 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
   }
  }
  if(selected.includes('Obeisance Phalanx')){
-  const worthy=matching(s=>nobles.has(s.unit)||triarch.has(s.unit)||s.unit==='Lychguard');
-  const guards=matching(s=>triarch.has(s.unit)||s.unit==='Lychguard');
+  const worthy=matching(qualifiesForWorthyFoes);
+  const guards=matching(isPhalanxGuard);
   const sentinels=matching(s=>['Lychguard','Triarch Praetorians'].includes(s.unit));
   const vehicles=matching(s=>k.VEHICLE.has(s.unit)||s.unit==='The Silent King');
   const nonTitanic=formations.filter(f=>!f.members.some(s=>k.TITANIC.has(s.unit))).map(f=>f.id);
-  emit('obeisance-worthy-command','Worthy Foes','Command','Your Command: mark one enemy unit until your next Command phase. Qualifying Noble, Lychguard and Triarch units gain +1 Wound against that marked unit.',worthy);
-  emit('obeisance-worthy-Movement','Worthy Foes','Movement','If an enemy was marked in your Command phase, qualifying Noble, Lychguard and Triarch units gain +1 to Wound against it during permitted Movement-phase attacks, including Fire Overwatch. The mark expires at the start of your next Command phase.',armed(worthy));
+  emit('obeisance-worthy-command','Worthy Foes','Command','Mark one enemy unit until the start of your next Command phase. Noble, Lychguard and Triarch units add 1 to Wound rolls against it.',worthy,'during','own');
+  emit('obeisance-worthy-Movement','Worthy Foes','Movement','If an enemy was marked in your Command phase, qualifying Noble, Lychguard and Triarch units gain +1 to Wound against it during permitted Movement-phase attacks, including Fire Overwatch. The mark expires at the start of your next Command phase.',armed(worthy),'during','opponent');
   for(const phase of attackPhases){
-   emit('obeisance-worthy-'+phase,'Worthy Foes',phase,'Gain +1 to Wound against the marked enemy until the start of your next Command phase; the entire qualifying unit benefits, including attached models.',phase==='Shooting'?armed(worthy):worthy);
+   emit('obeisance-worthy-'+phase,'Worthy Foes',phase,'Gain +1 to Wound against the marked enemy until the start of your next Command phase. The entire qualifying unit benefits, including attached models.',phase==='Shooting'?armed(worthy):worthy,'during',phase==='Shooting'?'own':'either');
    emit('obeisance-artifice-'+phase,'Enslaved Artifice · 1CP',phase,(phase==='Shooting'?'Your Shooting: ':'Either Fight: ')+'Before attacking with a non-Titanic unit, its unmodified Hit rolls of 5+ count as critical Hits this phase.',phase==='Shooting'?armed(nonTitanic):nonTitanic);
    emit('obeisance-nano-'+phase,'Nanoassembly Protocols · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting: ':'Either Fight: ')+'After enemy target selection, reduce incoming attack Damage by 1 against the targeted Vehicle unit this phase.',vehicles);
   }
@@ -126,7 +124,7 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
   emit('obeisance-sentinels','Sentinels of Eternity · 1CP','Fight','After enemy target selection, when any model in the targeted Lychguard or Triarch Praetorians unit dies before fighting, on 4+ it fights after the attacker finishes; then remove it. Lasts this phase.',sentinels);
   emit('obeisance-rival','Suffer No Rival · 1CP','Fight','Before a Lychguard or Triarch unit fights, its melee weapons gain Precision this phase.',guards);
   emit('obeisance-territory','Territorial Obsession · 1CP','Command','Your Command: select a Lychguard or Triarch unit; its models gain +1 OC, or +3 OC if the unit is a Vehicle, until your next Command phase.',guards);
-  const selectedGuards=originalFormations.filter(f=>f.members.some(s=>triarch.has(s.unit)||s.unit==='Lychguard')).flatMap(start=>{
+  const selectedGuards=originalFormations.filter(f=>f.members.some(isPhalanxGuard)).flatMap(start=>{
    const current=formations.find(f=>f.originalBody.id===start.originalBody.id&&f.members.every(s=>start.members.some(original=>sameMember(original,s))));
    return current?[current.id]:[];
   });

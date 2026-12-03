@@ -12,7 +12,7 @@ import {necronWeaponProfiles} from './necron-weapon-profiles.generated';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ACTIONS,type Signal} from './battlefield-events';
 import {PHASES,createBattle,type Phase} from './engine';
-import {hasNecronRangedWeapon,hasNumericNecronMove,hasRepairableNecronModel,necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
+import {hasNecronRangedWeapon,hasNumericNecronMove,hasRepairableNecronModel,isPhalanxGuard,qualifiesForWorthyFoes,necronSource,NECRON_LOADOUTS,necronKeywords} from './necron-wargear';
 
 // Stable IDs keep previously saved references to the first squad working.
 const existingIds:Record<string,string>={
@@ -245,6 +245,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
     if(name&&eligibleUpgrades2026(army,member.unit).some(option=>option.name===name))liveUpgrades.set(member.id,name);
   }
   const starshatter=army.detachments2026?.includes('Starshatter Arsenal');
+  const obeisance=army.detachments2026?.includes('Obeisance Phalanx');
   const dreadMajesty=[...liveUpgrades].filter(([,name])=>name==='Dread Majesty').map(([id])=>id);
   const excludedStarUnit=(m:RosterInstance)=>necronKeywords.MONSTER.has(m.unit)||necronKeywords.TITANIC.has(m.unit);
   const court=army.detachments2026?.includes('Canoptek Court')===true;
@@ -287,6 +288,11 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       awakened:awakened?(formation?.leading.some(m=>necronKeywords.CHARACTER.has(m.unit))?'led':'unled'):undefined,
       annihilation:army.detachments2026?.includes('Annihilation Legion')&&destroyer,
       starshatter:starshatter?{objectiveHit:!necronKeywords.MONSTER.has(squad.unit),reclamation:starUnit,majesty:starUnit?dreadMajesty:[]}:undefined,
+      phalanx:obeisance&&formation?{
+        worthy:formation.members.some(qualifiesForWorthyFoes),
+        guard:formation.members.some(isPhalanxGuard),
+        artifice:!formation.members.some(m=>necronKeywords.TITANIC.has(m.unit)),
+      }:undefined,
       court:court?{matrix:formation?.members.some(courtModel)??false,model:courtModel(squad),
         fulcrum:formation?.leading.some(m=>liveUpgrades.get(m.id)==='Hyperphasic Fulcrum')??false,
         solar:originalCryptek,marked:originalCryptek&&necronKeywords.CANOPTEK.has(squad.unit)}:undefined,
