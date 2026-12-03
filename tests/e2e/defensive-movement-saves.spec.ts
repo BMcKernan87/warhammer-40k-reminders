@@ -55,6 +55,12 @@ test('mobile Tau reopens old defense checkmarks while separating new arrival-fir
  await expect(card(page,title,'Opponent’s turn').getByRole('checkbox')).toBeChecked();
  await expect(card(page,'Ghostkeel Battlesuit#2 · Stealth','Opponent’s turn').getByRole('checkbox')).not.toBeChecked();
  await card(page,title,'Your turn').getByRole('checkbox').click();
+ // Reopen immediately after clearing the old checkmark, including when a tab
+ // still has a queued save. Verify the saved state through the actual sheet.
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await sheet(page).getByLabel('Show phase').selectOption('Movement');
+ await sheet(page).getByLabel('Show completed reminders').check();
  await expect(card(page,title,'Your turn').getByRole('checkbox')).not.toBeChecked();
  await expect(card(page,title,'Opponent’s turn').getByRole('checkbox')).toBeChecked();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('w40k-reminders-profiles-v1')!).profiles[0]);
