@@ -4,6 +4,8 @@ import {individualArmy,expandRoster,setInstanceAttachment,type RosterInstance} f
 import {generate11thReminders} from '../src/reminders-11th';
 import {necronDatasheetReminders2026} from '../src/necron-datasheet-reminders-2026';
 import {rosterCost2026} from '../src/datasheets-2026';
+import {selectWarlord} from '../src/necron-muster-legality';
+import {rosterFindings} from '../src/roster-findings';
 
 const army=(...units:string[])=>({...individualArmy(units.reduce((a,u)=>addSelectionUnit(a,u),newSelection('Necrons'))),battleSize2026:'Incursion' as const,detachments2026:['Hand of the Dynasty']});
 const declaration=(a:ReturnType<typeof army>)=>generate11thReminders(a).find(r=>r.id==='11e-necron-reserve-declaration');
@@ -36,6 +38,59 @@ describe('Necron compulsory reserves and Night Scythe arrival',()=>{
   const ships=rows.filter(r=>r.title.endsWith(' · starting reserves'));
   expect(ships.map(r=>r.units)).toEqual([['Night Scythe#1','Flayed Ones#1'],['Night Scythe#2','Flayed Ones#1']]);
   expect(rows.find(r=>r.title==='Night Scythe#1 · Invasion Beams')?.units).toContain('Royal Warden#1');
+ });
+ it('reserves two Night Scythes against one shared allowance and leaves an actual Ghost Ark passenger',()=>{
+  let a=army('Night Scythe','Night Scythe','Doom Scythe','Ghost Ark','Royal Warden','Necron Warriors','Deathmarks','Flayed Ones','Doomsday Ark');
+  a=setInstanceAttachment(a,'Royal Warden#1',null);
+  expect(rosterCost2026(a).total).toBe(1000);
+  const joint=(army:Parameters<typeof generate11thReminders>[0])=>generate11thReminders(army).find(r=>r.title==='Night Scythe#1 + Night Scythe#2 · shared reserves')!;
+  const separate=joint(a);
+  expect(separate).toMatchObject({window:'Pre-battle',timing:'start',units:['Night Scythe#1','Night Scythe#2']});
+  expect(separate.summary).toContain('450 of 500 points');
+  expect(separate.summary).toContain('the formations that fit are Royal Warden#1 (500 points).');
+  expect(separate.summary).toContain('the cheapest load is 555 points (Royal Warden#1 + Flayed Ones#1)');
+  const joined=joint(setInstanceAttachment(a,'Royal Warden#1','Necron Warriors#1'));
+  expect(joined.summary).toContain('the cheapest load is 505 points (Flayed Ones#1)');
+  expect(joined.summary).not.toContain('Royal Warden#1');
+  const strike=joint({...a,battleSize2026:'Strike Force'});
+  expect(strike.summary).toContain('With 2 occupied, every legal load fits. Totals range from 555 to 595 points');
+ });
+ it('identifies the only affordable two-passenger load in a complete 2,000-point Strike Force',()=>{
+  let a=army('Night Scythe','Night Scythe','Night Scythe','Doom Scythe','Doom Scythe','Canoptek Wraiths','Canoptek Wraiths','Technomancer','Technomancer','Ghost Ark','Necron Warriors','Royal Warden','Flayed Ones','Deathmarks','Monolith','Canoptek Reanimator');
+  for(const id of ['Technomancer#1','Technomancer#2'])a=setInstanceAttachment(a,id,null);
+  a=setInstanceAttachment(a,'Technomancer#1','Canoptek Wraiths#1');
+  a=setInstanceAttachment(a,'Technomancer#2','Canoptek Wraiths#2');
+  a=setInstanceAttachment(a,'Royal Warden#1','Necron Warriors#1');
+  const strike=selectWarlord({...a,battleSize2026:'Strike Force'},'Royal Warden#1');
+  expect(rosterCost2026(strike).total).toBe(2000);
+  expect(rosterFindings(strike).filter(f=>f.severity==='error')).toEqual([]);
+  const full=generate11thReminders(strike).find(r=>r.title==='Night Scythe#1 + Night Scythe#2 + Night Scythe#3 · shared reserves')!;
+  expect(full.summary).toContain('775 of 1000 points');
+  expect(full.summary).toContain('With 1 occupied, every legal load fits. Totals range from 830 to 980 points.');
+  expect(full.summary).toContain('With 2 occupied, only Flayed Ones#1 + Deathmarks#1 fits at 890 points.');
+  expect(full.summary).toContain('Canoptek Wraiths#1 (at least 1005 points)');
+  expect(full.summary).toContain('Canoptek Wraiths#2 (at least 1035 points)');
+  expect(full.summary).toContain('With 3 occupied, even the cheapest load is 1065 points');
+  expect(full.summary).not.toMatch(/Royal Warden|Necron Warriors|Technomancer/);
+ });
+ it('prices empty Scythes, prevents reusing a formation and distinguishes every pair from a Strike Force trio',()=>{
+  const joint=(a:Parameters<typeof generate11thReminders>[0])=>generate11thReminders(a).filter(r=>r.title.endsWith(' · shared reserves'));
+  const scarce=setInstanceAttachment(army('Ghost Ark','Ghost Ark','Night Scythe','Night Scythe','Necron Warriors','Royal Warden','Flayed Ones'),'Royal Warden#1',null);
+  expect(joint(scarce)[0].summary).toContain('Only 1 of these transports can have a distinct starting passenger.');
+  const bare=army('Doom Scythe','Doom Scythe','Night Scythe','Night Scythe');
+  const rows=generate11thReminders(bare);
+  expect(rows.find(r=>r.title==='Night Scythe#1 · starting reserves')?.summary).toContain('525 of 500 reserve points');
+  expect(joint(bare)[0].summary).toContain('650 of 500 points. Even empty, they exceed');
+  expect(rows.some(r=>r.title==='Night Scythe · embarkation')).toBe(false);
+  const three={...army('Night Scythe','Night Scythe','Night Scythe','Deathmarks','Flayed Ones'),battleSize2026:'Strike Force' as const};
+  const groups=joint(three);
+  expect(groups.map(g=>g.units)).toEqual([
+   ['Night Scythe#1','Night Scythe#2'],['Night Scythe#1','Night Scythe#3'],['Night Scythe#2','Night Scythe#3'],['Night Scythe#1','Night Scythe#2','Night Scythe#3'],
+  ]);
+  expect(groups[3].summary).toContain('375 of 1000 points');
+  expect(groups[3].summary).toContain('With 2 occupied, every legal load fits. The total is 490 points.');
+  expect(groups[3].summary).toContain('Only 2 of these transports can have a distinct starting passenger.');
+  expect(joint({...three,battleSize2026:'Incursion'})).toEqual([]);
  });
  it('deducts both Doom Scythes and prices a whole attached formation before offering optional reserves',()=>{
   let a=army('Doom Scythe','Doom Scythe','Royal Warden','Immortals','Immortals','Night Scythe');
