@@ -15,7 +15,10 @@ type CargoOption={split:boolean;models:number;seats:number};
 
 function formations(army:ArmySelection,roster:readonly RosterInstance[]):Formation[]{
  const attachments=new Map(roster.filter(s=>s.attachedTo).map(s=>[s.id,knightJoinedBodyguard(army,s)?.id]));
- return roster.filter(s=>!s.attachedTo).map(root=>[root,...roster.filter(s=>attachments.get(s.id)===root.id)]);
+ return roster.filter(s=>!s.attachedTo).flatMap(root=>{
+  const joined=roster.filter(s=>s.attachedTo===root.id);
+  return joined.every(s=>attachments.get(s.id)===root.id)?[[root,...joined]]:[];
+ });
 }
 function spaces(army:ArmySelection,transport:string,group:Formation):number[]|undefined {
  if(!Object.hasOwn(capacity,transport))return;
@@ -63,6 +66,27 @@ export function votannCargoOption(army:ArmySelection,transport:RosterInstance,pa
 export function votannTransportCanCarry(army:ArmySelection,transport:RosterInstance,passenger:RosterInstance):boolean{
  return !!votannCargoOption(army,transport,passenger);
 }
+export function votannSplitCargoFormations(army:ArmySelection,anchor:RosterInstance,roster:readonly RosterInstance[]){
+ if(army.faction!=='Leagues of Votann'||![sagitaur,kapricus].includes(anchor.unit))return [];
+ const carriers=roster.filter(s=>s.id!==anchor.id&&[sagitaur,kapricus].includes(s.unit));
+ return formations(army,roster).flatMap(group=>{
+  if(splitTransport(group)!==anchor.unit)return [];
+  const weights=spaces(army,anchor.unit,group);
+  if(!weights?.length)return [];
+  const small=Math.floor(weights.length/2),large=weights.length-small;
+  const free=weights.length-total(weights),first=capacity[anchor.unit];
+  if(small<1||small-free>first)return [];
+  // These two transports admit only one-space models and zero-space escorts.
+  // Allocate the actual escorts between complementary model-count halves.
+  const companions=carriers.filter(other=>{
+   if(!spaces(army,other.unit,group))return false;
+   const second=capacity[other.unit];
+   const escortsNeeded=(a:number,b:number)=>Math.max(0,a-first)+Math.max(0,b-second);
+   return Math.min(escortsNeeded(small,large),escortsNeeded(large,small))<=free;
+  }).map(s=>s.id);
+  return [{root:group[0],companions}];
+ });
+}
 export function votannTransportFindings(army:ArmySelection,roster=expandRoster(army)):RosterFinding[]{
  const carriers=roster.filter(s=>s.unit===kapricus).length,sagitaurs=roster.filter(s=>s.unit===sagitaur).length;
  if(!carriers&&!sagitaurs)return [];
@@ -98,8 +122,11 @@ export function votannTransportReminders(army:ArmySelection,roster=expandRoster(
    for(const {root} of options)passengers.add(root.id);
   }
   const special=transport.unit===sagitaur?'You may split one unsplit Hearthkyn Warriors formation here.':transport.unit===kapricus?'You may split one unsplit Hernkyn Yaegirs formation here.':'Artillery cannot embark. Exoarmour, Exoframe and Ironkin Steeljacks use two spaces per model.';
-  const split=transport.unit!==hekaton?' Divide the entire formation as evenly as possible, including attached models. One half must embark in this vehicle. The other can embark elsewhere or deploy separately. A Dedicated Transport that starts empty is destroyed.':'';
-  const list=options.map(({root,choice})=>root.id+(choice.split?' (split half)':'')+' — '+choice.models+' models using '+choice.seats+' spaces'+(choice.split?' in one legal split':'')).join(', ');
+  const split=transport.unit!==hekaton?' Divide the entire formation as evenly as possible, including attached models. One half must embark in the vehicle that split it. The other can embark elsewhere or deploy separately. A Dedicated Transport that starts empty is destroyed.':'';
+  const list=options.map(({root,choice})=>{
+   const otherHalf=choice.split&&root.unit===yaegirs&&transport.unit===sagitaur;
+   return root.id+(choice.split?' (split half)':'')+' — '+choice.models+' models using '+choice.seats+' spaces'+(otherHalf?' after a Kapricus Carrier takes the first half':choice.split?' in one legal split':'');
+  }).join(', ');
   result.push({id:'11e-votann-cargo-'+transport.id,title:transport.unit+' · Declare passengers',window:'Pre-battle',turn:'either',timing:'during',origin:'unit',units:[transport.id],source,
    summary:special+split+' Capacity '+capacity[transport.unit]+'. '+(list?'Eligible passengers: '+list+'.':'No eligible passengers are available.')});
  }

@@ -9,6 +9,10 @@ on:
       - src/ork-datasheets.ts
       - src/ork-reserve-passengers.ts
       - src/reserve-transport-occupants.ts
+      - src/aeldari-transports.ts
+      - src/drukhari-transports.ts
+      - src/sororitas-transports.ts
+      - src/votann-transports.ts
       - src/tyrannocyte-reserves.ts
       - src/tyranid-muster.ts
       - src/tyranid-transports.ts
