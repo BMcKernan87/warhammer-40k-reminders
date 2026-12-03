@@ -1,3 +1,4 @@
+import {kommandoSplitSizes,orkSplitCargo} from './ork-muster';
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -89,6 +90,8 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    };
    const cargo=eligibleOrkPassengers(army,squad,eligible);
    const firingDeck=stats.core?.find(a=>a.startsWith('Firing Deck '));
+   const splitCargo=firingDeck?orkSplitCargo(army,squad,eligible):[];
+   for(const g of splitCargo)if(!cargo.some(s=>s.id===g.root.id))cargo.push(g.root);
    const borrowedGuns=firingDeck?cargo.flatMap(p=>{
      const names=groupWeapons(p.id);
      return names.length?[{id:p.id,names:names.join(', ')}]:[];
@@ -96,7 +99,9 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    const guns=group.members.some(s=>orkHasRangedWeapon(s)||!!orkGrantedGun(army,s))||borrowedGuns.length>0;
    for(const r of personal[unit]??[])for(const stage of r.stages){
      if(r.name!=='Ramshackle Cover'&&(stage===shoot||stage===snap)&&(!guns||r.bearer&&!orkHasRangedWeapon(squad)&&!orkGrantedGun(army,squad)))continue;
-     emit(r.name,stage,r.text,r.bearer?[id]:[form]);
+     const sizes=r.name==='Taktikal Know-wotz'?kommandoSplitSizes(group.members):undefined;
+     const text=sizes?'During Declare Battle Formations, you may divide '+form+' into two units of '+sizes.join(' and ')+' models. Record the physical models in each, including any attached character and equipped weapons. Give Bomb Squig to one unit and Found ’Em! to the other. Each starts at its own size and can embark separately.':r.text;
+     emit(r.name,stage,text,r.bearer?[id]:[form]);
    }
    const actualCore=stats.core??[];
    const formationHas=(ability:string)=>group.members.every(m=>cards[m.unit].core?.includes(ability));
@@ -137,7 +142,7 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
         passengers.some(s=>activeOrkUpgrade(army,s)?.id==='000011132003')?'Supa-snazz Dakka':'',
        ].filter(Boolean);
        const passengerRules=effects.length?' The passengers keep '+effects.join(', ')+' for attacks made by their own unit.':'';
-       emit(firingDeck,shoot,'When selected to shoot in your Shooting phase, choose up to '+firingDeck.slice(12)+' embarked models whose units have not shot this phase. For each, the transport may fire one equipped ranged weapon other than One Shot. Embarked units cannot then shoot for the rest of the turn. Apply the transport’s own shooting rules to each borrowed weapon.'+passengerRules+' Possible guns: '+borrowedGuns.map(x=>x.id+' ('+x.names+')').join('; ')+'.',[id,...borrowedGuns.map(x=>x.id)]);
+       emit(firingDeck,shoot,'When selected to shoot in your Shooting phase, choose up to '+firingDeck.slice(12)+' embarked models whose units have not shot this phase. For each, the transport may fire one equipped ranged weapon other than One Shot. Embarked units cannot then shoot for the rest of the turn. Apply the transport’s own shooting rules to each borrowed weapon.'+passengerRules+(splitCargo.length?' When Kommandos split, use only weapons carried by the physical models in the embarked part.':'')+' Possible guns: '+borrowedGuns.map(x=>x.id+' ('+x.names+')').join('; ')+'.',[id,...borrowedGuns.map(x=>x.id)]);
      }
      const grots=cargo.filter(p=>groups.find(g=>g.body.id===p.id)?.members.some(m=>m.unit==='Gretchin'));
      if(grots.length)emit('Downtrodden',['Pre-battle','either','during'],'Count each two Gretchin models, rounding up, as one transport space. Other models attached to those formations pay their own transport space. Possible passengers: '+grots.map(g=>g.id).join(', ')+'.',grots.map(g=>g.id));

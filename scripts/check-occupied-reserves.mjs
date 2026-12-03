@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 
-const [reviewPath,corePath,podPath]=process.argv.slice(2);
+const [reviewPath,corePath,podPath,kommandosPath,trukkPath,appendixPath]=process.argv.slice(2);
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const review=JSON.parse(await readFile(reviewPath,'utf8'));
 assert.equal(review.edition,11);
@@ -11,6 +11,10 @@ assert.match(clean(ark.transport),/10necronwarriormodelsand1necronsinfantrychara
 const pod=clean(await readFile(podPath,'utf8'));
 assert(pod.includes('11thedition')&&pod.includes('thisunitmuststartthebattleinstrategicreserves'));
 assert.match(pod,/12adeptusastartesinfantrymodels.{0,75}gravisjumppackterminatormodels/);
+const [kommandos,trukk,appendix]=await Promise.all([kommandosPath,trukkPath,appendixPath].map(async p=>clean(await readFile(p,'utf8'))));
+assert(kommandos.includes('11thedition')&&kommandos.includes('eachwithastartingstrengthof5')&&kommandos.includes('bombsquigabilityandwhichoneofthoseunits')&&kommandos.includes('9kommandomodels')&&kommandos.includes('10models125'),'Current Kommando split, ability choice, 10-model composition and one roster price');
+assert(trukk.includes('12orksinfantrymodels')&&trukk.includes('eachmegaarmourmodeltakesupthespaceof2models')&&trukk.includes('your4thunitcosts1model70'),'Current Trukk capacity and fourth-copy price');
+assert(appendix.includes('asequalanumberofmodelsaspossible')&&appendix.includes('duetoattachedleadersupportmodels')&&appendix.includes('canonlybesubdividedinthiswayonce'),'Current Core Appendix 01.02.06 including attached models');
 const pages=(await readFile(corePath,'utf8')).split('\f').map(clean);
 const page=(...fragments)=>{
  const i=pages.findIndex(p=>fragments.every(s=>p.includes(clean(s))));
@@ -46,5 +50,16 @@ try{
  const tank=prices.rosterCost2026(marines).entries.find(x=>x.unit==='Land Raider Redeemer').points;
  assert(marine.units.includes('Hellblaster Squad#1')&&!marine.units.includes('Land Raider Redeemer#1'));
  assert(marine.summary.includes('Land Raider Redeemer#1 ('+(tank+230+60)+' points)'));
+ const muster=await server.ssrLoadModule('/src/ork-muster.ts');
+ let orks=build('Orks',{'Boss Snikrot':1,Kommandos:1,Trukk:2},'War Horde');
+ orks=roster.setInstanceAttachment(orks,'Boss Snikrot#1','Kommandos#1');
+ assert.deepEqual(muster.orkMusterFindings(orks),[]);
+ assert.equal(prices.rosterCost2026(orks).total,325);
+ assert(sheet.generate11thReminders(orks).find(r=>r.title==='Trukk#2 · starting passengers').summary.includes('Kommandos#1 (5 and 6 models)'));
+ const tight=build('Orks',{'Wazbom Blastajet':2,Trukk:1,Warboss:1},'War Horde');
+ assert.deepEqual(declare(tight).units,[]);
+ assert(declare(tight).summary.includes('Trukk#1 (590 points)'));
+ assert(declare({...tight,detachments2026:['Flyboyz']}).units.includes('Trukk#1'));
+ console.log('Current Ork cards and Appendix 01.02.06 compared with physical joined Kommando counts, Trukk copy prices, distinct occupants, compulsory Aircraft and Flyboyz on generated sheets.');
  console.log('Publisher core pp. '+capacity+' and '+limit+', July 22 Dedicated Transport occupancy amendment reproduced in current Core 18.01, current 11e Drop Pod and Ghost Ark ('+review.revision+', Datasheets SHA-256 '+review.hashes.Datasheets+'). Five optional reserve and cargo decisions compared on the generated Incursion and Strike Force sheets.');
 }finally{await server.close();}

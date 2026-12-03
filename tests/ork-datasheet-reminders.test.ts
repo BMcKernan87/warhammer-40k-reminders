@@ -92,7 +92,7 @@ it('puts hidden/riled/ingress effects and invulnerable saves in the correct play
  expect(named(rows,'Lone Operative').some(r=>r.units.includes('Kommandos#1'))).toBe(false);
  expect(named(rows,'Supreme Kunnin’')[0].summary).toMatch(/Once per phase.*8″.*D6″.*5″ if riled up/);
  expect(rows.filter(r=>r.id==='11e-orks-meganobz-krumpin')).toMatchObject([{units:['Meganobz#1','Meganobz#2'],window:'Fight',summary:expect.stringMatching(/riled up.*add 1 to Hit/)}]);
- expect(named(rows,'Taktikal Know-wotz')[0].summary).toMatch(/two starting units of five.*Bomb Squig.*Found ’Em/);
+ expect(named(rows,'Taktikal Know-wotz')[0].summary).toMatch(/two units of 5 and 6 models.*Bomb Squig.*Found ’Em/);
 });
 it('gates monster/infantry weapon abilities and snap shooting critical hits independently',()=>{
  const rows=rules(squad('Zodgrod Wortsnagga'),squad('Warbuggies',{knightGear:{'Main gun':'Rivet Kannon'}}),squad('Beastboss'));

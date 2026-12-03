@@ -58,3 +58,20 @@ test('a 2,000-point Da Big Hunt prints the whole 22-seat Snagga mob only for its
  await page.emulateMedia({media:'print'});
  await expect(page.locator('.print-sheet').getByText('Gargantuan Squiggoth#1 · starting passengers',{exact:true}).locator('..')).toContainText('Ghazghkull Thraka#1 (18)');
 });
+
+test('a saved mobile Kommando formation fills two Trukks and prints the actual split strengths',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await muster(page,'Incursion','War Horde',['Boss Snikrot','Kommandos','Trukk','Trukk']);
+ await chooseBody(page,'Boss Snikrot','Kommandos');
+ await valid(page,325);
+ await page.reload();
+ await valid(page,325);
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await panel(page).getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(cue(page,'Kommandos#1 · Taktikal Know-wotz')).toContainText('5 and 6 models');
+ for(const n of [1,2])await expect(cue(page,'Trukk#'+n+' · starting passengers')).toContainText('Kommandos#1 (5 and 6 models)');
+ await page.emulateMedia({media:'print'});
+ const print=page.locator('.print-sheet');
+ await expect(print.getByText('Trukk#2 · starting passengers',{exact:true}).locator('..')).toContainText('Found ’Em!');
+ await expect(print.getByText('Trukk#1 · Firing Deck 12',{exact:true}).locator('..')).toContainText('physical models in the embarked part');
+});
