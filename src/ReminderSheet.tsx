@@ -16,8 +16,17 @@ function listedSquads(rule: GeneratedReminder) {
     return start < 0 || /[0-9]/.test(rule.title.charAt(start + unit.length));
   }).join(', ');
 }
+type TurnFilter = 'all' | 'own' | 'opponent';
+
+function owner(rule: GeneratedReminder) {
+  if (rule.window === 'End of your turn') return 'own';
+  if (rule.window === 'End of opponent turn') return 'opponent';
+  return rule.turn;
+}
+
 function timingLabel(rule: GeneratedReminder) {
-  const turn = rule.turn && {own: 'Your turn', opponent: 'Opponent’s turn', either: 'Either turn'}[rule.turn];
+  const side = owner(rule);
+  const turn = side && {own: 'Your turn', opponent: 'Opponent’s turn', either: 'Either turn'}[side];
   return turn ? turn + ' · ' + rule.timing : rule.timing;
 }
 function Subjects({rule}: {rule: GeneratedReminder}) {
@@ -34,6 +43,7 @@ export function ReminderSheet({profile, onCompleted}: Props) {
   }, [army]);
   const setup = useMemo(() => armySetup11th(army), [army]);
   const [phase, setPhase] = useState<ReminderWindow | 'all'>('all');
+  const [turn, setTurn] = useState<TurnFilter>('all');
   const [showCompleted, setShowCompleted] = useState(false);
   const checked = new Set(completed);
   const armyLabel = [army.faction, ...(army.detachments2026 ?? []).map(name => name === 'Skysword Spearhead' ? 'Skyshroud Spearhead' : name)].join(' · ');
@@ -46,6 +56,18 @@ export function ReminderSheet({profile, onCompleted}: Props) {
     return keys;
   };
   const isChecked = (rule: GeneratedReminder) => keysFor(rule).some(key => checked.has(key));
+  const visibleGroups = groups.filter(group => {
+    if (phase !== 'all' && group.window !== phase) return false;
+    if (turn === 'own' && group.window === 'End of opponent turn') return false;
+    if (turn === 'opponent' && group.window === 'End of your turn') return false;
+    return true;
+  }).map(group => {
+    const applicable = group.reminders.filter(rule => {
+      const side = owner(rule);
+      return turn === 'all' || !side || side === 'either' || side === turn;
+    });
+    return {...group, applicable, visible: applicable.filter(rule => showCompleted || !isChecked(rule))};
+  });
   function toggle(rule: GeneratedReminder, done: boolean) {
     const keys = keysFor(rule);
     onCompleted(done ? [...new Set([...completed, keys[0]])] : completed.filter(key => !keys.includes(key)));
@@ -74,13 +96,18 @@ export function ReminderSheet({profile, onCompleted}: Props) {
         <option value="all">All phases</option>
         {groups.map(group => <option key={group.window}>{group.window}</option>)}
       </select></label>
+      <label>Show turn <select value={turn} onChange={event => setTurn(event.target.value as TurnFilter)}>
+        <option value="all">Both turns</option><option value="own">Your turn</option><option value="opponent">Opponent’s turn</option>
+      </select></label>
       <label><input type="checkbox" checked={showCompleted} onChange={event => setShowCompleted(event.target.checked)}/> Show completed reminders</label>
       {groups.some(group => group.reminders.some(rule => isChecked(rule))) && <button className="secondary" onClick={resetSheet}>Clear checkmarks</button>}
       </div>
-      {groups.filter(group => phase === 'all' || group.window === phase).map(group => <section key={group.window}>
+      {visibleGroups.length === 0 && <p>No reminders for this phase and turn.</p>}
+      {visibleGroups.map(group => <section key={group.window}>
         <h3>{group.window}</h3>
-        {group.reminders.length === 0 && <p>No reminders for this phase.</p>}
-        {group.reminders.filter(rule => showCompleted || !isChecked(rule)).map(rule =>
+        {group.applicable.length === 0 && <p>{turn === 'all' ? 'No reminders for this phase.' : 'No reminders for this phase and turn.'}</p>}
+        {group.applicable.length > 0 && !group.visible.length && <p>All reminders in this view are checked.</p>}
+        {group.visible.map(rule =>
           <div className="check" key={rule.id}>
             <input id={'check-' + rule.id} type="checkbox" checked={isChecked(rule)} onChange={event => toggle(rule, event.target.checked)}/>
             <span><label htmlFor={'check-' + rule.id}><strong>{rule.title}</strong> · {timingLabel(rule)}</label><br/>{rule.summary}<Subjects rule={rule}/><br/>
