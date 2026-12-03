@@ -184,7 +184,7 @@ test('prices two reserved Night Scythes before and after attaching the Warden in
   }
   const leader=page.getByLabel('Attach squad Royal Warden#1',{exact:true});
   await leader.selectOption('');
-  await page.getByLabel('Warlord',{exact:true}).selectOption('Royal Warden#1');
+  await expect(page.getByText('Warlord: Royal Warden#1',{exact:true})).toBeVisible();
   await page.reload();
   await expect(leader).toHaveValue('');
   await expect(page.getByText('Recorded 11th-edition total: 1000 points',{exact:true})).toBeVisible();
