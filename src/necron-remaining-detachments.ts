@@ -92,7 +92,8 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
    emit('annihilation-masks-'+phase,'Masks of Death · 1CP',phase,(phase==='Shooting'?'Opponent’s Shooting: ':'Either Fight: ')+'After the enemy selects targets, impose −1 to Hit against the targeted eligible unit for the phase.',hunters);
    emit('annihilation-spoor-'+phase,'The Spoor of Frailty · 1CP',phase,(phase==='Shooting'?'Your Shooting: ':'Either Fight: ')+'Before selecting the unit to attack, gain +1 Hit against targets below starting strength; also +1 Wound if the target is below half strength, for this phase.',phase==='Shooting'?armed(hunters):hunters);
   }
-  emit('annihilation-reanimate','Murderous Reanimation · 1CP','Fight','After the unit kills an enemy unit or first reduces it below half strength, activate its Reanimation Protocols.',hunters);
+  const reanimation=necronReanimationModifiers(army,formations,hunters,'normal');
+  emit('annihilation-reanimate','Murderous Reanimation · 1CP','Fight','Just after this Destroyer Cult or Flayed Ones unit destroys an enemy unit or takes one from at least half-strength to below half-strength, activate its Reanimation Protocols for D3 wounds. '+reanimation,hunters,'during','either');
   emit('annihilation-hunters','Pitiless Hunters · 1CP','Fight','Before the unit fights, extend its pile-in and consolidation limits to 6″ this phase; all other move requirements remain.',hunters);
   emit('annihilation-cruelty','Blood-fuelled Cruelty · 1CP','Movement','Opponent’s Movement: after an enemy Falls Back from a unit engaged with it at phase start, roll D6: 2–5 inflicts D3 mortal wounds, 6 inflicts 3. Your unit may then make a Normal move ending as near that enemy as possible.',hunters);
   emit('annihilation-ire','Insanity’s Ire · 1CP','Shooting','Opponent’s Shooting: after an enemy shoots an unengaged eligible unit, that targeted unit may surge up to D6″.',hunters);

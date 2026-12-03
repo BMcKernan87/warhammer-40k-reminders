@@ -31,6 +31,7 @@ on:
       - src/necron-save-allocation.ts
       - src/necron-remaining-detachments.ts
       - src/necron-battlefield-rules.ts
+      - scripts/check-necron-court-weapons.mjs
       - scripts/check-necron-protocol-weapons.mjs
       - scripts/check-necron-datasheet-effects.mjs
       - scripts/check-necron-card-effects.mjs
@@ -83,3 +84,5 @@ jobs:
         run: node scripts/check-necron-enhanced-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt" "$RUNNER_TEMP/necron-core.txt"
       - name: Compare Awakened Dynasty and Annihilation Legion decisions on equipped weapons
         run: node scripts/check-necron-protocol-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-core.txt"
+      - name: Compare current Court model and unit eligibility, wound budgets and attack windows
+        run: node scripts/check-necron-court-weapons.mjs "$RUNNER_TEMP/necron-review/review.json" "$RUNNER_TEMP/necron-pack.txt"

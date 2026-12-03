@@ -481,6 +481,7 @@ export interface WeaponGrants {
   meleeLethalSource?:string;
   awakened?:'led'|'unled';
   annihilation?:boolean;
+  court?:{matrix:boolean;model:boolean;fulcrum:boolean;solar:boolean;marked:boolean};
 }
 
 // Printed on the equipped weapon so that attached models, reactions and the
@@ -540,6 +541,26 @@ export function necronProtocolWeaponText(card:NecronWeaponProfile,grants:WeaponG
   return notes;
 }
 
+/** Some Court rules use the formation keyword; others explicitly use the
+ * firing model. Name only the equipped weapons which could gain the effect. */
+export function necronCourtWeaponNotes(cards:readonly NecronWeaponProfile[],grants:WeaponGrants,mode:boolean|'normal reaction'):string[]{
+  const court=grants.court;
+  if(!court||!cards.length)return [];
+  const shooting=cards[0].phase==='Ranged',snap=mode===true;
+  const hitRolls=cards.some(c=>!c.abilities.includes('Torrent'));
+  const notes:string[]=[];
+  if(court.matrix&&!snap&&hitRolls)notes.push('Power Matrix lets this formation re-roll Hit rolls of 1. If wholly inside the matrix, it may re-roll any Hit roll instead.');
+  if(court.fulcrum&&cards.some(c=>!c.abilities.includes('Twin-Linked')))
+    notes.push('Hyperphasic Fulcrum lets this formation re-roll Wound rolls of 1 while wholly inside the matrix. Each die can be re-rolled only once.');
+  const gain=cards.filter(c=>!c.abilities.includes('Devastating Wounds'));
+  if(court.model&&mode===false&&gain.length)
+    notes.push('If you used Cynosure of Eradication (2CP) on this formation wholly inside the matrix at phase start, its Devastating Wounds applies to '+gain.map(c=>c.name).join(', ')+'. On a Critical Wound, skip the save and inflict the weapon’s damage as mortal wounds on one model.');
+  if(shooting&&mode===false&&court.solar&&cards.some(c=>!c.abilities.includes('Ignores Cover')&&!c.abilities.includes('Torrent')))
+    notes.push('If a Cryptek used Solar Pulse (1CP) at the start of your Shooting phase, ignore cover against units within range of the objective it selected within 18″. This lasts until phase end, even if that Cryptek is lost.');
+  if(court.marked)notes.push('If this enemy was marked by Curse of the Cryptek, this Canoptek model gains '+(snap||!hitRolls?'+1 to Wound.':'+1 to Hit and +1 to Wound.')+' The mark lasts for the battle.');
+  return notes;
+}
+
 export function atomicDisintegratorChoice(grants:WeaponGrants):string{
   return grants.unitUpgrades?.has('Atomic Disintegrators')?'Atomic Disintegrators adds two options when this unit selects its shooting augmentation. Choose Anti-Monster 5+ or Anti-Vehicle 5+ to score Critical Wounds on unmodified Wound rolls of 5+ against that target keyword until phase end. Untapped Power (1CP) permits one additional choice.':'';
 }
@@ -571,6 +592,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
   const snap=shooting===true;
   const choices=equipped(squad,profiles[squad.unit]?.[phase]??[]);
   const descriptions:string[]=[];
+  const equippedCards:NecronWeaponProfile[]=[];
   let hasAbilities=false;
   for(const profile of choices){
     const card=printedNecronWeapon(squad.unit,phase,profile.weapon);
@@ -595,6 +617,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     abilities.push(...necronWeaponUpgradeText(card,grants,snap));
     const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
+    equippedCards.push(card);
     if(abilities.length)hasAbilities=true;
     // Detachment options do not change the printed weapon's intrinsic classification.
     abilities.push(...necronProtocolWeaponText(card,grants,shooting,extraRange));
@@ -612,6 +635,7 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     const text=[profile.weapon+bearers+quantity+individual+(abilities.length?' — '+abilities.join(', '):''),profile.note,weaponStatline(card,extraRange,dominion)];
     descriptions.push(text.filter(Boolean).join('. ')+'.');
   }
+  descriptions.push(...necronCourtWeaponNotes(equippedCards,grants,shooting));
   if(phase==='shoot'&&shooting===false&&descriptions.length){
     const choice=atomicDisintegratorChoice(grants);
     if(choice){descriptions.push(choice);hasAbilities=true;}
