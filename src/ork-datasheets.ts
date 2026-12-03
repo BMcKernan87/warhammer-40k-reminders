@@ -4,10 +4,10 @@ import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import {eligibleOrkPassengers} from './ork-muster';
 import {orkKeywords} from './ork-data';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {knightWeaponCount} from './knight-loadouts';
 import {orkHasRangedWeapon} from './ork-loadouts';
-import {equippedWeaponText} from './knight-card-rules';
+import {equippedWeaponText,type KnightCardStats} from './knight-card-rules';
 import {KNIGHT_CARD_STATS as cards} from './ork-card-data.generated';
 import {orkVehicleDatasheetReminders} from './ork-vehicle-datasheets';
 
@@ -65,14 +65,36 @@ const personal:Record<string,CardRule[]>={
  'Rukkatrukk Squigbuggies':[effect('Squig Barrage',[shoot],'After shooting in your Shooting phase, choose one enemy unit hit by this formation’s Squig Launchas that is neither a Monster nor a Vehicle. Until your next turn starts, that unit’s attacks take −1 to Hit.')],
 };
 
+function orkWeaponText(squad:RosterInstance,card:KnightCardStats,members:readonly RosterInstance[],phase:'Fight'|'Shooting',overwatch:boolean):string {
+ const dakka=members.find(m=>['Big Mek','Big Mek In Mega Armour','Big Mek With Shokk Attack Gun'].includes(m.unit));
+ const ignoresCover=!!dakka||members.some(m=>m.unit==='Nazdreg'||m.unit==='Mek');
+ const boyz=members.find(m=>m.unit==='Boyz');
+ return equippedWeaponText(squad,card,phase,overwatch,knightWeaponCount,{ignoresCover,conditionalProfile:profile=>{
+  const notes:string[]=[];
+  if(phase==='Shooting'){
+   const range=profile.statline?.match(/^(\d+)″/);
+   if(range&&profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a)))notes.push('half range '+Number(range[1])/2+'″');
+   const canGainSustained=!profile.abilities.some(a=>/^torrent$|^sustained hits \d+$/i.test(a));
+   if(dakka&&!overwatch&&canGainSustained)notes.push('While riled up, '+dakka.id+' grants Sustained Hits 1. Use one applicable Sustained Hits value per Critical Hit');
+  }else{
+   if(boyz&&!profile.abilities.some(a=>/^lethal hits$/i.test(a)))notes.push('After this formation charges this turn, '+boyz.id+' grants Lethal Hits in the Fight phase');
+   if(squad.unit==='Warboss'){
+    const values=profile.statline?.match(/^A (\d+), WS [^,]+, S (\d+),/);
+    if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+(Number(values[1])+3)+' and S '+(Number(values[2])+2));
+   }
+  }
+  return notes.join('. ');
+ }});
+}
+
 export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[]{
  if(army.faction!=='Orks')return [];
- const eligible=roster.filter(s=>cards[s.unit]);
- const roots=new Map(eligible.map(s=>[s.id,knightJoinedBodyguard(army,s)?.id??s.id]));
- const root=(s:RosterInstance)=>roots.get(s.id)??s.id;
+ const eligible=roster.filter(s=>cards[s.unit]&&(s.models??1)>0);
+ const formations=knightAllyFormations(army,eligible);
+ const root=(s:RosterInstance)=>formations.byMember.get(s.id)?.root.id??s.id;
  const unique=(squads:readonly RosterInstance[])=>[...new Set(squads.map(root))];
  const all=unique(eligible),tags=(s:RosterInstance)=>orkKeywords(army,s);
- const groups=eligible.filter(s=>root(s)===s.id).map(body=>({body,members:eligible.filter(m=>root(m)===body.id)}));
+ const groups=formations.groups.map(g=>({body:g.root,members:g.members}));
  const matching=(test:(group:typeof groups[number])=>boolean)=>groups.filter(test).map(g=>g.body.id);
  const groupWeapons=(groupId:string)=>[...new Set(eligible.filter(s=>root(s)===groupId).flatMap(s=>cards[s.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(s,w.name)>0).map(w=>w.name)))];
  const output:GeneratedReminder[]=[];
@@ -111,7 +133,7 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    for(const stage of [shoot,fight,snap]){
      if(stage===snap&&tags(squad).has('TITANIC'))continue;
      const phase=stage===fight?'Fight':'Shooting';
-     const text=equippedWeaponText(squad,stats,phase,stage===snap);
+     const text=orkWeaponText(squad,stats,group.members,phase,stage===snap);
      if(text)emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',stage,(stage===snap?'When firing Overwatch: ':'')+text,[id]);
    }
    if(cargo.length){

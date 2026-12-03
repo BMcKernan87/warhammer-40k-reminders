@@ -1,6 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {knightJoinedBodyguard} from './leader-eligibility';
+import {knightAllyFormations} from './knight-ally-formations';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {ORK_ARMY_ABILITIES,ORK_STRATAGEMS,ORK_UPGRADES} from './ork-detachments.generated';
 import {ORK_SHEETS,orkKeywords} from './ork-data';
@@ -73,14 +73,11 @@ const strats:Record<typeof ORK_STRATAGEMS[number]['id'],string>={
 
 export function orkDetachmentReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Orks')return [];
- const members=roster.filter(s=>rule(s)),tags=new Map(members.map(s=>[s.id,orkKeywords(army,s)]));
+ const members=roster.filter(s=>rule(s)&&(s.models??1)>0),tags=new Map(members.map(s=>[s.id,orkKeywords(army,s)]));
  const kw=(s:RosterInstance,k:string)=>tags.get(s.id)?.has(k)===true;
- const grouped=new Map<string,RosterInstance[]>();
- for(const s of members){
-  const root=s.attachedTo?knightJoinedBodyguard(army,s)?.id??s.id:s.id;
-  grouped.set(root,[...(grouped.get(root)??[]),s]);
- }
- const forms=[...grouped].map(([id,group])=>({root:group.find(m=>m.id===id)!,group,count:group.reduce((n,s)=>n+(s.models??byUnit.get(norm(s.unit))?.sizes[0]??1),0)}));
+ const forms=knightAllyFormations(army,members).groups.map(({root,members:group})=>({
+  root,group,count:group.reduce((n,s)=>n+(s.models??byUnit.get(norm(s.unit))?.sizes[0]??1),0),
+ }));
  type Form=typeof forms[number];
  const has=(d:string)=>army.detachments2026?.includes(d);
  const tagged=(f:Form,...keys:string[])=>f.group.some(s=>keys.some(k=>kw(s,k)||norm(s.unit)===norm(k)));
@@ -89,7 +86,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
  const ranged=(s:RosterInstance)=>orkHasRangedAttack(army,s);
  const shoots=(f:Form)=>f.group.some(ranged);
  const byTag=(...k:string[])=>roots(f=>tagged(f,...k));
- const all=forms.map(f=>f.root),ground=roots(f=>!tagged(f,'AIRCRAFT')),wagons=byTag('WAGON'),rangedForms=roots(shoots);
+ const all=forms.map(f=>f.root),wagons=byTag('WAGON');
  const infantry=byTag('INFANTRY'),aircraft=byTag('AIRCRAFT'),gretchin=byTag('GRETCHIN'),freeks=byTag('SPEED FREEKS');
  const psykers=members.filter(s=>rule(s)?.psychic);
  const eligibleTransports=byTag('TRANSPORT');
@@ -104,12 +101,22 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
  const give=(id:string,title:string,phase:ReminderWindow,turn:Turn,when:GeneratedReminder['timing'],text:string,targets:readonly RosterInstance[])=>add(id+'-'+phase,title,phase,turn,when,text,targets);
  const warlord=resolvedOrkWarlord(army);
  if(warlord&&rule(warlord)?.boss)add('da-boss','Da Boss','Start of battle round','either','start','Your designated Da Boss Warlord grants 1CP.',[warlord],'army');
- add('war-cry','Waaagh! · War Cry (once per battle)','Command','either','start','Once per battle per army, at the start of either Command phase, all friendly units with Waaagh! become riled up through the end of the next turn.',all,'army');
- add('advance','Waaagh! · re-roll advances','Movement','own','during','These units can re-roll Advance rolls. While riled up, an Advance leaves them eligible to declare a charge.',ground,'army');
- add('riled-assault','Waaagh! · riled-up Assault','Shooting','own','during','While riled up, the unit’s ranged attacks gain Assault.',rangedForms,'army');
- add('riled-charge','Waaagh! · charge after advancing','Charge','own','during','If riled up when selected to Advance, the unit can still declare a charge.',ground,'army');
- add('riled-save','Waaagh! · riled-up protection','Shooting','opponent','during','These units have a 5+ invulnerable save while riled up.',all,'army');
- add('riled-save-fight','Waaagh! · riled-up protection','Fight','either','during','These units have a 5+ invulnerable save while riled up.',all,'army');
+ const waaagh=forms.filter(f=>f.group.some(s=>rule(s)?.waaagh));
+ const participants=waaagh.map(f=>f.root),advancing=waaagh.filter(f=>!tagged(f,'AIRCRAFT')).map(f=>f.root);
+ const permanent=waaagh.filter(f=>f.group.some(s=>s.unit==='Stompa'||s.unit==='Zodgrod Wortsnagga'));
+ const active=(scope:typeof waaagh)=>{
+  const names=permanent.filter(f=>scope.includes(f)).map(f=>f.root.id);
+  return names.length?' Already riled up while the source model survives: '+names.join(', ')+'.':'';
+ };
+ const firing=waaagh.filter(shoots);
+ add('war-cry','Waaagh! · War Cry (once per battle)','Command','either','start','Once per battle per army, at the start of either Command phase, all friendly units with Waaagh! become riled up through the end of the next turn.',participants,'army');
+ add('advance','Waaagh! · re-roll advances','Movement','own','during','These units can re-roll Advance rolls. While riled up, an Advance leaves them eligible to declare a charge.',advancing,'army');
+ add('riled-assault','Waaagh! · riled-up Assault','Shooting','own','during','While riled up, the unit’s ranged attacks gain Assault.'+active(firing),firing.map(f=>f.root),'army');
+ add('riled-charge','Waaagh! · charge after advancing','Charge','own','during','If riled up when selected to Advance, the unit can still declare a charge.',advancing,'army');
+ const protection='When an attack allows a saving throw, models in these units have a 5+ invulnerable save while riled up.'+active(waaagh);
+ add('riled-save-move','Waaagh! · riled-up protection','Movement','either','during','When resolving Fire Overwatch or another permitted reaction. '+protection,participants,'army');
+ add('riled-save','Waaagh! · riled-up protection','Shooting','either','during',protection,participants,'army');
+ add('riled-save-fight','Waaagh! · riled-up protection','Fight','either','during',protection,participants,'army');
  for(const p of psykers){
   const level=norm(choice(army,p)??'')==='warphead'?2:1;
   add('psychic-budget-'+p.id,'Unstable Energies · '+p.id,'Start of battle round','either','start','This Psyker has level '+level+'. Across this battle round, the combined levels of the psychic abilities this unit uses may not exceed '+level+'.',[p],'army');

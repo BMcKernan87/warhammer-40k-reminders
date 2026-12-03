@@ -54,13 +54,22 @@ test('an Ork Incursion expands to a 2,000-point Waaagh! with paid weapons, separ
  await expect(scent).not.toContainText('Boyz#2');
  await page.getByLabel('Show phase').selectOption('Shooting');
  const boyzGuns=panel.locator('.check').filter({has:page.getByText('Boyz#1 · Ranged weapon profiles',{exact:true})});
- await expect(boyzGuns).toContainText(/Burna/i);
+ await expect(boyzGuns).toContainText('12″, A 3, BS –, S 4, AP 0, D 1');
  await expect(boyzGuns).toContainText(/Rokkit Launcha/i);
  const unmodified=panel.locator('.check').filter({has:page.getByText('Boyz#2 · Ranged weapon profiles',{exact:true})});
  await expect(unmodified).toHaveCount(1);
  await expect(unmodified).not.toContainText(/Rokkit Launcha/i);
+ await page.getByLabel('Show phase').selectOption('Fight');
+ const boss=panel.locator('.check').filter({has:page.getByText('Warboss#1 · Melee weapon profiles',{exact:true})});
+ await expect(boss).toContainText('A 9 and S 9');
+ await expect(boss).toContainText('Boyz#1 grants Lethal Hits');
+ await expect(boss).toContainText('A 6, WS 2+, S 7, AP -2, D 2');
  await page.emulateMedia({media:'print'});
  const sheet=page.getByRole('region',{name:'Printable army reminders'});
+ const fight=sheet.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
+ await expect(fight).toContainText('Might Is Right gives this Warboss A 9 and S 9');
+ const shooting=sheet.locator('section').filter({has:page.getByRole('heading',{name:'Shooting',exact:true})});
+ await expect(shooting).toContainText('12″, A 3, BS –, S 4, AP 0, D 1');
  for(const ability of ['Waaagh! · War Cry (once per battle)','Da Jump · Weirdboy#1','Warpath · Weirdboy#1','Beastscent · Kill Rig#1','Warpath · Kill Rig#1']){
   await expect(sheet.getByText(ability,{exact:true})).toHaveCount(1);
   await expect(sheet.getByText(ability,{exact:true})).toBeVisible();

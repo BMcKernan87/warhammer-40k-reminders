@@ -1,0 +1,34 @@
+name: Published Ork weapons
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/ork-card-data.generated.ts
+      - src/ork-datasheets.ts
+      - src/ork-detachments.ts
+      - src/knight-ally-formations.ts
+      - src/ork-loadouts.ts
+      - src/knight-card-rules.ts
+      - scripts/import-knight-datasheet-rules.mjs
+      - scripts/printed-weapon-statline.mjs
+      - scripts/check-ork-weapon-profiles.mjs
+      - .github/workflows/published-ork-weapons.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild the current 11th-edition Ork cards
+        run: node scripts/import-knight-datasheet-rules.mjs --current --orks
+      - name: Compare the 55 cards with the checked-in equipment and weapon profiles
+        run: git diff --exit-code -- src/ork-card-data.generated.ts
+      - run: npm install --no-audit --no-fund
+      - name: Exercise each printed weapon in the builder and phase sheet
+        run: node scripts/check-ork-weapon-profiles.mjs
