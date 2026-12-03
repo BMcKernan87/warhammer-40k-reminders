@@ -52,6 +52,25 @@ test('two open tabs preserve both rosters when they change the same army',async(
  expect(opened.all).toEqual([{Overlord:1,Immortals:1},{Overlord:1,'Necron Warriors':1}]);
  expect(opened.active).toEqual({Overlord:1,'Necron Warriors':1});
 });
+
+test('an immediate reload saves the last roster edit even while an earlier tab holds the write lock',async({page,context})=>{
+ await page.goto('./');
+ await add(page,'Overlord');
+ await expect.poll(()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).profiles[0].army.units.Overlord,key)).toBe(1);
+ const holder=await context.newPage();
+ await holder.goto(page.url());
+ const held=await holder.evaluateHandle(async k=>{
+  let release!:()=>void;
+  const unlocked=new Promise<void>(resolve=>{release=resolve;});
+  await new Promise<void>(ready=>{void navigator.locks.request(k,()=>{ready();return unlocked;});});
+  return release;
+ },key);
+ await add(page,'Immortals');
+ await page.reload();
+ expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).profiles[0].army.units,key)).toEqual({Overlord:1,Immortals:1});
+ await held.evaluate(release=>release());
+ await expect(page.getByRole('region',{name:'Squad Immortals#1'})).toBeVisible();
+});
 test('opening with storage access blocked keeps a new draft usable and restores the previous army on retry',async({page})=>{
  await page.goto('./');
  await add(page,'Immortals');

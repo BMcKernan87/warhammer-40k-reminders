@@ -53,7 +53,7 @@ import {supportsMixedPrimaryWeapons} from './mixed-weapons';
 import {legalUnitSizes,defaultUnitSize} from './unit-sizes';
 import {rosterFindings} from './roster-findings';
 import {expandRoster,autoAttachUnambiguousInstances,setInstanceAttachment,setInstanceEquipment,setInstanceEnhancement,removeRosterInstance,setInstanceModelCount,setInstanceWeaponCounts,setInstanceResurrectionOrb} from './roster-instances';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useLayoutEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createBattle,validateBattleState,type BattleState} from './engine';
 import {CATALOG,newSelection,addSelectionUnit,removeSelectionUnit,validateSelection,type ArmySelection,type Faction as CatalogFaction} from './catalog';
@@ -113,12 +113,13 @@ function App(){
  const [selectedCount,setSelectedCount]=useState(1);
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
- useEffect(()=>{
-   let active=true;
+ useLayoutEffect(()=>{
+   let active=true,committed=false;
    const persist=()=>{
-     if(!active)return;
+     if(!active||committed)return;
      try{
        const next=writeDeviceArmies(localStorage,lastSave.current,profiles,singleArmyFallback);
+       committed=true;
        lastSave.current=next;
        if(next.retained!==saved.retained)setSaved(next);
        if(next.store!==profiles)setProfiles(next.store);
@@ -132,9 +133,12 @@ function App(){
        }catch{/* The complete profile has already been saved. */}
      }catch{setSaveFailed(true);}
    };
+   // Navigation may discard a queued Web Lock. Flush the newest committed
+   // React state while this page still owns its browser storage context.
+   window.addEventListener('pagehide',persist);
    if(navigator.locks)void navigator.locks.request(PROFILE_KEY,persist).catch(()=>{if(active)persist();});
    else persist();
-   return ()=>{active=false;};
+   return ()=>{active=false;window.removeEventListener('pagehide',persist);};
  },[profiles,saved,saveAttempt]);
  const setArmy=(value:ArmySelection|((army:ArmySelection)=>ArmySelection))=>{
    const next=typeof value==='function'?value(army):value;
