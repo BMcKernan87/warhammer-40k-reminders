@@ -381,7 +381,6 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       }
     }
   }
-  const starshatter=army.detachments2026?.includes('Starshatter Arsenal');
   for(const formation of formations){
     const assault:string[]=[],heavy:string[]=[],grantedAssault:string[]=[];
     for(const member of formation.members){
