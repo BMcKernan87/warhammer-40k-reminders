@@ -48,6 +48,17 @@ it('preserves each unreadable save before replacement, including when the backup
  expect(disk.getItem(PROFILE_KEY+'-recovery-2')).toBe(broken);
  expect(readDeviceArmies(()=>disk).store).toEqual(written.store);
 });
+it('preserves another tab’s reminder checkmarks while an equipment or unit change is waiting to save',()=>{
+ const disk=device(),seed=initialStore();
+ disk.setItem(PROFILE_KEY,storeSavedArmies(seed,[]));
+ const before=readDeviceArmies(()=>disk),id=before.store.activeId;
+ const legacy='sheet:'+JSON.stringify(['Command','11e-necron-silent-king-triarch',['The Silent King#1']]);
+ writeDeviceArmies(disk,before,updateProfile(before.store,id,{completed:[legacy]}));
+ const army={...before.store.profiles[0].army,units:{'The Silent King':1}};
+ const saved=writeDeviceArmies(disk,before,updateProfile(before.store,id,{army}));
+ expect(saved.store.profiles).toHaveLength(1);
+ expect(saved.store.profiles[0]).toMatchObject({army,completed:[legacy]});
+});
 it('reopens existing armies after an initially blocked read and preserves any edited draft',()=>{
  const disk=device(),base=readDeviceArmies(()=>{throw Error('denied');});
  const stored=updateProfile(initialStore(),'default',{name:'Prior saved army'});

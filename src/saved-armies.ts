@@ -59,7 +59,7 @@ export function readDeviceArmies(storage:()=>ArmyStorage,fallback=initialStore):
 // the two tabs edited the same army or a remote migration retained its old ID.
 function mergeEdits(base:ProfileStore,draft:ProfileStore,disk:SavedArmies):ProfileStore{
   if(draft===base)return disk.store;
-  const same=(a?:ArmyProfile,b?:ArmyProfile)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+  const same=(a:unknown,b:unknown)=>a===b||JSON.stringify(a)===JSON.stringify(b);
   const local=new Map(draft.profiles.map(p=>[p.id,p]));
   const prior=new Map(base.profiles.map(p=>[p.id,p]));
   const result=new Map(disk.store.profiles.map(p=>[p.id,p]));
@@ -73,6 +73,23 @@ function mergeEdits(base:ProfileStore,draft:ProfileStore,disk:SavedArmies):Profi
     if(same(p,old)||same(p,remote))continue;
     if(!reserved.has(p.id)&&same(old,remote))result.set(p.id,p);
     else{
+      if(old&&remote&&!reserved.has(p.id)){
+        const fields=(['name','army','battle','completed'] as const).filter(k=>!same(p[k],old[k]));
+        const conflict=fields.some(k=>k!=='completed'&&!same(remote[k],old[k])&&!same(remote[k],p[k]));
+        if(!conflict){
+          let merged=remote;
+          for(const k of fields){
+            if(k==='completed'){
+              const removed=new Set(old.completed.filter(key=>!p.completed.includes(key)));
+              const added=p.completed.filter(key=>!old.completed.includes(key));
+              const completed=[...new Set([...remote.completed.filter(key=>!removed.has(key)),...added])];
+              merged={...merged,completed};
+            }else merged={...merged,[k]:p[k]};
+          }
+          result.set(p.id,merged);
+          continue;
+        }
+      }
       let id:string;
       do{id=crypto.randomUUID();}while(result.has(id)||local.has(id)||reserved.has(id));
       result.set(id,{...p,id,name:(p.name.slice(0,88)+' (this tab)')});
