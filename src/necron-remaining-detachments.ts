@@ -1,7 +1,7 @@
 import type {ArmySelection} from './catalog';
 import {canDeclareCharge} from './core-stratagems-11th';
 import {verifiedUnitSizes2026} from './datasheets-2026';
-import {necronBattleFormations,necronReanimationModifiers} from './necron-battle-units';
+import {necronBattleFormations,necronReanimationModifiers,vengefulStarsRecipients} from './necron-battle-units';
 import {resolvedWarlord} from './necron-muster-legality';
 import type {RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -33,7 +33,6 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
  const bearerAttackPhases=(s:RosterInstance)=>attackPhases.filter(phase=>phase==='Fight'||shooters.has(legal.get(s.id)??s.id));
  const bearerWoundPhases=(s:RosterInstance)=>shooters.has(legal.get(s.id)??s.id)?(['Movement','Shooting','Fight'] as const):(['Fight'] as const);
  const led=formations.filter(f=>f.members.some(s=>legal.has(s.id)&&characters.has(s.unit))).map(f=>f.id);
- const characterUnits=matching(s=>characters.has(s.unit));
  const infantryCharacters=roster.filter(s=>characters.has(s.unit)&&k.INFANTRY.has(s.unit)).map(s=>s.id);
  const targetIds=(s:RosterInstance)=>[...new Set([s.id,...(legal.has(s.id)?[legal.get(s.id)!]:[])])];
  const emit=(id:string,title:string,window:ReminderWindow,summary:string,units?:string[],timing:'start'|'during'|'end'='during',turn?:GeneratedReminder['turn'])=>{
@@ -56,7 +55,7 @@ export function remainingNecronReminders(army:ArmySelection,roster:readonly Rost
   emit('awakened-storm','Protocol of the Sudden Storm · 1CP','Movement','In your Movement phase, give the unit’s ranged weapons Assault until turn end. A unit led by a Necron Character may re-roll an Advance roll this phase.'+(fixedAdvance.length?' Translocation Shroud gives '+fixedAdvance.join(', ')+' a fixed 6″ Advance with no roll to re-roll. Its ranged weapons still gain Assault.':''),all.filter(id=>shooters.has(id)||rollingLeaders.includes(id)));
   emit('awakened-storm-shoot','Protocol of the Sudden Storm · carryover','Shooting','If the Movement stratagem was used on this unit, its ranged weapons retain Assault for this turn.',armed(all));
   emit('awakened-tyrant','Protocol of the Conquering Tyrant · 1CP','Shooting','Your Shooting: before choosing the unit to shoot, re-roll its Hit rolls of 1 against targets within half weapon range this phase. If a Necron Character leads it, re-roll any Hit roll instead, but only when the attack qualifies for the half range benefit (FAQ).',armed(all));
-  if(formations.length>1)emit('awakened-stars','Protocol of the Vengeful Stars · 2CP','Shooting','Opponent’s Shooting: after an enemy destroys a friendly Necron unit, select a Character unit that was within 6″ of the destroyed unit when it was destroyed; after the attacker finishes, it may shoot only that attacker if eligible. Destroying only the Bodyguard or a Character in an attached unit does not trigger this reaction while another model in that formation survives.',armed(characterUnits));
+  emit('awakened-stars','Protocol of the Vengeful Stars · 2CP','Shooting','Opponent’s Shooting: after an enemy destroys a friendly Necron unit, select a Character unit that was within 6″ of the destroyed unit when it was destroyed; after the attacker finishes, it may shoot only that attacker if eligible. Destroying only the Bodyguard or a Character in an attached unit does not trigger this reaction while another model in that formation survives. Measure from the last destroyed model. Use normal shooting against the eligible attacker.',vengefulStarsRecipients(army,formations,originalFormations));
   for(const s of roster.filter(s=>NECRON_CHARACTER_BEARERS.some(u=>u===s.unit))){
    switch(upgrade(s)){
     case 'Veil of Darkness':

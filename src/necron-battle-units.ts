@@ -1,6 +1,6 @@
 import {canDeclareCharge,type ArmyFormation} from './core-stratagems-11th';
 import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
-import {necronKeywords} from './necron-wargear';
+import {hasNecronRangedWeapon,necronKeywords} from './necron-wargear';
 import type {ArmySelection} from './catalog';
 import {necronFormationRoots, type NecronFormation} from './necron-retinues';
 import {expandRoster, type RosterInstance} from './roster-instances';
@@ -44,6 +44,16 @@ export function canUseUnnaturalAggression(army:ArmySelection,formation:ArmyForma
 // gives the targeted Warriors or Immortals formation snap shots, including its attached models.
 export function handRetaliation(army:ArmySelection,formation:ArmyFormation):boolean{
  return army.detachments2026?.includes('Hand of the Dynasty')===true&&formation.members.some(m=>m.unit==='Immortals'||m.unit==='Necron Warriors');
+}
+
+/** Vengeful Stars measures from a different unit's last model when it dies (Core 19.02, Appendix 05.04.06). */
+export function vengefulStarsRecipients(army:ArmySelection,formations:readonly NecronFormation[],original=necronBattleFormations(army)):string[]{
+ if(!army.detachments2026?.includes('Awakened Dynasty')||original.length<2)return [];
+ return formations.filter(f=>f.members.some(m=>(m.models??1)>0&&necronKeywords.CHARACTER.has(m.unit))
+  &&f.members.some(m=>(m.models??1)>0&&hasNecronRangedWeapon(m))
+  &&original.some(start=>start.originalBody.id===f.originalBody.id&&start.members.every(m=>
+    (!m.attachedTo||start.leading.some(l=>l.id===m.id))&&(!m.retinueTo||m.retinueTo===start.originalBody.id))
+    &&f.members.every(m=>start.members.some(s=>s.id===m.id&&s.unit===m.unit&&s.attachedTo===m.attachedTo&&s.retinueTo===m.retinueTo)))).map(f=>f.id);
 }
 
 /** Amount and modifiers for one activation, using only the formations and equipment on this sheet. */

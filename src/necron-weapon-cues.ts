@@ -472,9 +472,11 @@ export function weaponStatline(profile:NecronWeaponProfile,extraRange=0,toolsOfD
   });
 }
 
-interface RangedGrants {
+interface WeaponGrants {
   assault?:boolean;
   toolsOfDominion?:boolean;
+  rangedCriticalSource?:string;
+  meleeLethalSource?:string;
 }
 
 function bearerCount(squad:RosterInstance,profile:WeaponCue){
@@ -500,7 +502,7 @@ export function necronMovementWeapons(squad:RosterInstance){
   return {assault,heavy};
 }
 
-export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0,grants:RangedGrants={}){
+export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shooting:boolean|'normal reaction'=false,extraRange=0,grants:WeaponGrants={}){
   const snap=shooting===true;
   const choices=equipped(squad,profiles[squad.unit]?.[phase]??[]);
   const descriptions:string[]=[];
@@ -513,8 +515,17 @@ export function necronWeaponDetails(squad:RosterInstance,phase:WeaponPhase,shoot
     if(phase==='shoot'&&grants.assault&&!keywords.includes('Assault'))keywords.push('Assault');
     const printedRapid=keywords.find(k=>k.startsWith('Rapid Fire '));
     if(dominion&&!printedRapid)keywords.push('Rapid Fire 1');
-    const applicable=shooting==='normal reaction'?keywords.filter(k=>k!=='Heavy'&&k!=='Assault'):keywords;
-    const abilities=applicable.map(k=>weaponAbilityText(k,snap)).filter(Boolean);
+    const normalReaction=shooting==='normal reaction';
+    const applicable=normalReaction?keywords.filter(k=>!['Heavy','Assault','Indirect Fire'].includes(k)):keywords;
+    const abilities=applicable.map(k=>weaponAbilityText(k,snap||(normalReaction&&(k==='Pistol'||k==='Close-Quarters')))).filter(Boolean);
+    if(phase==='shoot'&&!snap&&grants.rangedCriticalSource&&!keywords.includes('Torrent'))
+      abilities.push(grants.rangedCriticalSource+' makes a successful unmodified 5+ a Critical Hit');
+    if(phase==='fight'&&grants.meleeLethalSource&&!keywords.includes('Lethal Hits'))
+      abilities.push(grants.meleeLethalSource+' grants '+weaponAbilityText('Lethal Hits',false));
+    if(phase==='fight'&&squad.unit==='Orikan the Diviner'&&card.name==='Staff of Tomorrow'){
+      const awakened=card.statline.replace(/\b(A|S) (\d+)/g,(_,label:string,value:string)=>label+' '+(3*Number(value)));
+      abilities.push('If Orikan used The Stars Are Right at the start of this Fight phase (once per battle), use '+awakened+'. Each successful Wound roll from this staff is a Critical Wound and triggers Devastating Wounds');
+    }
     if(dominion&&printedRapid&&printedRapid!=='Rapid Fire 1')abilities.push('Tools of Dominion also grants Rapid Fire 1. Choose one Rapid Fire value when selecting weapons');
     const count=bearerCount(squad,profile);
     if(count!==undefined&&count<=0)continue;
