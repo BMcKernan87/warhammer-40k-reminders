@@ -29,7 +29,13 @@ describe('11th edition formations at deployment and on arrival',()=>{
   const cue=(key:string)=>reminders.find(r=>r.id==='11e-necron-'+key);
   expect(cue('reserve-declaration')).toMatchObject({source,window:'Pre-battle',summary:expect.stringContaining('500 points')});
   expect(cue('reserve-declaration')!.units).not.toEqual(expect.arrayContaining([tech,warden,thralls]));
-  expect(cue('night-scythe-embark')!.units).toEqual([warrior,wraiths,id('Flayed Ones')]);
+  expect(cue('night-scythe-embark')!.units).toEqual([wraiths,id('Flayed Ones')]);
+  expect(cue('night-scythe-embark')!.summary).toContain('exclude Necron Warriors#1');
+  const occupied=cue('night-scythe-reserves-Night Scythe#1')!;
+  expect(occupied.units).toEqual([id('Night Scythe'),id('Flayed Ones')]);
+  expect(occupied.summary).toContain('Flayed Ones#1 (380 points)');
+  expect(occupied.summary).toContain('Canoptek Wraiths#1 (560 points) would exceed');
+  expect(cue('passenger-embark')?.units).toContain(warrior);
   expect(cue('ghost-ark-embark')!.summary).toContain(warrior);
   expect(cue('ghost-ark-embark')!.summary).not.toContain(wraiths);
   expect(cue('attached-abilities-Fight')!.units).toEqual([warrior,wraiths]);

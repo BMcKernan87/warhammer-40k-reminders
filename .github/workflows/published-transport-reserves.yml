@@ -34,6 +34,7 @@ on:
       - src/mechanicus-transports.ts
       - src/transport-matching.ts
       - src/necron-retinues.ts
+      - src/necron-deployment.ts
       - src/space-marines-transports.ts
       - src/datasheets-2026.ts
       - scripts/check-occupied-reserves.mjs

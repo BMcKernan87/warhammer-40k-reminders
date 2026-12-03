@@ -15,6 +15,28 @@ const declaration=(a:ReturnType<typeof army>)=>generate11thReminders(a).find(r=>
 // https://wahapedia.ru/wh40k11ed/factions/necrons/Doom-Scythe
 // https://wahapedia.ru/wh40k11ed/factions/necrons/Night-Scythe
 describe('Necron compulsory reserves and Night Scythe arrival',()=>{
+ it('allows exactly 500 points but excludes a second identical formation at its later copy prices',()=>{
+  let a=army('Doom Scythe','Night Scythe','Canoptek Wraiths','Canoptek Wraiths','Technomancer','Technomancer');
+  for(const id of ['Technomancer#1','Technomancer#2'])a=setInstanceAttachment(a,id,null);
+  a=setInstanceAttachment(a,'Technomancer#1','Canoptek Wraiths#1');
+  a=setInstanceAttachment(a,'Technomancer#2','Canoptek Wraiths#2');
+  const rows=generate11thReminders(a);
+  const transport=rows.find(r=>r.title==='Night Scythe#1 · starting reserves')!;
+  expect(transport.units).toEqual(['Night Scythe#1','Canoptek Wraiths#1']);
+  expect(transport.summary).toContain('Canoptek Wraiths#1 (500 points)');
+  expect(transport.summary).toContain('Canoptek Wraiths#2 (530 points) would exceed');
+  const larger=generate11thReminders({...a,battleSize2026:'Strike Force'}).find(r=>r.title===transport.title)!;
+  expect(larger.units).toContain('Canoptek Wraiths#2');
+ });
+ it('keeps each Ghost Ark occupied before allocating infantry to any starting Night Scythe',()=>{
+  let a=army('Ghost Ark','Ghost Ark','Night Scythe','Night Scythe','Necron Warriors','Royal Warden','Flayed Ones');
+  a=setInstanceAttachment(a,'Royal Warden#1',null);
+  const rows=generate11thReminders(a);
+  expect(rows.find(r=>r.title==='Night Scythe · embarkation')?.units).toEqual(['Flayed Ones#1']);
+  const ships=rows.filter(r=>r.title.endsWith(' · starting reserves'));
+  expect(ships.map(r=>r.units)).toEqual([['Night Scythe#1','Flayed Ones#1'],['Night Scythe#2','Flayed Ones#1']]);
+  expect(rows.find(r=>r.title==='Night Scythe#1 · Invasion Beams')?.units).toContain('Royal Warden#1');
+ });
  it('deducts both Doom Scythes and prices a whole attached formation before offering optional reserves',()=>{
   let a=army('Doom Scythe','Doom Scythe','Royal Warden','Immortals','Immortals','Night Scythe');
   a={...setInstanceAttachment(a,'Royal Warden#1','Immortals#1'),battleSize2026:'Incursion',detachments2026:['Hand of the Dynasty']};

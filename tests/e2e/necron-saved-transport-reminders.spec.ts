@@ -101,7 +101,13 @@ for (const width of [390, 1280]) {
     // Only whole optional formations appear: no compulsory Doom Scythe or
     // separately listed Warden, Technomancer or joined Cryptothralls.
     await expect(declaration.locator('.rule-subjects')).toHaveText('Roster: Ghost Ark#1, Night Scythe#1, Necron Warriors#1, Canoptek Wraiths#1, Canoptek Doomstalker#1, Flayed Ones#1');
-    await expect(card('Night Scythe · embarkation').locator('.rule-subjects')).toHaveText(passengerSubjects);
+    const embark = card('Night Scythe · embarkation');
+    await expect(embark.locator('.rule-subjects')).toHaveText('Roster: Canoptek Wraiths#1, Flayed Ones#1');
+    await expect(embark).toContainText('exclude Necron Warriors#1');
+    const occupied = card('Night Scythe#1 · starting reserves');
+    await expect(occupied.locator('.rule-subjects')).toHaveText('Roster: Flayed Ones#1');
+    await expect(occupied).toContainText('Flayed Ones#1 (380 points)');
+    await expect(occupied).toContainText('Canoptek Wraiths#1 (560 points) would exceed');
     const ark = card('Ghost Ark · Dedicated Transport');
     await expect(ark).toContainText('Eligible formation candidates: Necron Warriors#1.');
     await expect(ark).not.toContainText('Canoptek Wraiths#1');
@@ -137,11 +143,15 @@ for (const width of [390, 1280]) {
     await expect(beams).toContainText('wholly within 6″');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+    await page.evaluate(() => {window.print = () => {document.documentElement.dataset.printRequested = 'yes';};});
+    await page.getByRole('button', {name: 'Print reminders'}).click();
+    await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'yes');
     await page.emulateMedia({media: 'print'});
     const printed = page.getByRole('region', {name: 'Printable army reminders'});
     await expect(printed).toBeVisible();
     const printCard = (title: string) => printed.locator('p').filter({has: page.getByText(title, {exact: true})});
     await expect(printCard('Declare Strategic Reserves')).toContainText('After compulsory Aircraft, 300 points remain');
+    await expect(printCard('Night Scythe#1 · starting reserves')).toContainText('Canoptek Wraiths#1 (560 points) would exceed');
     await expect(printCard('Night Scythe#1 · Quantum Invader')).toContainText('Your turn · during');
     await expect(printCard('Night Scythe#1 · Quantum Invader')).toContainText('Move Units step');
     await expect(printCard('Choose disembark mode')).toContainText('set every model wholly within 3″');
@@ -151,7 +161,13 @@ for (const width of [390, 1280]) {
     const printedAircraft = printed.locator('p').filter({has: page.locator('strong').filter({hasText: /^Aircraft · /})});
     await expect(printedAircraft).toHaveCount(6);
     await expect(printedAircraft.locator('.rule-subjects')).toHaveText(Array(6).fill('Roster: Doom Scythe#1'));
-    await verifyPrint(page, info);
+    await expect(sheet).toBeHidden();
+    const phases = printed.getByRole('heading', {level: 3});
+    await expect(phases).toHaveCount(11);
+    for (const phase of await phases.all()) await expect(phase).toBeVisible();
+    // Playwright exports tagged PDFs on Chromium. Both engines exercise the
+    // print command and the real print styles with the Fight filter in effect.
+    if (info.project.use.browserName === 'chromium') await verifyPrint(page, info);
     expect(errors).toEqual([]);
   });
 }
