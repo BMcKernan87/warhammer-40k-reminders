@@ -17,8 +17,15 @@ for(const [table,name,clause] of printed){
   const entry=table.find(r=>r.detachment==='Obeisance Phalanx'&&normal(r.name)===normal(name));
   assert.match(normal(entry?.description??''),clause,name);
 }
-assert.match(normal(await readFile(packPath,'utf8')),/worthy foes detachment rule.*?your command phase, select one enemy unit.*?noble, lychguard or triarch unit.*?add 1 to the wound roll/,'Publisher Necrons p.29');
-assert.match(normal(await readFile(corePath,'utf8')),/snap shooting 15\.09.*?each attack only hits on an unmodified hit roll of 6.*?cannot re.roll hit rolls/,'Publisher Core p.57');
+// Some Poppler releases join adjacent words in these PDFs. Check the complete
+// clauses on the same published page independently of its typographic spacing.
+async function checkPage(path,clauses,label){
+  const compact=value=>value.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const pages=(await readFile(path,'utf8')).split('\f').map(compact);
+  assert(pages.some(page=>clauses.every(clause=>page.includes(compact(clause)))),label);
+}
+await checkPage(packPath,['Worthy Foes Detachment Rule','In your Command phase, select one enemy unit','Noble, Lychguard or Triarch unit from your army','add 1 to the Wound roll'],'Publisher Necrons p.29');
+await checkPage(corePath,['Snap Shooting 15.09','Each attack only hits on an unmodified hit roll of 6','You cannot re-roll hit rolls'],'Publisher Core p.57');
 
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
