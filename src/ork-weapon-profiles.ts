@@ -46,7 +46,8 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
  const infantry=formationKeywords.has('INFANTRY');
  const shootaBoyz=detachments.includes('Shoota Boyz')&&infantry;
  const green=detachments.includes('Green Tide');
- const sustainedMelee=detachments.includes('War Horde')||(green&&!!boyz)
+ const horde=detachments.includes('War Horde');
+ const sustainedMelee=horde||(green&&!!boyz)
   ||(detachments.includes('Bully Boyz')&&(formationKeywords.has('MEGANOBZ')||formationKeywords.has('NOBZ')));
  const hunt=detachments.includes('Da Big Hunt')&&formationKeywords.has('BEAST SNAGGA');
  const snazz=upgrades.includes('000011132003');
@@ -73,6 +74,11 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
   if(phase==='Shooting'){
    const range=profile.statline?.match(/^(\d+)″/);
    if(range&&profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a)))notes.push('half range '+Number(range[1])/2+'″');
+   if(range&&horde&&!overwatch&&!returnFire){
+    const rapid=profile.abilities.map(a=>/^rapid fire (\d+)$/i.exec(a)).find(Boolean);
+    const extra=1+Number(rapid?.[1]??0),half=Number(range[1])/2;
+    notes.push('With Close-range Dakka (1CP), Rapid Fire '+extra+' within '+half+'″'+(shootaBoyz?' or '+(half+1.5)+'″ while riled up':''));
+   }
    if(range&&shootaBoyz){
     const extra=Number(range[1])+3;
     const half=profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a))?', half range '+extra/2+'″':'';
@@ -86,6 +92,14 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
     notes.push('After this Infantry formation charges this turn, Mob-handed Brutality grants Lethal Hits against targets with neither Monster nor Vehicle');
    if(sustainedMelee&&profile.abilities.some(a=>/^sustained hits \d+:/i.test(a)))
     notes.push('Use only the best applicable Sustained Hits value for this attack');
+   if(horde&&formationKeywords.has('VEHICLE')&&!formationKeywords.has('WALKER')&&!formationKeywords.has('AIRCRAFT')){
+    const cleave=profile.abilities.map(a=>/^cleave (\d+)$/i.exec(a)).find(Boolean);
+    notes.push('After charging, Mow ’Em Down (1CP) gives Cleave '+(1+Number(cleave?.[1]??0))+'. Against one target, add that many attack dice for each five models in it');
+   }
+   if(green&&boyz){
+    const attacks=profile.statline?.match(/^A (\d+),/);
+    if(attacks)notes.push('After charging, Unbridled Carnage (1CP) gives this weapon A '+(Number(attacks[1])+1+(squad.unit==='Warboss'?3:0))+(squad.unit==='Warboss'?' including Might Is Right':''));
+   }
    if(squad.unit==='Warboss'){
     const values=profile.statline?.match(/^A (\d+), WS [^,]+, S (\d+),/);
     if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+(Number(values[1])+3)+' and S '+(Number(values[2])+2));

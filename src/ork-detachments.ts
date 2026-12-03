@@ -47,7 +47,7 @@ const strats:Record<typeof ORK_STRATAGEMS[number]['id'],string>={
  '000008873002':'Select any number of friendly Orks Infantry units within 3″ of the Squigbuggies. Each selected unit heals 3 wounds.',
  '000008873003':'When selected to shoot, the Speed Freeks unit’s ranged attacks gain Sustained Hits 1.',
  '000011145002':'When the Mek Gunz shoot, choose Lethal Hits, Sustained Hits 1, or both along with Hazardous for the ranged attacks.',
- '000011137004':'When an enemy targets other friendly Orks Infantry within 3″ of the selected Gretchin, a hit against that Infantry ends its attack sequence and causes one mortal wound to the Gretchin instead while a Gretchin model remains on the battlefield.',
+ '000011137004':'When an enemy targets other friendly Orks Infantry within 3″ of the selected Gretchin, each successful ranged Hit roll ends that attack and inflicts one mortal wound on the Gretchin while a model in their unit remains on the battlefield. Torrent automatically hits without a Hit roll, so those attacks resolve against the Infantry.',
  '000011137003':'After an enemy ends a move within 8″ of this unengaged Gretchin unit, make a Normal move up to D6″. An attached Gretchin unit can move up to 6″ instead.',
  '000011137002':'After an enemy attacks, replace the just-destroyed Gretchin with an identical new unit in Strategic Reserves at full starting strength and wounds.',
  '000011141004':'When selected to shoot, this Infantry unit’s ranged attacks gain Sustained Hits 1.',
@@ -63,7 +63,7 @@ const strats:Record<typeof ORK_STRATAGEMS[number]['id'],string>={
  '000008366004':'When an enemy targets a non-Titanic unit, roll a D6 for a model destroyed before its unit fights, adding 1 if riled up. On 4+ leave that model until the unit fights or phase end.',
  '000008366003':'When the unit is selected to fight, its melee attacks gain Lethal Hits.',
  '000011133004':'After an enemy finishes shooting and hits this unit, shoot using normal shooting. Only that enemy may be targeted.',
- '000011133003':'After shooting, this unengaged unit may make a Normal move up to 6″ that ends within range of an objective. It then cannot declare a charge until turn end.',
+ '000011133003':'After shooting, this unengaged unit may make a Normal move up to 6″ that ends within range of an objective. Using Grab It prevents a charge until turn end, even if you decline the move.',
  '000011133002':'When the transport shoots, ranged attacks made with weapons selected through Firing Deck gain +1 to Hit.',
 };
 
@@ -85,6 +85,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
  const all=forms.map(f=>f.root),wagons=byTag('WAGON');
  const infantry=byTag('INFANTRY'),aircraft=byTag('AIRCRAFT'),gretchin=byTag('GRETCHIN'),freeks=byTag('SPEED FREEKS');
  const psykers=members.filter(s=>rule(s)?.psychic);
+ const protectedInfantry=infantry.filter(s=>!tagged(get(s),'GRETCHIN'));
  const eligibleTransports=byTag('TRANSPORT');
  const carries=(t:RosterInstance,p:RosterInstance)=>t.id!==p.id&&orkTransportCanCarry(army,t,p);
  const passengers=(t:RosterInstance)=>all.filter(p=>carries(t,p));
@@ -104,12 +105,16 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
   const names=permanent.filter(f=>scope.includes(f)).map(f=>f.root.id);
   return names.length?' Already riled up while the source model survives: '+names.join(', ')+'.':'';
  };
+ const dreadPower=(scope:typeof waaagh)=>{
+  const walkers=has('Dread Mob')?scope.filter(f=>tagged(f,'WALKER')&&!permanent.includes(f)):[];
+  return walkers.length?' If you used Dread Power on one of these Walkers, that unit stays riled up until your next turn starts: '+walkers.map(f=>f.root.id).join(', ')+'.':'';
+ };
  const firing=waaagh.filter(shoots);
  add('war-cry','Waaagh! · War Cry (once per battle)','Command','either','start','Once per battle per army, at the start of either Command phase, all friendly units with Waaagh! become riled up through the end of the next turn.',participants,'army');
- add('advance','Waaagh! · re-roll advances','Movement','own','during','These units can re-roll Advance rolls. While riled up, an Advance leaves them eligible to declare a charge.',advancing,'army');
- add('riled-assault','Waaagh! · riled-up Assault','Shooting','own','during','While riled up, the unit’s ranged attacks gain Assault.'+active(firing),firing.map(f=>f.root),'army');
- add('riled-charge','Waaagh! · charge after advancing','Charge','own','during','If riled up when selected to Advance, the unit can still declare a charge.',advancing,'army');
- const protection='When an attack allows a saving throw, models in these units have a 5+ invulnerable save while riled up.'+active(waaagh);
+ add('advance','Waaagh! · re-roll advances','Movement','own','during','These units can re-roll Advance rolls. While riled up, an Advance leaves them eligible to declare a charge.'+dreadPower(waaagh),advancing,'army');
+ add('riled-assault','Waaagh! · riled-up Assault','Shooting','own','during','While riled up, the unit’s ranged attacks gain Assault.'+active(firing)+dreadPower(firing),firing.map(f=>f.root),'army');
+ add('riled-charge','Waaagh! · charge after advancing','Charge','own','during','If riled up when selected to Advance, the unit can still declare a charge.'+dreadPower(waaagh),advancing,'army');
+ const protection='When an attack allows a saving throw, models in these units have a 5+ invulnerable save while riled up.'+active(waaagh)+dreadPower(waaagh);
  add('riled-save-move','Waaagh! · riled-up protection','Movement','either','during','When resolving Fire Overwatch or another permitted reaction. '+protection,participants,'army');
  add('riled-save','Waaagh! · riled-up protection','Shooting','either','during',protection,participants,'army');
  add('riled-save-fight','Waaagh! · riled-up protection','Fight','either','during',protection,participants,'army');
@@ -174,9 +179,10 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    switch(strat.id){
     case '000010800002':return canBoard(f.root)&&tagged(f,'INFANTRY');
     case '000010800003':return isEligibleCarrier(f.root);
+    case '000008366005':return !tagged(f,'AIRCRAFT','WALKER');
     case '000008882003':return f.count>=13;
     case '000008873002':return infantry.length>0;
-    case '000011137004':return tagged(f,'GRETCHIN')&&forms.some(other=>other.root.id!==f.root.id&&tagged(other,'INFANTRY')&&!tagged(other,'GRETCHIN'));
+    case '000011137004':return tagged(f,'GRETCHIN')&&protectedInfantry.length>0;
     case '000008366002':return f.group.length>1&&tagged(f,'INFANTRY');
     case '000011133002':return f.group.some(s=>rule(s)?.firingDeck)&&passengers(f.root).some(p=>shoots(get(p)));
     case '000011156003':case '000011152003':case '000011141002':case '000011141003':case '000011141004':case '000008366007':case '000011133004':return shoots(f)||strat.id==='000011156003';
@@ -184,10 +190,15 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    }
   });
   const title=strat.name.toLowerCase().replace(/(^|[\s‑-])\p{L}/gu,s=>s.toUpperCase())+' · '+strat.cp+'CP';
+  let effect=strats[strat.id];
+  const eligibleRecipients=strat.id==='000008882003'?all:strat.id==='000008873002'?infantry:strat.id==='000011137004'?protectedInfantry:undefined;
+  if(eligibleRecipients?.length)effect+=' Eligible formations on this roster: '+eligibleRecipients.map(s=>s.id).join(', ')+'.';
+  if(strat.id==='000009796003')give('mission-action','Mind Mostly on the Mission · action eligibility','Shooting','own','during','If this unit used Mind Mostly on the Mission as it Advanced or Fell Back, that move leaves it eligible to start an action. Check its other action conditions before choosing how to shoot.',targets);
+  if(strat.id==='000011133003')give('grab-charge','Grab It · charge restriction','Charge','own','during','If you used Grab It on this unit after it shot, it cannot declare a charge this turn. This applies even if it stayed still.',targets);
   for(const w of strat.windows){
    const recipients=w.phase==='Shooting'&&strat.id==='000011156003'?targets.filter(s=>shoots(get(s))):targets;
-   if(strat.both)for(const when of ['start','end'] as const)add(strat.id+'-'+w.phase+'-'+when,title,w.phase,w.turn,when,strats[strat.id],recipients);
-   else give(strat.id,title,w.phase,w.turn,strat.timing,strats[strat.id],recipients);
+   if(strat.both)for(const when of ['start','end'] as const)add(strat.id+'-'+w.phase+'-'+when,title,w.phase,w.turn,when,effect,recipients);
+   else give(strat.id,title,w.phase,w.turn,strat.timing,effect,recipients);
   }
  }
  for(const bearer of members){

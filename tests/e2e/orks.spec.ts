@@ -131,3 +131,34 @@ test('a Weirdboy’s purchased weapon survives reload and prints its attached-un
   await expect(section).toContainText('S 8 (Wurrband, printed 5)');
  }
 });
+
+test('a saved Taktikal and Wreckas roster prints the later decisions with the correct units',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Orks');
+ await page.getByLabel('2026 battle size').selectOption('Strike Force');
+ await page.getByRole('checkbox',{name:/Taktikal Brigade/}).check();
+ await page.getByRole('checkbox',{name:/Wreckas/}).check();
+ await addUnits(page,['Warboss','Boyz','Flash Gitz']);
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const region=page.getByRole('region',{name:'Phase reminders'});
+ const card=(title:string)=>region.locator('.check').filter({has:page.getByText(title,{exact:true})});
+ const action='Mind Mostly on the Mission · action eligibility',charge='Grab It · charge restriction';
+ await region.getByLabel('Show phase').selectOption('Shooting');
+ await expect(card(action)).toHaveCount(1);
+ await expect(card(action).locator('.rule-subjects')).toContainText('Boyz#1');
+ await expect(card(action).locator('.rule-subjects')).not.toContainText('Flash Gitz');
+ await expect(card(charge)).toHaveCount(0);
+ await region.getByLabel('Show phase').selectOption('Charge');
+ await expect(card(charge)).toContainText('even if it stayed still');
+ await expect(card(charge).locator('.rule-subjects')).toContainText('Flash Gitz#1');
+ await expect(card(charge).locator('.rule-subjects')).not.toContainText('Boyz#1');
+ await page.emulateMedia({media:'print'});
+ const sheet=page.getByRole('region',{name:'Printable army reminders'});
+ for(const [phase,title] of [['Shooting',action],['Charge',charge]]){
+  const section=sheet.locator('section').filter({has:page.getByRole('heading',{name:phase,exact:true})});
+  await expect(section.getByText(title,{exact:true})).toHaveCount(1);
+  await expect(section.getByText(title,{exact:true})).toBeVisible();
+ }
+});

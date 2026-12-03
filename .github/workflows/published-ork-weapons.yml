@@ -15,6 +15,7 @@ on:
       - scripts/check-ork-weapon-profiles.mjs
       - scripts/check-ork-purchased-weapons.mjs
       - scripts/check-ork-primary-detachments.mjs
+      - scripts/check-ork-stratagems.mjs
       - .github/workflows/published-ork-weapons.yml
 permissions:
   contents: read
@@ -39,3 +40,5 @@ jobs:
         run: node scripts/check-ork-purchased-weapons.mjs
       - name: Exercise each current Ork primary detachment through legal musters
         run: node scripts/check-ork-primary-detachments.mjs
+      - name: Compare every matched-play Ork Stratagem with its cost, activation and generated effect
+        run: node scripts/check-ork-stratagems.mjs
