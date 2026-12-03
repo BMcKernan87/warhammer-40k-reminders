@@ -77,3 +77,49 @@ it('offers the optional Atomic augmentation only when the Cryptek formation shoo
  expect(rows.some(r=>r.title===joined+' · Nanosaturation · weapon profiles')).toBe(true);
  expect(weapons(rows,second,'Shooting','own')).not.toContain('Atomic Disintegrators');
 });
+
+it('chooses the Conclave ability after selecting a joined formation and before choosing its shooting type, including a melee-only Cryptek',()=>{
+ let a=individualArmy({...newSelection('Necrons'),battleSize2026:'Strike Force',detachments2026:['Cryptek Conclave'],
+  units:{'Orikan the Diviner':1,Immortals:2,Cryptothralls:1,'Doomsday Ark':1},warlordId:'Orikan the Diviner#1'});
+ a=setRetinue(setInstanceAttachment(a,'Orikan the Diviner#1',joined),'Cryptothralls#1',joined);
+ legal(a);
+ const rows=generate11thReminders(JSON.parse(JSON.stringify(a)));
+ const movement=rows.find(r=>r.id==='11e-necron-weapon-movement-'+joined);
+ expect(movement).toMatchObject({turn:'own',timing:'during',summary:expect.stringContaining('before choosing its shooting type')});
+ expect(movement?.summary).toContain('keep every model’s move to 3″ or less');
+ expect(movement?.summary).not.toContain('already have Assault from Cryptek Conclave');
+ for(const id of [joined,'Cryptothralls#1']){
+  const own=weapons(rows,id,'Shooting','own');
+  expect(own.match(/choose one Technosorcerous Augmentation/g)).toHaveLength(1);
+  expect(own).toContain('Anti-Mounted 4+');
+  expect(own).not.toContain('If a model in this formation gained Cryptek');
+  expect(own).toMatch(/Molecular Targeting.*Wound roll modifiers until phase end/);
+  expect(own).toContain('If Animus Curse previously marked this enemy');
+  expect(weapons(rows,id,'Movement','opponent')).not.toContain('Technosorcerous');
+  expect(weapons(rows,id,'Movement','opponent')).not.toMatch(/Animus Curse|Molecular Targeting/);
+  expect(weapons(rows,id,'Fight','either')).not.toContain('Technosorcerous');
+  expect(weapons(rows,id,'Fight','either')).toMatch(/Molecular Targeting.*Wound roll modifiers until phase end/);
+ }
+ expect(weapons(rows,second,'Shooting','own')).toContain('If a model in this formation gained Cryptek from Synergistic Empowerment');
+ expect(weapons(rows,'Doomsday Ark#1','Shooting','own')).not.toContain('Technosorcerous');
+ expect(weapons(rows,'Doomsday Ark#1','Shooting','own')).toContain('Molecular Targeting');
+ expect(weapons(rows,'Doomsday Ark#1','Shooting','own')).not.toContain('Wound roll modifiers');
+ expect(weapons(rows,second,'Shooting','own')).toContain('only if it gained the Cryptek keyword at phase start');
+ expect(weapons(rows,second,'Fight','either')).not.toContain('Wound roll modifiers');
+ expect(rows.find(r=>r.id==='11e-necron-cryconclave-augmentations')).toMatchObject({turn:'own',units:[joined]});
+ expect(rows.find(r=>r.id==='11e-necron-conclave-synergy-carryover')?.turn).toBe('own');
+ const noSource=individualArmy({...newSelection('Necrons'),detachments2026:['Cryptek Conclave'],units:{Overlord:1,Immortals:1}});
+ expect(weapons(generate11thReminders(noSource),joined,'Shooting','own')).not.toContain('Technosorcerous');
+});
+
+it('shows a Cryptek’s inherent Assault and augments the one-shot arrow only in its own shooting activation',()=>{
+ let a=setInstanceEquipment(army(['Cryptek Conclave']),lord,'Tachyon arrow and Overlord’s blade');
+ a=selectUpgrade2026(a,tech,'Atomic Disintegrators');legal(a);
+ const rows=generate11thReminders(a);
+ expect(rows.find(r=>r.id==='11e-necron-weapon-movement-'+joined)?.summary).toContain('Ranged weapons on '+tech+' already have Assault');
+ const arrows=rows.filter(r=>r.title.startsWith(lord)&&r.title.toLowerCase().includes('tachyon'));
+ const own=arrows.find(r=>r.window==='Shooting')!.summary;
+ expect(own).toContain('choose one Technosorcerous Augmentation');
+ expect(own.match(/Untapped Power \(1CP\)/g)).toHaveLength(1);
+ expect(arrows.find(r=>r.window==='Movement')!.summary).not.toContain('Technosorcerous');
+});
