@@ -15,7 +15,7 @@ import {sororitasCargoFormations,sororitasCarrierCapacity,sororitasSplitCargoFor
 import {tauCargoFormations,tauTransportCapacity} from './tau-transports';
 import {thousandSonsCargoFormations} from './thousand-sons-transports';
 import {worldEatersCargoFormations} from './world-eaters-muster';
-import {votannCargoOption} from './votann-transports';
+import {votannCargoOption,votannSplitCargoFormations} from './votann-transports';
 import type {AgentReserveSplit} from './agent-reserve-passengers';
 
 type Cargo=(army:ArmySelection,carrier:RosterInstance,roster:readonly RosterInstance[])=>{root:RosterInstance}[];
@@ -23,6 +23,10 @@ const rhinos:Partial<Record<ArmySelection['faction'],Cargo>>={
  'Chaos Space Marines':csmCargoFormations,'Death Guard':deathGuardCargoFormations,
  'Emperor’s Children':emperorsChildrenCargoFormations,'Thousand Sons':thousandSonsCargoFormations,
 };
+
+function bothPartsFit(halves:readonly [number,number],anchor:number,companion:number):boolean{
+ return halves[0]<=Math.min(anchor,companion)&&halves[1]<=Math.max(anchor,companion);
+}
 
 /** Use each faction's existing physical-model seat and attachment checks. A
  * known empty passenger list is distinct from an unsupported carrier. */
@@ -46,10 +50,8 @@ export function dedicatedReservePassengers(army:ArmySelection,formations:ArmyFor
   for(const vehicle of vehicles){
    occupants.set(vehicle.id,sororitasCargoFormations(army,vehicle.body,roster).map(g=>g.root.id));
    for(const group of sororitasSplitCargoFormations(army,vehicle.body,roster)){
-    const companions=vehicles.filter(other=>other.id!==vehicle.id&&(
-     sororitasCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)||
-     sororitasSplitCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)
-    )).map(other=>other.id);
+    const companions=vehicles.filter(other=>other.id!==vehicle.id&&bothPartsFit(group.halves,
+     sororitasCarrierCapacity[vehicle.body.unit].spaces,sororitasCarrierCapacity[other.body.unit].spaces)).map(other=>other.id);
     addSplit(group.root.id,vehicle.id,companions);
    }
   }
@@ -60,10 +62,10 @@ export function dedicatedReservePassengers(army:ArmySelection,formations:ArmyFor
   for(const vehicle of vehicles){
    occupants.set(vehicle.id,drukhariCargoFormations(army,vehicle.body,roster).map(g=>g.root.id));
    for(const group of drukhariSplitCargoFormations(army,vehicle.body,roster)){
-    const companions=vehicles.filter(other=>other.id!==vehicle.id&&(
-     drukhariCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)||
-     drukhariSplitCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)
-    )).map(other=>other.id);
+    const companions=vehicles.filter(other=>{
+     const capacity=drukhariCarrierCapacity[other.body.unit];
+     return other.id!==vehicle.id&&capacity.kind===group.kind&&bothPartsFit(group.halves,drukhariCarrierCapacity[vehicle.body.unit].spaces,capacity.spaces);
+    }).map(other=>other.id);
     addSplit(group.root.id,vehicle.id,companions);
    }
   }
@@ -74,10 +76,10 @@ export function dedicatedReservePassengers(army:ArmySelection,formations:ArmyFor
   for(const vehicle of vehicles){
    occupants.set(vehicle.id,aeldariCargoFormations(army,vehicle.body,roster).map(g=>g.root.id));
    for(const group of aeldariSplitCargoFormations(army,vehicle.body,roster)){
-    const companions=vehicles.filter(other=>other.id!==vehicle.id&&(
-     aeldariCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)||
-     aeldariSplitCargoFormations(army,other.body,roster).some(g=>g.root.id===group.root.id)
-    )).map(other=>other.id);
+    const companions=vehicles.filter(other=>{
+     const capacity=aeldariCarrierCapacity[other.body.unit];
+     return other.id!==vehicle.id&&group.kinds.includes(capacity.kind)&&bothPartsFit(group.halves,aeldariCarrierCapacity[vehicle.body.unit].spaces,capacity.spaces);
+    }).map(other=>other.id);
     addSplit(group.root.id,vehicle.id,companions);
    }
   }
@@ -88,10 +90,7 @@ export function dedicatedReservePassengers(army:ArmySelection,formations:ArmyFor
   for(const vehicle of vehicles){
    const choices=formations.flatMap(group=>{const choice=votannCargoOption(army,vehicle.body,group.body);return choice?[{group,choice}]:[];});
    occupants.set(vehicle.id,choices.filter(({choice})=>!choice.split).map(({group})=>group.id));
-   for(const {group,choice} of choices)if(choice.split){
-    const companions=vehicles.filter(other=>other.id!==vehicle.id&&!!votannCargoOption(army,other.body,group.body)).map(other=>other.id);
-    addSplit(group.id,vehicle.id,companions);
-   }
+   for(const split of votannSplitCargoFormations(army,vehicle.body,roster))addSplit(split.root.id,vehicle.id,split.companions);
   }
   return {occupants,reserveSplits};
  }

@@ -2,6 +2,37 @@ import {expect,test,type Page} from '@playwright/test';
 import {verifyPrint} from './printed-phases';
 
 const sisters='Battle Sisters Squad',dominions='Dominion Squad',rhino='Sororitas Rhino';
+for(const [second,width] of [[rhino,390],['Immolator',1280]] as const)test(`Sisters split six and seven models between an Immolator and ${second} at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Adepta Sororitas');
+ await page.getByLabel('2026 battle size').selectOption('Incursion');
+ await page.getByRole('checkbox',{name:/Hallowed Martyrs/}).check();
+ const leader='Aestred Thurga And Agathae Dolan';
+ for(const unit of [sisters,leader,'Dialogus','Immolator',second]){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ for(const unit of [leader,'Dialogus'])await field(page,'Attach squad',unit).selectOption(sisters+'#1');
+ await page.getByLabel('Warlord',{exact:true}).selectOption(leader+'#1');
+ await page.reload();
+ await expect(field(page,'Attach squad','Dialogus')).toHaveValue(sisters+'#1');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+ const card=sheet.locator('.check').filter({has:page.getByText('Declare Strategic Reserves',{exact:true})});
+ if(second===rhino){
+  await expect(card.locator('.rule-subjects')).toContainText(rhino+'#1');
+  await expect(card.locator('.rule-subjects')).toContainText(sisters+'#1');
+ }else{
+  await expect(card).toContainText('No additional formation can be declared within that allowance');
+  await expect(card.locator('.rule-subjects')).toHaveCount(0);
+ }
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'}).getByText('Declare Strategic Reserves',{exact:true}).locator('..');
+ if(second===rhino)await expect(printed).toContainText(rhino+'#1');
+ else await expect(printed).toContainText('No additional formation can be declared within that allowance');
+});
 const borrowedPriest='Ministorum Priest (Assigned Agent)',borrowedSanctifiers='Sanctifiers (Assigned Agent)';
 const escaped=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const field=(page:Page,kind:string,unit:string,n=1)=>page.getByLabel(kind+' '+unit+'#'+n,{exact:true});

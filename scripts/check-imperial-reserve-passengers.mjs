@@ -8,6 +8,14 @@ import {createServer} from 'vite';
 // 2026-12-03: native and Final Day Tyrannocytes use the same printed exception.
 const seedingClauses=['must start the battle in Reserves','maximum number of Reserves units','must immediately disembark','20 Tyranids Infantry models','1 Tyranids Monster model with a Wounds characteristic of 12 or less','takes up the space of 3 models'];
 const cards=[
+ ['Adepta Sororitas','Immolator','adepta-sororitas/Immolator',100,115,['transport capacity of 6','as equal a number of models as possible','must start the battle embarked']],
+ ['Adepta Sororitas','Sororitas Rhino','adepta-sororitas/Sororitas-Rhino',65,75,['transport capacity of 12']],
+ ['Aeldari','Ynnari Venom','aeldari/Ynnari-Venom',65,75,['transport capacity of 6','as equal a number of models as possible','must start the battle embarked']],
+ ['Aeldari','Ynnari Raider','aeldari/Ynnari-Raider',70,80,['transport capacity of 11']],
+ ['Drukhari','Venom','drukhari/Venom',65,75,['transport capacity of 6','as equal a number of models as possible','must start the battle embarked']],
+ ['Drukhari','Raider','drukhari/Raider',75,85,['transport capacity of 11']],
+ ['Leagues of Votann','Sagitaur','leagues-of-votann/Sagitaur',85,95,['transport capacity of 6','select one Hearthkyn Warriors unit','must start the battle embarked']],
+ ['Leagues of Votann','Kapricus Carrier','leagues-of-votann/Kapricus-Carrier',70,80,['transport capacity of 5','select one Hernkyn Yaegir unit','must start the battle embarked']],
  ['Tyranids','Tyrannocyte','tyranids/Tyrannocyte',80,90,seedingClauses],
  ['Genestealer Cults','Tyrannocyte','genestealer-cults/Tyrannocyte',80,90,seedingClauses],
  ['Grey Knights','Rhino','grey-knights/Rhino',70,80,['12 Grey Knights Infantry models','cannot transport Terminator models']],
@@ -46,6 +54,15 @@ try{
  }
  const reserve=army=>sheet.generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves');
  const {rosterFindings}=await server.ssrLoadModule('/src/roster-findings.ts');
+ for(const [second,shouldFit] of [['Immolator',false],['Sororitas Rhino',true]]){
+  const leader='Aestred Thurga And Agathae Dolan',body='Battle Sisters Squad#1';
+  const vehicles=second==='Immolator'?{Immolator:2}:{Immolator:1,[second]:1};
+  let army={...build('Adepta Sororitas',{...vehicles,'Battle Sisters Squad':1,[leader]:1,Dialogus:1}),
+    warlordId:leader+'#1',detachments2026:['Hallowed Martyrs']};
+  army=roster.setInstanceAttachment(roster.setInstanceAttachment(army,leader+'#1',body),'Dialogus#1',body);
+  assert.equal(rosterFindings(army).filter(f=>f.severity==='error').length===0,shouldFit,'Muster for a 6/7 split with '+second);
+  assert.equal(reserve(army).units.includes('Immolator#1'),shouldFit,'Reserve declaration for a 6/7 split with '+second);
+ }
  for(const faction of ['Tyranids','Genestealer Cults']){
   const native=faction==='Tyranids',warlord=native?'Tervigon':'Magus';
   const army={...build(faction,{Tyrannocyte:4,Lictor:1,[warlord]:1}),warlordId:warlord+'#1',detachments2026:[native?'Vanguard Onslaught':'Final Day']};
