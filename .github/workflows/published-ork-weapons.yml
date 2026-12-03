@@ -16,6 +16,7 @@ on:
       - scripts/check-ork-purchased-weapons.mjs
       - scripts/check-ork-primary-detachments.mjs
       - scripts/check-ork-stratagems.mjs
+      - scripts/check-ork-enhancements.mjs
       - .github/workflows/published-ork-weapons.yml
 permissions:
   contents: read
@@ -42,3 +43,5 @@ jobs:
         run: node scripts/check-ork-primary-detachments.mjs
       - name: Compare every matched-play Ork Stratagem with its cost, activation and generated effect
         run: node scripts/check-ork-stratagems.mjs
+      - name: Price, equip, exercise and remove every current matched-play Ork enhancement
+        run: node scripts/check-ork-enhancements.mjs
