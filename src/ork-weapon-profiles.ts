@@ -35,12 +35,23 @@ export function orkWreckasReturnFire(army:ArmySelection,members:readonly RosterI
  return !!army.detachments2026?.includes('Wreckas')&&members.some(m=>m.unit==='Flash Gitz'||m.unit==='Tankbustas');
 }
 
+function plusDamage(damage:string,amount:number){
+ const dice=damage.match(/^(D[36])(?:\+(\d+))?$/);
+ return dice?dice[1]+'+'+(Number(dice[2]??0)+amount):String(Number(damage)+amount);
+}
+
 export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:KnightCardStats,members:readonly RosterInstance[],phase:'Fight'|'Shooting',overwatch:boolean,granted?:Profile,returnFire=false):string {
  const dakka=members.find(m=>['Big Mek','Big Mek In Mega Armour','Big Mek With Shokk Attack Gun'].includes(m.unit));
  const ignoresCover=!!dakka||members.some(m=>m.unit==='Nazdreg'||m.unit==='Mek');
  const boyz=members.find(m=>m.unit==='Boyz');
  const detachments=army.detachments2026??[];
  const upgrades=members.map(m=>activeOrkUpgrade(army,m)?.id);
+ const ownUpgrade=activeOrkUpgrade(army,squad)?.id;
+ const glowy=ownUpgrade==='000011140002',showOff=ownUpgrade==='000008881002',brutal=ownUpgrade==='000011148003';
+ const throat=upgrades.includes('000009795003');
+ const formationSize=members.reduce((total,m)=>total+(m.models??sizes.get(m.unit)??1),0);
+ const meleeAttacks=(base:number)=>!showOff?String(base):formationSize>=11
+  ?(base+2)+' with 11+ surviving models or '+(base+1)+' below 11':String(base+1);
  const squigs=upgrades.includes('000011140003');
  const formationKeywords=new Set(members.flatMap(m=>[...orkKeywords(army,m)]));
  const infantry=formationKeywords.has('INFANTRY');
@@ -52,7 +63,7 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
  const hunt=detachments.includes('Da Big Hunt')&&formationKeywords.has('BEAST SNAGGA');
  const snazz=upgrades.includes('000011132003');
  const psychic=detachments.includes('Wurrband')&&orkKeywords(army,squad).has('PSYKER');
- const strength=1+Math.floor(members.reduce((total,m)=>total+(m.models??sizes.get(m.unit)??1),0)/5);
+ const strength=1+Math.floor(formationSize/5);
  const profiles=(granted?[granted]:card.weapons).map(p=>{
   if(p.phase!==phase||!p.statline)return p;
   let line=p.statline;
@@ -60,7 +71,13 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
    line=line.replace(/^(\d+)″/,(_,base:string)=>(Number(base)+3)+'″ (Targetin’ Squigs, printed '+base+'″)');
   if(psychic&&p.abilities.some(a=>/^psychic$/i.test(a)))
    line=line.replace(/\bS (\d+),/,(_,base:string)=>'S '+(Number(base)+strength)+' (Wurrband, printed '+base+'),');
+  if(brutal&&phase==='Fight')line=line.replace(/\bD (D[36](?:\+\d+)?|\d+)$/,(_,value:string)=>
+   'D '+plusDamage(value,1)+' (Brutal But Kunnin’, printed '+value+')');
   let abilities=p.abilities;
+  if(glowy&&phase==='Shooting'){
+   for(const gained of ['Anti-Infantry 4+','Devastating Wounds'])if(!abilities.some(a=>a.toLowerCase()===gained.toLowerCase()))abilities=[...abilities,gained];
+  }
+  if(throat&&phase==='Fight'&&!abilities.some(a=>/^lethal hits(?:$|: non.monster\/vehicle$)/i.test(a)))abilities=[...abilities,'Lethal Hits: Non-Monster/Vehicle'];
   if(snazz&&p.name.split(/\s+[–—-]\s+/)[0].toLowerCase()==='snazzgun'&&!abilities.some(a=>/^rapid fire/i.test(a)))abilities=[...abilities,'Rapid Fire 1'];
   if(sustainedMelee&&phase==='Fight'&&!abilities.some(a=>/^sustained hits \d+$/i.test(a)))abilities=[...abilities,'Sustained Hits 1'];
   return line===p.statline&&abilities===p.abilities?p:{...p,statline:line,abilities};
@@ -71,7 +88,13 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
    const ap=profile.statline?.match(/\bAP (-?\d+),/);
    if(ap)notes.push('Against a Monster or Vehicle, Da Hunt is On improves this weapon to AP '+(Number(ap[1])-1));
   }
+  if(ownUpgrade==='000011148005'&&!overwatch&&!profile.abilities.some(a=>/^torrent$/i.test(a)))
+   notes.push('Proper Killy allows this bearer to re-roll Hit rolls of 1');
   if(phase==='Shooting'){
+   if(glowy){
+    const hasHazard=profile.abilities.some(a=>/^hazardous$/i.test(a));
+    notes.push('Supa-glowy Fing requires two hazard rolls per selected Supa-Hazardous weapon after this unit shoots'+(hasHazard?'. With this weapon’s own Hazardous roll, make three for this weapon':''));
+   }
    const range=profile.statline?.match(/^(\d+)″/);
    if(range&&profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a)))notes.push('half range '+Number(range[1])/2+'″');
    if(range&&horde&&!overwatch&&!returnFire){
@@ -96,13 +119,23 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
     const cleave=profile.abilities.map(a=>/^cleave (\d+)$/i.exec(a)).find(Boolean);
     notes.push('After charging, Mow ’Em Down (1CP) gives Cleave '+(1+Number(cleave?.[1]??0))+'. Against one target, add that many attack dice for each five models in it');
    }
+   const attack=profile.statline?.match(/^A (\d+),/);
+   if(showOff&&attack)notes.push('Ferocious Show-off gives this bearer A '+meleeAttacks(Number(attack[1])));
+   if(ownUpgrade==='000008367002'){
+    const ap=profile.statline?.match(/\bAP (-?\d+),/);
+    if(ap)notes.push('After this formation charges, Headwoppa’s Killchoppa improves this bearer’s weapon to AP '+(Number(ap[1])-1));
+   }
+   if(members.some(m=>m.unit==='Warbikers')){
+    const values=profile.statline?.match(/\bS (\d+), AP -?\d+, D (D[36](?:\+\d+)?|\d+)/);
+    if(values)notes.push('After this formation charges, High-speed Carnage gives S '+(Number(values[1])+1)+' and D '+plusDamage(values[2],1));
+   }
    if(green&&boyz){
-    const attacks=profile.statline?.match(/^A (\d+),/);
-    if(attacks)notes.push('After charging, Unbridled Carnage (1CP) gives this weapon A '+(Number(attacks[1])+1+(squad.unit==='Warboss'?3:0))+(squad.unit==='Warboss'?' including Might Is Right':''));
+    const attacks=attack;
+    if(attacks)notes.push('After charging, Unbridled Carnage (1CP) gives this weapon A '+meleeAttacks(Number(attacks[1])+1+(squad.unit==='Warboss'?3:0))+(squad.unit==='Warboss'?' including Might Is Right':''));
    }
    if(squad.unit==='Warboss'){
     const values=profile.statline?.match(/^A (\d+), WS [^,]+, S (\d+),/);
-    if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+(Number(values[1])+3)+' and S '+(Number(values[2])+2));
+    if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+meleeAttacks(Number(values[1])+3)+' and S '+(Number(values[2])+2));
    }
   }
   if(psychic&&profile.abilities.some(a=>/^psychic$/i.test(a)))notes.push(squad.unit==='Kill Rig'?'For this Psyker transport, count models in the unit or embarked in it in groups of five for its further Strength bonus':'Recount surviving models for the additional Wurrband Strength per five');

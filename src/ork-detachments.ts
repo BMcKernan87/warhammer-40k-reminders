@@ -220,7 +220,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    continue;
   }
   switch(u.id){
-   case '000011136002':upon('Shooting','opponent','during','The upgraded Gretchin unit reduces its detection range by 3″.',unit);break;
+   case '000011136002':for(const phase of ['Movement','Shooting'] as const)upon(phase,'either','during','When an enemy checks whether it can see this unit, the upgraded Gretchin formation reduces its detection range by 3″.',unit);break;
    case '000011132002':upon('Pre-battle','either','end','After deployment, redeploy up to three friendly Orks Infantry units, including into Strategic Reserves regardless of how many units are already there.',infantry);break;
    case '000008872002':upon('Shooting','opponent','during','A unit that is not fully visible to the attacking model because of a model in this upgraded unit has cover against that attack.');break;
    case '000010799002':
@@ -236,7 +236,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000008885002':upon('Movement','opponent','during','Enemies Falling Back while engaged with this unit must use Desperate Escape. If your unit is riled up, those hazard rolls suffer −1.',unit);break;
    case '000011140002':
     if(ranged(bearer))upon('Shooting','own','during','The bearer’s ranged attacks gain Anti-Infantry 4+, Devastating Wounds and Supa-Hazardous. After shooting, make two hazard rolls per Supa-Hazardous weapon used.');break;
-   case '000008868002':upon('Movement','own','during','When this unit Falls Back, it remains eligible to charge.',unit);break;
+   case '000008868002':for(const phase of ['Movement','Charge'] as const)upon(phase,'own','during','When this unit Falls Back, it remains eligible to charge.',unit);break;
    case '000011144002':
     for(const phase of ['Movement','Shooting','Charge','Fight'] as const)upon(phase,phase==='Shooting'||phase==='Fight'?'either':'own','during','The bearer’s whole unit is riled up. Apply its 5+ invulnerable save, Assault on ranged attacks and permission to charge after Advancing.',unit);break;
    case '000008367002':upon('Fight','either','during','If the bearer’s unit charged this turn, improve the bearer’s melee AP by 1.');break;
@@ -249,8 +249,12 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011140003':if(shoots(form))upon('Shooting','own','during','The bearer’s unit gains 3″ range on ranged attacks other than Torrent attacks.',unit);break;
    case '000008877003':{
     const walkers=roots(f=>tagged(f,'WALKER')&&!tagged(f,'BIG MEK'));
-    if(walkers.length)upon('Shooting','opponent','during','The bearer gains Lone Operative while within 3″ of a friendly Orks Walker other than a Big Mek.');
-    upon('Shooting','own','during','Choose a friendly Orks Walker within 3″ of the bearer. Its attacks can re-roll Hit rolls of 1 until end of turn.',byTag('WALKER'));break;
+    if(walkers.length){
+     const sources=walkers.map(s=>s.id).join(', '),lone='While within 3″ of '+sources+', the bearer gains Lone Operative. Enemy models beyond 12″ cannot see or target the unit with indirect fire if every surviving model in its unit has Lone Operative.';
+     upon('Movement','either','during',lone);
+     upon('Shooting','either','during',lone);
+     give(u.id+'-'+bearer.id+'-select',bearer.id+' · '+u.name+' · select Walker','Shooting','own','during','While the bearer is within 3″ of a non-Big Mek Walker ('+sources+'), select a friendly Orks Walker within 3″. It re-rolls Hit rolls of 1 until turn end.',byTag('WALKER'));
+    }break;
    }
    case '000011144003':upon('Shooting','own','during','When this unit is selected to shoot, optionally roll a D6 for the bearer’s Shokk Attack Gun. On 1 it gains Torrent and the bearer dies after shooting. On 2–5 add one Attack. On 6 gain Sustained Hits 2.');break;
    case '000008367003':upon('Movement','own','during','Once per battle per army, make the bearer’s unit riled up until the start of your next turn.',unit);break;
@@ -260,7 +264,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
     upon('Movement','opponent','end','When firing Overwatch, each equipped Snazzgun gains one attack within half range.',unit);break;
    case '000008885003':
     if(!tagged(form,'VEHICLE')){upon('Pre-battle','either','during','The bearer’s unit gains Deep Strike.',unit);upon('Movement','own','during','When arriving from reserves, this unit may use Deep Strike.',unit);}break;
-   case '000008881003':for(const phase of attacks)upon(phase,'either','during','The upgraded Boyz unit has a 4+ Save.',unit);break;
+   case '000008881003':for(const phase of ['Movement','Shooting','Fight'] as const)upon(phase,'either','during','The upgraded Boyz unit has a 4+ Save.',unit);break;
    case '000010799003':{
     const valid=passengers(bearer).flatMap(p=>get(p).group).filter(s=>kw(s,'WARBOSS'));
     const options=[valid.some(s=>rule(s)?.motivates)?'Intimidating Motivation selects one friendly Orks unit.':'',valid.some(s=>rule(s)?.hunts)?'Keep Huntin’ selects one friendly Beast Snagga unit.':''].filter(Boolean);
@@ -273,16 +277,42 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011148004':{
     const transports=eligibleTransports.filter(t=>!tagged(get(t),'WALKER')&&carries(t,form.root));
     upon('Movement','own','during','While carrying this Warboss, a non-Walker transport gains +2″ Move.',transports);
-    for(const phase of attacks)upon(phase,'either','during','While carrying this Warboss, the non-Walker transport has a 5+ invulnerable save.',transports);break;
+    for(const phase of ['Movement','Shooting','Fight'] as const)upon(phase,'either','during','While carrying this Warboss, the non-Walker transport has a 5+ invulnerable save.',transports);break;
    }
-   case '000011144004':upon('Shooting','own','during','After this unit shoots, choose one enemy hit. Its Leadership rolls suffer −1 until the start of your next turn.');break;
+   case '000011144004':{
+    const hit='After this formation shoots, choose one enemy unit hit by its attacks. Its Leadership rolls suffer −1 until the start of your next turn.';
+    if(shoots(form)){
+     upon('Shooting','own','during',hit,unit);
+     if(!tagged(form,'TITANIC'))upon('Movement','opponent','end','When this formation shoots with Fire Overwatch. '+hit,unit);
+     if(orkWreckasReturnFire(army,form.group))add(u.id+'-'+bearer.id+'-return',bearer.id+' · '+u.name+' · return fire','Shooting','opponent','during',hit,unit,'detachment');
+    }
+    break;
+   }
    case '000011155004':
     upon('Pre-battle','either','during','The bearer has psyker level 2 and Deadly Demise D6. It can re-roll psychic rolls.');
     for(const phase of phases)upon(phase,'either','during','If destroyed, use the bearer’s Deadly Demise D6.');break;
-   case '000008367004':upon('Movement','own','during','After this unit Falls Back, it can still shoot and declare a charge.',unit);break;
+   case '000008367004':
+    upon('Movement','own','during','After this unit Falls Back, it can still shoot and declare a charge.',unit);
+    if(shoots(form))upon('Shooting','own','during','If this formation Fell Back, it is still eligible to shoot this turn.',unit);
+    upon('Charge','own','during','A Fall Back this turn leaves this formation eligible to declare a charge.',unit);break;
    case '000011148005':for(const phase of attacks)if(phase==='Fight'||ranged(bearer))upon(phase,phase==='Fight'?'either':'own','during','The bearer can re-roll Hit rolls of 1.');break;
    case '000008367005':upon('Movement','own','during','The bearer’s unit has +2″ Move.',unit);break;
    case '000011148006':upon('Movement','opponent','end','Once per battle per army, this unengaged unit can make a Normal move up to D6″. If riled up, it may re-roll the distance die.',unit);break;
+  }
+ }
+ // A resolved selection lasts for its printed duration after the source leaves
+ // play. Use its original formation, and only offer surviving friendly recipients.
+ const declared=expandRoster(army).filter(s=>rule(s));
+ for(const original of declared){
+  const upgrade=activeOrkUpgrade(army,original);
+  if(!upgrade)continue;
+  const current=members.find(s=>s.id===original.id);
+  if(current&&(current.unit!==original.unit||current.attachedTo!==original.attachedTo))continue;
+  if(upgrade.id==='000011144004'){
+   give(upgrade.id+'-'+original.id,original.id+' · '+upgrade.name,'Command','opponent','during','If the original formation hit and infested an enemy, that enemy takes −1 to Leadership rolls, including Battle-shock, until the start of your next turn. This lasts if the bearer is destroyed.',[original]);
+  }
+  if(upgrade.id==='000008877003'&&declared.some(s=>orkKeywords(army,s).has('WALKER')&&!orkKeywords(army,s).has('BIG MEK'))){
+   give(upgrade.id+'-'+original.id,original.id+' · '+upgrade.name,'Fight','own','during','A Walker selected by Dreadherder in your Shooting phase may still re-roll Hit rolls of 1 until this turn ends, including after the bearer moves away or is destroyed.',byTag('WALKER'));
   }
  }
  return rows;

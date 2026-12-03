@@ -162,3 +162,27 @@ test('a saved Taktikal and Wreckas roster prints the later decisions with the co
   await expect(section.getByText(title,{exact:true})).toBeVisible();
  }
 });
+
+test('a Green Tide Warboss prints the two Ferocious Show-off model thresholds on its own weapon',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Orks');
+ await page.getByLabel('2026 battle size').selectOption('Strike Force');
+ await page.getByRole('checkbox',{name:/Green Tide/}).check();
+ await addUnits(page,['Warboss','Boyz']);
+ await page.getByLabel('Attach squad Warboss#1').selectOption('Boyz#1');
+ await page.getByLabel('11th upgrade for squad Warboss#1',{exact:true}).selectOption('Ferocious Show-off');
+ await page.reload();
+ await expect(page.getByLabel('11th upgrade for squad Warboss#1',{exact:true})).toHaveValue('Ferocious Show-off');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Fight');
+ const row=(id:string)=>sheet.locator('.check').filter({has:page.getByText(id+' · Melee weapon profiles',{exact:true})});
+ await expect(row('Warboss#1')).toContainText('A 8 with 11+ surviving models or 7 below 11');
+ await expect(row('Warboss#1')).toContainText('A 12 with 11+ surviving models or 11 below 11 including Might Is Right');
+ await expect(row('Boyz#1')).not.toContainText('Ferocious Show-off');
+ await page.emulateMedia({media:'print'});
+ const print=page.getByRole('region',{name:'Printable army reminders'});
+ const fight=print.locator('section').filter({has:page.getByRole('heading',{name:'Fight',exact:true})});
+ await expect(fight).toContainText('A 8 with 11+ surviving models or 7 below 11');
+});
