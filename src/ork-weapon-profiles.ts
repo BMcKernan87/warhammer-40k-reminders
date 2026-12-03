@@ -42,7 +42,13 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
  const detachments=army.detachments2026??[];
  const upgrades=members.map(m=>activeOrkUpgrade(army,m)?.id);
  const squigs=upgrades.includes('000011140003');
- const shootaBoyz=detachments.includes('Shoota Boyz')&&members.some(m=>orkKeywords(army,m).has('INFANTRY'));
+ const formationKeywords=new Set(members.flatMap(m=>[...orkKeywords(army,m)]));
+ const infantry=formationKeywords.has('INFANTRY');
+ const shootaBoyz=detachments.includes('Shoota Boyz')&&infantry;
+ const green=detachments.includes('Green Tide');
+ const sustainedMelee=detachments.includes('War Horde')||(green&&!!boyz)
+  ||(detachments.includes('Bully Boyz')&&(formationKeywords.has('MEGANOBZ')||formationKeywords.has('NOBZ')));
+ const hunt=detachments.includes('Da Big Hunt')&&formationKeywords.has('BEAST SNAGGA');
  const snazz=upgrades.includes('000011132003');
  const psychic=detachments.includes('Wurrband')&&orkKeywords(army,squad).has('PSYKER');
  const strength=1+Math.floor(members.reduce((total,m)=>total+(m.models??sizes.get(m.unit)??1),0)/5);
@@ -53,11 +59,17 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
    line=line.replace(/^(\d+)″/,(_,base:string)=>(Number(base)+3)+'″ (Targetin’ Squigs, printed '+base+'″)');
   if(psychic&&p.abilities.some(a=>/^psychic$/i.test(a)))
    line=line.replace(/\bS (\d+),/,(_,base:string)=>'S '+(Number(base)+strength)+' (Wurrband, printed '+base+'),');
-  const abilities=snazz&&p.name.split(/\s+[–—-]\s+/)[0].toLowerCase()==='snazzgun'&&!p.abilities.some(a=>/^rapid fire/i.test(a))?[...p.abilities,'Rapid Fire 1']:p.abilities;
+  let abilities=p.abilities;
+  if(snazz&&p.name.split(/\s+[–—-]\s+/)[0].toLowerCase()==='snazzgun'&&!abilities.some(a=>/^rapid fire/i.test(a)))abilities=[...abilities,'Rapid Fire 1'];
+  if(sustainedMelee&&phase==='Fight'&&!abilities.some(a=>/^sustained hits \d+$/i.test(a)))abilities=[...abilities,'Sustained Hits 1'];
   return line===p.statline&&abilities===p.abilities?p:{...p,statline:line,abilities};
  });
  return equippedWeaponText(squad,{...card,weapons:profiles},phase,overwatch,granted?()=>1:knightWeaponCount,{ignoresCover,assault:shootaBoyz,reaction:returnFire,conditionalProfile:profile=>{
   const notes:string[]=[];
+  if(hunt){
+   const ap=profile.statline?.match(/\bAP (-?\d+),/);
+   if(ap)notes.push('Against a Monster or Vehicle, Da Hunt is On improves this weapon to AP '+(Number(ap[1])-1));
+  }
   if(phase==='Shooting'){
    const range=profile.statline?.match(/^(\d+)″/);
    if(range&&profile.abilities.some(a=>/^(?:rapid fire|melta)\b/i.test(a)))notes.push('half range '+Number(range[1])/2+'″');
@@ -70,6 +82,10 @@ export function orkWeaponText(army:ArmySelection,squad:RosterInstance,card:Knigh
    if(dakka&&!overwatch&&canGainSustained)notes.push('While riled up, '+dakka.id+' grants Sustained Hits 1. Use one applicable Sustained Hits value per Critical Hit');
   }else{
    if(boyz&&!profile.abilities.some(a=>/^lethal hits$/i.test(a)))notes.push('After this formation charges this turn, '+boyz.id+' grants Lethal Hits in the Fight phase');
+   if(green&&infantry&&!boyz&&!profile.abilities.some(a=>/^lethal hits(?:$|: non.monster\/vehicle$)/i.test(a)))
+    notes.push('After this Infantry formation charges this turn, Mob-handed Brutality grants Lethal Hits against targets with neither Monster nor Vehicle');
+   if(sustainedMelee&&profile.abilities.some(a=>/^sustained hits \d+:/i.test(a)))
+    notes.push('Use only the best applicable Sustained Hits value for this attack');
    if(squad.unit==='Warboss'){
     const values=profile.statline?.match(/^A (\d+), WS [^,]+, S (\d+),/);
     if(values)notes.push('After this formation charges this turn, Might Is Right gives this Warboss A '+(Number(values[1])+3)+' and S '+(Number(values[2])+2));

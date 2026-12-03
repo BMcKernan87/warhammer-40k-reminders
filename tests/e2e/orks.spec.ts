@@ -63,6 +63,7 @@ test('an Ork Incursion expands to a 2,000-point Waaagh! with paid weapons, separ
  const boss=panel.locator('.check').filter({has:page.getByText('Warboss#1 · Melee weapon profiles',{exact:true})});
  await expect(boss).toContainText('A 9 and S 9');
  await expect(boss).toContainText('Boyz#1 grants Lethal Hits');
+ await expect(boss).toContainText('Sustained Hits 1 (');
  await expect(boss).toContainText('A 6, WS 2+, S 7, AP -2, D 2');
  await page.emulateMedia({media:'print'});
  const sheet=page.getByRole('region',{name:'Printable army reminders'});

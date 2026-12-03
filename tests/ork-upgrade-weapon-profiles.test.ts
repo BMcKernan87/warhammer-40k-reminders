@@ -82,3 +82,24 @@ it('applies Supa-snazz and More Dakka to Flash Gitz returning fire and preserves
  const noWreckas={...a,detachments2026:['Green Tide']};
  expect(rows(noWreckas,gitz+' · Gun-Crazy Show-offs · weapon profiles')).toHaveLength(0);
 });
+
+it('applies detachment weapon benefits once and keeps them with the source formation',()=>{
+ const boyz='Boyz#1',boss='Warboss#1',snaggas='Beast Snagga Boyz#1';
+ let green=setInstanceAttachment(army('Green Tide','Warboss','Boyz','Nobz'),boss,boyz);
+ const weapons=(a:typeof green,who:string,phase:string)=>rows(a,who+' · '+(phase==='Fight'?'Melee':'Ranged')+' weapon profiles').find(r=>r.window===phase)!.summary;
+ expect(weapons(green,boss,'Fight')).toContain('Sustained Hits 1 (');
+ expect(weapons(green,boss,'Fight')).toContain(boyz+' grants Lethal Hits');
+ expect(weapons(green,'Nobz#1','Fight')).not.toContain('Sustained Hits 1 (');
+ expect(weapons(green,'Nobz#1','Fight')).toContain('Mob-handed Brutality grants Lethal Hits against targets with neither Monster nor Vehicle');
+ green=setInstanceAttachment(green,boss,null);
+ expect(weapons(green,boss,'Fight')).not.toContain(boyz+' grants Lethal Hits');
+ const hunt=army('Da Big Hunt','Beast Snagga Boyz','Boyz');
+ for(const phase of ['Movement','Shooting','Fight']){
+  expect(weapons(hunt,snaggas,phase)).toContain('Against a Monster or Vehicle, Da Hunt is On improves this weapon to AP');
+  expect(weapons(hunt,boyz,phase)).not.toContain('Da Hunt is On');
+ }
+ const horde=army('War Horde','Beastboss');
+ const claw=weapons(horde,'Beastboss#1','Fight');
+ expect(claw).toContain('Use only the best applicable Sustained Hits value');
+ expect(claw).toContain('against a Monster or Vehicle, each critical hit scores two extra hits');
+});
