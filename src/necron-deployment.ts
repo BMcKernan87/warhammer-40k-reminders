@@ -10,6 +10,64 @@ import type {RosterInstance} from './roster-instances';
 
 const core='https://wahapedia.ru/wh40k11ed/the-rules/core-rules/';
 
+interface PricedFormation {id:string;points:number}
+
+function jointScytheReserves(ships:PricedFormation[],cargo:PricedFormation[],arkPassengers:Set<string>,arkCount:number,aircraftPoints:number,limit:number):GeneratedReminder[]{
+ if(ships.length<2||arkPassengers.size<arkCount)return [];
+ // All Ghost Arks have the same passenger restrictions. This leaves exactly
+ // one different eligible formation for each Ark deployed on the battlefield.
+ // Ordering the remaining cargo by price gives attainable bounds, with actual
+ // passengers as witnesses. No assumption about the player's choices is saved.
+ function orderedCargo(direction:number){
+  let spare=arkPassengers.size-arkCount;
+  return [...cargo].sort((a,b)=>direction*(a.points-b.points)).filter(p=>{
+   if(!arkPassengers.has(p.id))return true;
+   if(spare===0)return false;
+   spare--;
+   return true;
+  });
+ }
+ const cheapest=orderedCargo(1),dearest=orderedCargo(-1);
+ const rows:GeneratedReminder[]=[];
+ const groups:PricedFormation[][]=[[]];
+ for(const ship of ships)groups.push(...groups.map(group=>[...group,ship]));
+ for(const group of groups.filter(g=>g.length>=2)){
+  const ids=group.map(s=>s.id);
+  const base=aircraftPoints+group.reduce((n,s)=>n+s.points,0);
+  const text=['Reserving these '+group.length+' Night Scythes empty, including all compulsory Aircraft, costs '+base+' of '+limit+' points.'];
+  if(base>limit)text.push('Even empty, they exceed the starting allowance.');
+  else{
+   text.push('Their passengers and any other optional reserves share the remaining '+(limit-base)+' points.');
+   if(arkCount)text.push('Keep a separate eligible formation for each Ghost Ark.');
+   let low=base,high=base;
+   for(let n=1;n<=group.length;n++){
+    if(n>cheapest.length){
+     text.push('Only '+(n-1)+' of these transports can have a distinct starting passenger.');
+     break;
+    }
+    low+=cheapest[n-1].points;
+    high+=dearest[n-1].points;
+    const load=(options:PricedFormation[])=>options.slice(0,n).map(p=>p.id).join(' + ');
+    if(low>limit){
+     text.push('With '+n+' occupied, even the cheapest load is '+low+' points ('+load(cheapest)+') and exceeds the allowance.');
+     break;
+    }
+    if(high<=limit){
+     text.push('With '+n+' occupied, every legal load fits. '+(low===high?'The total is '+low+' points.':'Totals range from '+low+' to '+high+' points.'));
+    }else{
+     if(n===1){
+      const fits=cargo.filter(p=>base+p.points<=limit).map(p=>p.id+' ('+(base+p.points)+' points)');
+      text.push('With one occupied, the formations that fit are '+fits.join(', ')+'.');
+     }else text.push('With '+n+' occupied, '+load(cheapest)+' fits at '+low+' points. '+load(dearest)+' exceeds the allowance at '+high+' points.');
+    }
+   }
+  }
+  rows.push({id:'11e-necron-joint-reserves-'+ids.join('/'),title:ids.join(' + ')+' · shared reserves',window:'Pre-battle',timing:'start',
+   summary:text.join(' '),units:ids,source:core,origin:'army'});
+ }
+ return rows;
+}
+
 export function necronDeploymentReminders(army:ArmySelection,roster:RosterInstance[]):GeneratedReminder[]{
  if(army.faction!=='Necrons'||!roster.length)return [];
  const formations=necronFormationRoots(army,roster);
@@ -27,19 +85,20 @@ export function necronDeploymentReminders(army:ArmySelection,roster:RosterInstan
  const infantry=(f:typeof transportFormations[number])=>f.members.some(s=>necronKeywords.INFANTRY.has(s.unit));
  const arkPassengers=arks.length?ghostArkPassengers(army,roster).map(s=>s.id):[];
  const scythePassengers=scythes.length?transportFormations.filter(infantry).map(f=>f.id):[];
- if(scythePassengers.length){
+ if(scythes.length){
   const card='https://wahapedia.ru/wh40k11ed/factions/necrons/Night-Scythe';
   // All Ghost Arks have the same passenger restrictions. Reserving a seat on
   // a Scythe removes that whole formation from the pool for the mandatory Arks.
   const available=scythePassengers.filter(id=>arkPassengers.length-Number(arkPassengers.includes(id))>=arks.length);
   const held=scythePassengers.filter(id=>!available.includes(id));
-  add('night-scythe-embark','Night Scythe · embarkation','Pre-battle','start',
+  if(scythePassengers.length)add('night-scythe-embark','Night Scythe · embarkation','Pre-battle','start',
    'Each Night Scythe may start empty or with one whole Necrons Infantry unit. Its Leader, Support and retinue travel together.'+
    (held.length?' To keep every Ghost Ark occupied, exclude '+held.join(', ')+' from the Night Scythe’s starting passenger choices.':''),
    available.length?available:scythes.map(s=>s.id),card);
   const entries=rosterCost2026(army).entries;
   const prices=new Map(entries.map(e=>[e.id,e.points]));
-  const limit=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points/2;
+  const size=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'];
+  const limit=size.points/2;
   const mandatory=entries.filter(e=>necronKeywords.AIRCRAFT.has(e.unit));
   const originalCosts=new Map<string,number>();
   for(const f of originalFormations){
@@ -49,10 +108,11 @@ export function necronDeploymentReminders(army:ArmySelection,roster:RosterInstan
     for(const m of f.members)originalCosts.set(m.id,total);
    }
   }
-  for(const ship of scythes){
-   const price=prices.get(ship.id);
-   if(price==null||mandatory.some(e=>e.points==null))continue;
-   const base=price+mandatory.reduce((sum,e)=>sum+e.points!,0);
+  const aircraftPoints=mandatory.every(e=>e.points!=null)?mandatory.reduce((sum,e)=>sum+e.points!,0):null;
+  const pricedShips=scythes.flatMap(s=>{const points=prices.get(s.id);return points==null?[]:[{id:s.id,points}];});
+  for(const ship of pricedShips){
+   if(aircraftPoints==null)continue;
+   const base=ship.points+aircraftPoints;
    const aboard:string[]=[],fits:string[]=[],over:string[]=[];
    for(const id of available){
     const passenger=originalCosts.get(id);
@@ -67,6 +127,12 @@ export function necronDeploymentReminders(army:ArmySelection,roster:RosterInstan
     (fits.length?' You can reserve it carrying one of '+fits.join(', ')+'.':'')+
     (over.length?' Reserving it with '+over.join(', ')+' would exceed the allowance. Each can still start aboard it on the battlefield.':'')+
     ' Include any other optional reserves in your final total.',[ship.id,...aboard],core);
+  }
+  // Core 25.03 limits a legal roster to two or three Night Scythes. Do not
+  // enumerate combinations for invalid imports or quote incomplete prices.
+  if(aircraftPoints!=null&&scythes.length<=size.unitLimit&&pricedShips.length===scythes.length&&available.every(id=>originalCosts.has(id))){
+   const cargo=available.map(id=>({id,points:originalCosts.get(id)!}));
+   out.push(...jointScytheReserves(pricedShips,cargo,new Set(arkPassengers),arks.length,aircraftPoints,limit));
   }
  }
  const passengers=[...new Set([...arkPassengers,...scythePassengers])];

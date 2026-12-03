@@ -171,3 +171,48 @@ for (const width of [390, 1280]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('prices two reserved Night Scythes before and after attaching the Warden in a saved 1,000-point army at 390px',async({page})=>{
+  test.setTimeout(75000);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./');
+  await page.getByLabel('2026 battle size').selectOption('Incursion');
+  await page.getByRole('checkbox',{name:/Awakened Dynasty/}).check();
+  for(const unit of ['Night Scythe','Night Scythe','Doom Scythe','Ghost Ark','Royal Warden','Necron Warriors','Deathmarks','Flayed Ones','Doomsday Ark']){
+    await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+    await page.getByRole('button',{name:'Add',exact:true}).click();
+  }
+  const leader=page.getByLabel('Attach squad Royal Warden#1',{exact:true});
+  await leader.selectOption('');
+  await page.getByLabel('Warlord',{exact:true}).selectOption('Royal Warden#1');
+  await page.reload();
+  await expect(leader).toHaveValue('');
+  await expect(page.getByText('Recorded 11th-edition total: 1000 points',{exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Roster validation findings'}).getByText('ERROR',{exact:true})).toHaveCount(0);
+  const title='Night Scythe#1 + Night Scythe#2 · shared reserves';
+  const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+  const group=sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+  await expect(group).toHaveCount(1);
+  await expect(group).toContainText('the formations that fit are Royal Warden#1 (500 points).');
+  await expect(group).toContainText('the cheapest load is 555 points (Royal Warden#1 + Flayed Ones#1)');
+  await page.getByRole('button',{name:'Edit army',exact:true}).click();
+  await leader.selectOption('Necron Warriors#1');
+  await page.reload();
+  await expect(leader).toHaveValue('Necron Warriors#1');
+  await expect(page.getByText('Recorded 11th-edition total: 1000 points',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+  await expect(group).toContainText('the cheapest load is 505 points (Flayed Ones#1)');
+  await expect(group).not.toContainText('Royal Warden#1');
+  await sheet.getByLabel('Show phase').selectOption('Fight');
+  await expect(group).toHaveCount(0);
+  await page.emulateMedia({media:'print'});
+  const print=page.getByRole('region',{name:'Printable army reminders'});
+  const printed=print.locator('section').filter({has:page.getByRole('heading',{name:'Pre-battle',exact:true})});
+  const combined=printed.locator('p').filter({has:page.getByText(title,{exact:true})});
+  await expect(combined).toHaveCount(1);
+  await expect(combined).toContainText('450 of 500 points');
+  await expect(combined).toContainText('the cheapest load is 505 points');
+});

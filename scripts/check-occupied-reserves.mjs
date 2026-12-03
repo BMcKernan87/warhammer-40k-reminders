@@ -68,6 +68,19 @@ try{
   assert(occupied.summary.includes(id+' ('+total+' points)'));
   assert.equal(occupied.units.includes(id),total<=500);
  }
+ let fleet=build('Necrons',{'Night Scythe':2,'Doom Scythe':1,'Ghost Ark':1,'Royal Warden':1,'Necron Warriors':1,Deathmarks:1,'Flayed Ones':1,'Doomsday Ark':1},'Awakened Dynasty');
+ fleet=roster.setInstanceAttachment(fleet,'Royal Warden#1',null);
+ const joint=a=>sheet.generate11thReminders(a).find(r=>r.title==='Night Scythe#1 + Night Scythe#2 · shared reserves');
+ const base=cost('Doom Scythe',1)+cost('Night Scythe',1)+cost('Night Scythe',1,2);
+ const warden=cost('Royal Warden',1),flayed=cost('Flayed Ones',5);
+ assert.equal(prices.rosterCost2026(fleet).total,1000);
+ assert(joint(fleet).summary.includes(base+' of 500 points'));
+ assert(joint(fleet).summary.includes('Royal Warden#1 ('+(base+warden)+' points)'));
+ assert(joint(fleet).summary.includes('cheapest load is '+(base+warden+flayed)+' points'));
+ const joined=roster.setInstanceAttachment(fleet,'Royal Warden#1','Necron Warriors#1');
+ assert(joint(joined).summary.includes('cheapest load is '+(base+flayed)+' points'));
+ assert(!joint(joined).summary.includes('Royal Warden#1'));
+ console.log('Compared optional Night Scythes together, the compulsory aircraft, distinct passengers and attached or separate Wardens with the current cards and published Core 18.01/20.01.');
  console.log('Current Necron carrier keywords, one-unit capacity and both published costs for Wraiths and their Technomancers compared with actual occupied Night Scythe declarations.');
  let marines=build('Space Marines',{'Drop Pod':1,Impulsor:1,'Scout Squad':1,'Hellblaster Squad':1,'Land Raider Redeemer':1},'Phobos Shadow Force');
  marines=roster.setInstanceModelCount(marines,'Hellblaster Squad#1',10);
