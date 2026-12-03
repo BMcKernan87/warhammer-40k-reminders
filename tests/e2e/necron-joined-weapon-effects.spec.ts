@@ -39,13 +39,14 @@ for(const width of [390,1280])test(`joined Necron attack effects survive a build
 test('the upgraded Necron bearer and its chosen melee weapon survive save, reload and print',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('./');
+ await page.getByLabel('2026 battle size').selectOption('Strike Force');
  await page.getByRole('checkbox',{name:/Cursed Legion/}).check();
  for(const unit of ['Overlord','Immortals']){
   await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
   await page.getByRole('button',{name:'Add',exact:true}).click();
  }
  await page.getByLabel('Attach squad Overlord#1',{exact:true}).selectOption('Immortals#1');
- await page.getByLabel('Equipment for squad Overlord#1',{exact:true}).selectOption('Voidscythe');
+ await page.getByLabel('Equipment for Overlord',{exact:true}).selectOption('Voidscythe');
  await page.getByLabel('11th upgrade for squad Overlord#1',{exact:true}).selectOption('Destroyer Ankh');
  await page.reload();
  await expect(page.getByLabel('11th upgrade for squad Overlord#1',{exact:true})).toHaveValue('Destroyer Ankh');
