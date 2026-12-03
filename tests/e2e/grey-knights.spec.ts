@@ -88,3 +88,34 @@ test('desktop 2,000-point Sanctic Spearhead keeps actual Stormraven cargo, paid 
  await expect(printCard(page,'Champion of the Order of Purifiers').filter({hasText:'Your turn'})).toContainText('Purifier Squad#1 (10)');
  await verifyPrint(page,info);
 });
+
+test('mobile 1,000-point occupied Rhino and Razorback declarations follow saved passengers, battle size and print',async({page},info)=>{
+ test.setTimeout(110_000);
+ await page.setViewportSize({width:390,height:844});
+ await begin(page,'Incursion',['Brotherhood Strike']);
+ await add(page,['Stormhawk Interceptor','Stormhawk Interceptor','Rhino','Razorback',strike,'Purgation Squad',grand,'Brotherhood Chaplain']);
+ await field(page,'Models for squad',strike).selectOption('10');
+ await page.getByLabel('Warlord',{exact:true}).selectOption(grand+'#1');
+ await total(page,1000);
+ await page.reload();await total(page,1000);
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ const title='Declare Strategic Reserves',row=phaseCard(page,title);
+ await expect(row).toContainText('180 points remain');
+ await expect(row).toContainText('Rhino#1 (640 points)');
+ await expect(row).toContainText('Razorback#1 (510 points)');
+ await expect(row).toContainText('Grand Master#1');
+ await page.emulateMedia({media:'print'});
+ const print=printCard(page,title);
+ await expect(print).toContainText('Strike Squad#1 (640 points)');
+ await expect(print).toContainText('Purgation Squad#1 (510 points)');
+ await verifyPrint(page,info);
+ await page.emulateMedia({media:'screen'});
+ await page.reload();
+ await page.getByLabel('2026 battle size',{exact:true}).selectOption('Strike Force');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row).toContainText('680 points remain');
+ await expect(row).toContainText('Roster: Rhino#1, Razorback#1, Strike Squad#1, Purgation Squad#1');
+ await expect(row).not.toContainText('Rhino#1 (640 points)');
+});
