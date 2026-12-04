@@ -100,7 +100,7 @@ describe('source-reconciled wargear reminders',()=>{
   a=setInstanceWargear(setInstanceWargear(a,m,'Accelerator mandible',1),m,'Atomiser beam and nanoscarab projector',1);
   const r=generate11thReminders(a);
   expect(r.find(x=>x.title.includes('Accelerator Mandible'))?.summary).toContain('bearer survives');
-  expect(r.filter(x=>x.title.includes('Nanoscarab Projector')).map(x=>x.window)).toEqual(['Command','Movement','Shooting','Charge','Fight']);
+  expect(r.filter(x=>x.title.includes('Nanoscarab Projector')).map(x=>[x.window,x.turn,x.timing])).toEqual([['Command','own','end']]);
   expect(r.filter(x=>x.title.includes('Nanoscarab Projector')).every(x=>x.summary.includes('bearer survives'))).toBe(true);
  });
  // Current Chronomancer datasheet: the ranged Aeonstave has Blast; its melee profile does not.

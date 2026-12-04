@@ -17,10 +17,13 @@ test('a saved Warriors formation prints the actual Orb and other Reanimation amo
  const orb=sheet.locator('.check').filter({has:page.getByText(/Overlord with translocation shroud#1 · Resurrection Orb/)});
  await expect(orb).toContainText('heal D6+D3 wounds');
  await expect(orb).toContainText('Their Number is Legion lets Necron Warriors#1 re-roll');
+ await expect(sheet.getByText('Necron Warriors#1 · Their Number is Legion',{exact:true})).toHaveCount(0);
+ await expect(sheet.getByText('Canoptek Reanimator#1 · Nanoscarab Reanimation Beam',{exact:true})).toHaveCount(0);
  const undying=sheet.locator('.check').filter({has:page.getByText('Protocol of the Undying Legions · 1CP',{exact:true})});
  await expect(undying).toContainText('Necron Warriors#1 heals D3+1 wounds (2D3+1 in beam range)');
  await page.emulateMedia({media:'print'});
  const print=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(print.getByText('Canoptek Reanimator#1 · Nanoscarab Reanimation Beam',{exact:true})).toHaveCount(1);
  const command=print.locator('section').filter({has:page.getByRole('heading',{name:'Command',exact:true})});
  await expect(command).toContainText('heal 2D3 wounds');
  await verifyPrint(page,info);
