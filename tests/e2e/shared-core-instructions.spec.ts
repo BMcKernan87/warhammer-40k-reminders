@@ -43,6 +43,14 @@ for(const [faction,width] of [['Necrons',390],['Astra Militarum',1280]] as const
   }
   await page.getByRole('button',{name:'Play reminders',exact:true}).click();
   const phases=sheet(page).getByLabel('Show phase'),turns=sheet(page).getByLabel('Show turn');
+  if(faction==='Necrons'){
+   await phases.selectOption('Charge');
+   const charge=card(page,'Declare and resolve charges');
+   await expect(charge).toContainText('Canoptek Scarab Swarms#1');
+   await expect(charge).not.toContainText(convergence);
+   await phases.selectOption('Shooting');
+   await expect(card(page,'Shoot with eligible units')).toContainText('For Canoptek Scarab Swarms#1');
+  }
   await phases.selectOption('Movement');await turns.selectOption('own');
   await expect(sheet(page).locator('.check label').filter({hasText:'Opponent’s turn'})).toHaveCount(0);
   await expect(sheet(page).locator('.check label').filter({hasText:'Your turn'}).first()).toBeVisible();

@@ -40,3 +40,17 @@ describe('11th-edition-only application pipeline',()=>{
   expect(armySetup11th(army).some(item=>item.label==='Force Dispositions'&&item.description.includes('Reconnaissance'))).toBe(true);
  });
 });
+
+it('lists legal chargers and explains weaponless shooting only for the affected formation',()=>{
+ const army=['Convergence Of Dominion','Night Scythe','Canoptek Scarab Swarms','Immortals'].reduce((a,name)=>addSelectionUnit(a,name),newSelection('Necrons'));
+ const rows=generate11thReminders(army);
+ const charge=rows.filter(r=>r.id==='11e-charge');
+ expect(charge).toHaveLength(1);
+ expect(charge[0].units).toContain('Canoptek Scarab Swarms#1');
+ expect(charge[0].units).not.toContain('Convergence Of Dominion#1');
+ const shoot=rows.find(r=>r.id==='11e-shoot')!;
+ expect(shoot.summary).toMatch(/For Canoptek Scarab Swarms#1, if no ranged weapon.*no attacks/);
+ const immobile=generate11thReminders(addSelectionUnit(newSelection('Necrons'),'Convergence Of Dominion'));
+ expect(immobile.some(r=>r.id==='11e-charge')).toBe(false);
+ expect(immobile.find(r=>r.id==='11e-shoot')?.summary).not.toContain('if no ranged weapon');
+});
