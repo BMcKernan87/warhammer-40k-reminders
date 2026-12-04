@@ -6,6 +6,9 @@ on:
       - 'scripts/import-*.mjs'
       - scripts/printed-weapon-statline.mjs
       - scripts/check-faction-weapon-sheets.mjs
+      - scripts/check-faction-defence-sheets.mjs
+      - 'src/*datasheets.ts'
+      - src/titan-support.ts
       - 'src/*profiles*.ts'
       - 'src/*weapons*.ts'
       - 'src/*card*.ts'

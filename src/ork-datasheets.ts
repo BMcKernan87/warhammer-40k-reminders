@@ -1,3 +1,4 @@
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import {kommandoSplitSizes,orkSplitCargo} from './ork-muster';
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -12,12 +13,12 @@ import {activeOrkUpgrade,orkGrantedGun,orkWeaponText,orkWreckasReturnFire} from 
 import {KNIGHT_CARD_STATS as cards} from './ork-card-data.generated';
 import {orkVehicleDatasheetReminders} from './ork-vehicle-datasheets';
 
-type Stage=[ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
+type Stage=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Stage=['Shooting','own','during'],fight:Stage=['Fight','either','during'],move:Stage=['Movement','own','during'],command:Stage=['Command','own','during'];
-const charge:Stage=['Charge','either','during'],snap:Stage=['Movement','opponent','end'],incoming:Stage=['Shooting','opponent','during'],incomingSnap:Stage=['Movement','own','end'];
-const defended=[incoming,incomingSnap,fight],everyPhase:Stage[]=PHASES.map(phase=>[phase,'either','during']);
+const charge:Stage=['Charge','either','during'],snap:Stage=['Movement','opponent','end'],incoming:Stage=['Shooting','opponent','during'];
+const everyPhase:Stage[]=PHASES.map(phase=>[phase,'either','during']);
 interface CardRule {name:string; stages:readonly Stage[]; text:string; bearer?:boolean}
-const effect=(name:string,stages:Stage[],text:string,bearer=false):CardRule=>({name,stages,text,bearer});
+const effect=(name:string,stages:readonly Stage[],text:string,bearer=false):CardRule=>({name,stages,text,bearer});
 const ammo=effect('Ammo Runts',[shoot],'Once per battle for this unit, when selected to shoot in your Shooting phase, its ranged attacks add 1 to Hit.');
 const moreDakka=effect('More Dakka',[shoot],'This formation’s ranged attacks ignore cover. While riled up, they also gain Sustained Hits 1.');
 const moreDakkaSnap=effect('More Dakka',[snap],'This formation’s ranged attacks ignore cover. Snap shooting cannot trigger Sustained Hits.');
@@ -50,12 +51,12 @@ const personal:Record<string,CardRule[]>={
  'Deffkilla Wartrike':[effect('Fuel-mixa Grot',[move],'Add 1 to Advance rolls for this formation.')],
  'Zodgrod Wortsnagga':[effect('Super Runts',everyPhase,'This formation is riled up.')],
  'Beastboss':[effect('Dodge Dis!',[shoot,fight],'This formation adds 1 to its Hit rolls.')],
- 'Painboss':[effect('Hardy Bioniks',defended,'When an attack targets this formation and its Strength exceeds this formation’s Toughness, subtract 1 from the Wound roll.')],
+ 'Painboss':[effect('Hardy Bioniks',incomingAttackWindows,'When an attack targets this formation and its Strength exceeds this formation’s Toughness, subtract 1 from the Wound roll.')],
  'Mozrog Skragbad':[effect('One Last Kill',[fight],'If Mozrog is destroyed before its unit is selected to fight this phase, roll D6. On 2+ leave him in play until his unit fights or the phase ends, whichever comes first.',true),effect('Da Bigger Dey Iz…',[fight],'Re-roll melee Wound rolls against Monster or Vehicle units.')],
  'Beast Snagga Boyz':[effect('Mobbed',[charge],'After this formation charges, every engaged enemy Monster or Vehicle unit makes a Battle-shock roll at −1, or −2 if this formation currently contains at least 13 models.')],
  'Squighog Boyz':[bomb(false),effect('Brutal Impact',[charge,fight],'After this formation makes a charge, add 1 to its attacks’ Damage until turn end.')],
  'Hunta Rig':[effect('Tramplasquig Charge',[['Charge','own','during']],'After this unit finishes a charge in your Charge phase, using Crushing Impact on it costs 1 CP less.')],
- 'Big’ed Bossbunka':[effect('Fortification',[['Movement','either','during'],['Shooting','either','during']],'Enemies engaged only with Fortifications remain valid shooting targets. Ranged attacks against them take −1 to Hit, except Close-Quarters weapons. When such an enemy Falls Back without Battle-shock, its hazard rolls automatically pass.'),effect('Ramshackle Cover',[incoming,incomingSnap,shoot,snap],'A ranged attack targeting a unit that the attacker cannot fully see because of the Bossbunka grants that target the Benefit of Cover.')],
+ 'Big’ed Bossbunka':[effect('Fortification',[['Movement','either','during'],['Shooting','either','during']],'Enemies engaged only with Fortifications remain valid shooting targets. Ranged attacks against them take −1 to Hit, except Close-Quarters weapons. When such an enemy Falls Back without Battle-shock, its hazard rolls automatically pass.'),effect('Ramshackle Cover',incomingRangedWindows,'A ranged attack targeting a unit that the attacker cannot fully see because of the Bossbunka grants that target the Benefit of Cover.')],
  'Big Mek':[moreDakka,moreDakkaSnap,effect('Shokk-boosta',[move],'When selected to Advance in your Movement phase, you may change the Advance roll to 6 and move through any models. After that Advance, make a hazard roll for every model in the unit.')],
  'Breaka Boyz':[bomb(true),effect('Trophy Hunters',[charge],'Add 1 to this formation’s Charge rolls.')],
  'Wazdakka Gutsmek':[effect('Full Throttle',[command],'Choose Turbo Engine, Shokk Attack Engine or Pulse Jet. Only that engine applies until your next Command phase begins.'),effect('Turbo Engine',[move,charge],'If Turbo Engine was chosen, Advancing or Falling Back does not prevent this unit charging that turn.'),effect('Shokk Attack Engine',[command],'If Shokk Attack Engine was chosen and this unit is unengaged, it may enter Strategic Reserves in your Command phase.'),effect('Pulse Jet',[move],'If Pulse Jet was chosen, an unengaged unit selected to move can travel up to 18″ + D6 through any models and terrain, ignoring vertical distance. End unengaged. It cannot charge or start an action this turn. Attacks targeting it take −1 to Hit until your next turn starts.')],
@@ -109,11 +110,11 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
      for(const stage of [['Pre-battle','either','during'],['Movement','either','during']] as Stage[])emit('Deep Strike',stage,'When the whole formation makes an ingress move it can arrive anywhere more than 8″ horizontally from every enemy unit, including inside the opponent’s deployment zone.'+(group.members.some(m=>m.unit==='Nazdreg')?' Nazdreg’s Know-wotz grants the ability to the formation.':''));
    }
    if(id===form&&formationHas('Infiltrators'))emit('Infiltrators',['Pre-battle','either','during'],'During deployment set up anywhere more than 8″ horizontally from enemy models and their deployment zone.');
-   if(id===form&&formationHas('Stealth'))for(const stage of [incoming,incomingSnap])emit('Stealth',stage,'Every model in this formation has Stealth. It has the Benefit of Cover against ranged attacks.');
-   if(group.members.length===1&&actualCore.includes('Lone Operative'))for(const stage of [incoming,incomingSnap])emit('Lone Operative',stage,'Enemy models outside 12″ cannot see this unjoined unit or target it with indirect fire.');
+   if(id===form&&formationHas('Stealth'))for(const stage of incomingRangedWindows)emit('Stealth',stage,'Every model in this formation has Stealth. It has the Benefit of Cover against ranged attacks.');
+   if(group.members.length===1&&actualCore.includes('Lone Operative'))for(const stage of incomingRangedWindows)emit('Lone Operative',stage,'Enemy models outside 12″ cannot see this unjoined unit or target it with indirect fire.');
    const fnp=actualCore.find(a=>a.startsWith('Feel No Pain'));
    if(fnp)for(const stage of everyPhase)emit(fnp,stage,'Whenever a model from this datasheet would lose a wound, on '+fnp.slice(-2)+' it keeps that wound. This protection applies to the '+unit+' models themselves.',[id]);
-   if(stats.save&&!(unit==='Wazbom Blastajet'&&knightWeaponCount(squad,'Blastajet Force Field')))for(const stage of defended)emit('Invulnerable save',stage,'When an attack is allocated to a '+unit+' model, you may use its '+stats.save+'+ invulnerable save.',[id]);
+   if(stats.save&&!(unit==='Wazbom Blastajet'&&knightWeaponCount(squad,'Blastajet Force Field')))for(const stage of incomingAttackWindows)emit('Invulnerable save',stage,'When an attack is allocated to a '+unit+' model, you may use its '+stats.save+'+ invulnerable save.',[id]);
    if(stats.demise)for(const stage of everyPhase)emit('Deadly Demise '+stats.demise,stage,'When this model is destroyed, after any emergency disembarkation roll D6. On a 6, each unit within 6″ suffers '+stats.demise+' mortal wound'+(stats.demise==='1'?'':'s')+', rolling random damage separately per unit.',[id]);
    if(stats.damage)for(const stage of guns?[shoot,fight]:[fight])emit('Damaged '+stats.damage.threshold,stage,'When this model has '+stats.damage.threshold+' or fewer wounds left its attacks have −1 to Hit.',[id]);
    if(actualCore.includes('Super-heavy Walker'))emit('Super-heavy Walker',move,'During Normal, Advance or Fall Back moves, this unit may pass through non-Titanic models and terrain sections up to 4″ high. Before moving, you may give its models Mobile for the move. If you do, roll D6 afterwards: on a 1 the unit is Battle-shocked.');
@@ -148,13 +149,13 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
      if(grots.length)emit('Downtrodden',['Pre-battle','either','during'],'Count each two Gretchin models, rounding up, as one transport space. Other models attached to those formations pay their own transport space. Possible passengers: '+grots.map(g=>g.id).join(', ')+'.',grots.map(g=>g.id));
    }
    if(unit==='Meganobz'){
-     for(const stage of defended)emit('Arrogant Invulnerability',stage,'Worsen the AP of attacks targeting this formation by 1.');
+     for(const stage of incomingAttackWindows)emit('Arrogant Invulnerability',stage,'Worsen the AP of attacks targeting this formation by 1.');
      const mobs=eligible.filter(s=>s.unit===unit);
      if(mobs[0].id===id)emit('Krumpin’ Time',fight,'While riled up in the Fight phase, these formations add 1 to Hit rolls: '+unique(mobs).join(', ')+'.',unique(mobs),'11e-orks-meganobz-krumpin');
    }
    if(unit==='Nobz'&&knightWeaponCount(squad,'Paired Krumpas'))emit('Paired Krumpas',fight,knightWeaponCount(squad,'Paired Krumpas')+' Nob model(s) carry Paired Krumpas. Only their Kustom Krumpa attacks may re-roll both Hit and Wound rolls.',[id]);
    if(unit==='Tankbustas'&&knightWeaponCount(squad,'Pulsa Rokkit'))emit('Pulsa Rokkit',shoot,'Once per battle for this formation when selected to shoot in your Shooting phase, choose one enemy Monster or Vehicle within 24″. Its attacks against that target gain +1 AP and Lethal Hits.');
-   if(unit==='Big Mek In Mega Armour'&&knightWeaponCount(squad,'Kustom Force Field'))for(const stage of [incoming,incomingSnap])emit('Kustom Force Field',stage,'While the field bearer survives, the formation has a 4+ invulnerable save against ranged attacks.');
+   if(unit==='Big Mek In Mega Armour'&&knightWeaponCount(squad,'Kustom Force Field'))for(const stage of incomingRangedWindows)emit('Kustom Force Field',stage,'While the field bearer survives, the formation has a 4+ invulnerable save against ranged attacks.');
    if(unit==='Zodgrod Wortsnagga'&&group.members.some(m=>knightWeaponCount(m,'Scavenged Shivs')))emit('Super Runts · shivs',fight,'Scavenged Shivs equipped in this formation gain 1 Attack, improve WS by 1 and gain 1 Strength.');
    if(unit==='Runtherd'&&group.members.some(m=>m.unit==='Gretchin'))for(const stage of everyPhase)emit('That’ll Learn Ya',stage,'Once per battle round for this formation, when it becomes Battle-shocked and has at least four surviving Gretchin, you may destroy D3 of them to clear Battle-shock.');
    if(unit==='Painboss'&&tags(group.body).has('MOUNTED'))emit('Runnin’ wiv da Herd',move,'While attached to this Mounted unit the Painboss loses Infantry, gains Mobile and Mounted, and gains 4″ Move.',[id]);
@@ -185,7 +186,7 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
        !(beast&&g.members.some(m=>tags(m).has('MONSTER'))&&g.members.some(m=>tags(m).has('CHARACTER')))&&
        !(unit==='Big Mek With Shokk Attack Gun'&&g.members.some(m=>m.unit===unit)));
      const name=unit==='Ghazghkull Thraka'?'Da Grand Warlord’s Ladz':unit==='Big Mek With Shokk Attack Gun'?'Support Shokka':unit==='Mozrog Skragbad'?'Beast Snagga Following':'Boss of da Hunt';
-     if(nearby.length)for(const stage of [incoming,incomingSnap])emit(name,stage,'Within 3″ of one of these friendly formations, the unjoined bearer has Lone Operative. Enemies outside 12″ cannot see or target it with indirect fire. Providers: '+nearby.join(', ')+'.',[id]);
+     if(nearby.length)for(const stage of incomingRangedWindows)emit(name,stage,'Within 3″ of one of these friendly formations, the unjoined bearer has Lone Operative. Enemies outside 12″ cannot see or target it with indirect fire. Providers: '+nearby.join(', ')+'.',[id]);
    }
  }
  for(const source of expandRoster(army).filter(s=>s.unit==='Rukkatrukk Squigbuggies')){

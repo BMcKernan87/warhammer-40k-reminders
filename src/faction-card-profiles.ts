@@ -11,6 +11,10 @@ const snap:ProfileStage=['Movement','opponent','end'],enemyShooting:ProfileStage
 const enemyArrival:ProfileStage=['Movement','opponent','during'];
 export const rangedDefenceStages:readonly ProfileStage[]=[enemyShooting,enemyMovement,enemyArrival,shoot];
 export const defenceStages:readonly ProfileStage[]=[...rangedDefenceStages,fight];
+// Personal and formation defenses also apply during permitted return fire and
+// arrival reactions. Some older sheet families key checkmarks by displayed turn.
+export const incomingRangedWindows=rangedDefenceStages.map(([phase,turn,timing])=>[phase,turn,timing] as const);
+export const incomingAttackWindows=[...incomingRangedWindows,['Fight','either','during'] as const];
 export const chargeRollStages:readonly ProfileStage[]=[['Charge','own','during'],['Charge','opponent','end']];
 type Emit=(title:string,stage:ProfileStage,summary:string,units?:string[])=>void;
 type FiringDeckCards=Readonly<Record<string,Pick<KnightCardStats,'weapons'>>>;

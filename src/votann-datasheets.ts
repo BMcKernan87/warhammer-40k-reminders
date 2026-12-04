@@ -1,3 +1,4 @@
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -13,7 +14,6 @@ type Stage=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,Gener
 const shoot:Stage=['Shooting','own','during'],snap:Stage=['Movement','opponent','end'],fight:Stage=['Fight','either','during'];
 const theirShots:Stage=['Shooting','opponent','during'],theirSnap:Stage=['Movement','own','end'];
 const charge:Stage=['Charge','either','during'],move:Stage=['Movement','own','during'],deploy:Stage=['Pre-battle','either','during'];
-const defended=[theirShots,theirSnap,fight];
 const phases=(timing:GeneratedReminder['timing']):Stage[]=>PHASES.map(phase=>[phase,'either',timing]);
 const sheets=new Map(VOTANN_SHEETS.map(s=>[s.unit,s]));
 const unique=<T>(values:T[])=>[...new Set(values)];
@@ -36,11 +36,15 @@ export function votannDatasheetReminders(army:ArmySelection,roster:readonly Rost
   const gear=(item:string)=>knightWeaponCount(s,item)>0;
   const add=(name:string,stages:readonly Stage[],summary:string,targets=[formation])=>{
    if(!targets.length)return;
-   for(const [window,turn,timing] of stages)output.push({id:['11e-votann-card',id,name,window,turn,timing].join(':'),
-    title:id+' · '+name,window,turn,timing,summary,units:targets,source:stats.source,origin:'unit'});
+   for(const [window,turn,timing] of stages){
+    const broaderDefence=stages===incomingAttackWindows||stages===incomingRangedWindows;
+    const savedTiming=broaderDefence&&window==='Movement'&&turn==='own'?'end':timing;
+    output.push({id:['11e-votann-card',id,name,window,turn,savedTiming].join(':'),
+     title:id+' · '+name,window,turn,timing,summary,units:targets,source:stats.source,origin:'unit'});
+   }
   };
   const mention=(targets:readonly string[])=>' Eligible formations: '+targets.join(', ')+'.';
-  const protects=(text:string)=>add('Weavefield Crest',defended,text);
+  const protects=(text:string)=>add('Weavefield Crest',incomingAttackWindows,text);
   const joinedCrest=!!body&&gear('Teleport Crest');
   if(gear('Teleport Crest')&&(joinedCrest||unit==='Einhyr Hearthguard')){
    // A Hesyr and a leader can both carry the same crest. Declare one
@@ -48,20 +52,20 @@ export function votannDatasheetReminders(army:ArmySelection,roster:readonly Rost
    const granting=group.filter(m=>knightWeaponCount(m,'Teleport Crest')&&(m.unit==='Einhyr Hearthguard'||bodies.get(m.id)));
    if(granting[0]?.id===id)add('Teleport Crest',[deploy],'Every model in '+formation+' has Deep Strike from the crest. You can declare the whole formation in Strategic Reserves and use Deep Strike when it makes an ingress move.');
   }
-  if(gear('Rampart Crest')&&body)add('Rampart Crest',defended,'While this bearer leads '+formation+', all models in the formation have a 5+ invulnerable save.');
+  if(gear('Rampart Crest')&&body)add('Rampart Crest',incomingAttackWindows,'While this bearer leads '+formation+', all models in the formation have a 5+ invulnerable save.');
   if(gear('Weavefield Crest')){
-   if(unit==='Einhyr Champion')add('Weavefield Crest',defended,'Use a 4+ invulnerable save when allocating attacks to the Einhyr Champion itself.',[id]);
+   if(unit==='Einhyr Champion')add('Weavefield Crest',incomingAttackWindows,'Use a 4+ invulnerable save when allocating attacks to the Einhyr Champion itself.',[id]);
    else protects('While its crest bearer survives, every model in '+formation+' has a 5+ invulnerable save.');
   }
-  if(stats.save)add('Invulnerable save',defended,'When allocating an attack to a model from '+id+', you may use its '+stats.save+'+ invulnerable save.',[id]);
+  if(stats.save)add('Invulnerable save',incomingAttackWindows,'When allocating an attack to a model from '+id+', you may use its '+stats.save+'+ invulnerable save.',[id]);
   const fnp=core.find(a=>a.startsWith('Feel No Pain'));
   if(fnp)add(fnp,phases('during'),'For each wound a model from '+id+' would lose, roll D6. On '+fnp.slice(-2)+' it keeps the wound. Use only one Feel No Pain roll per wound.',[id]);
   if(stats.demise)add('Deadly Demise '+stats.demise,phases('during'),'When this model is destroyed, resolve emergency disembarkation first if applicable, then roll D6. On a 6, each unit within 6″ suffers '+stats.demise+' mortal wound'+(stats.demise==='1'?'':'s')+'. Roll random damage separately for each unit.',[id]);
   if(stats.damage)add('Damaged',[shoot,fight],'At 1–'+stats.damage.threshold+' wounds, subtract 1 from this model’s Hit rolls. MultiCOG Targeting permits it to ignore this modifier for its ranged attacks.',[id]);
   if(id===formation&&group.every(m=>VOTANN_CARDS[m.unit].core?.includes('Scouts 9"')))add('Scouts 9″',[deploy],scout);
   if(id===formation&&group.every(m=>VOTANN_CARDS[m.unit].core?.includes('Infiltrators')))add('Infiltrators',[deploy],'Deploy this formation anywhere more than 8″ horizontally from all enemy models and the opponent’s deployment zone.');
-  if(id===formation&&group.every(m=>VOTANN_CARDS[m.unit].core?.includes('Stealth')))add('Stealth',[theirShots,theirSnap],'This formation gets the Benefit of Cover against ranged attacks.');
-  if(core.includes('Lone Operative')&&group.length===1)add('Lone Operative',[theirShots,theirSnap],lone);
+  if(id===formation&&group.every(m=>VOTANN_CARDS[m.unit].core?.includes('Stealth')))add('Stealth',incomingRangedWindows,'This formation gets the Benefit of Cover against ranged attacks.');
+  if(core.includes('Lone Operative')&&group.length===1)add('Lone Operative',incomingRangedWindows,lone);
   for(const stage of [shoot,snap,fight]){
    const melee=stage===fight,description=equippedWeaponText(s,stats,melee?'Fight':'Shooting',stage===snap);
    if(description)add(melee?'Melee weapon profiles':'Ranged weapon profiles',[stage],(stage===snap?'When firing Overwatch, use snap shooting. ':'')+description,[id]);
@@ -80,7 +84,7 @@ export function votannDatasheetReminders(army:ArmySelection,roster:readonly Rost
    case 'Brôkhyr Iron-master':{
     add('E-COG attendants',phases('during'),'If this unit’s Iron-master model is destroyed, its surviving E-COGs are destroyed. The Ironkin Assistant remains in play.',[id]);
     const supported=formations.filter(p=>any(p,m=>has(m,'VEHICLE')||has(m,'IRONKIN STEELJACKS')));
-    if(!body&&supported.length)add('Brôkhyr Guild Support',[theirShots,theirSnap],'While this unjoined unit is within 3″ of a friendly Votann Vehicle or Ironkin Steeljacks unit, it gains Lone Operative. '+lone+mention(ids(supported)),[id,...ids(supported)]);
+    if(!body&&supported.length)add('Brôkhyr Guild Support',incomingRangedWindows,'While this unjoined unit is within 3″ of a friendly Votann Vehicle or Ironkin Steeljacks unit, it gains Lone Operative. '+lone+mention(ids(supported)),[id,...ids(supported)]);
     add('Multispectral Visor',[shoot,snap],'Models in '+formation+' re-roll ranged Wound rolls of 1.');
     const repairs=formations.filter(p=>any(p,m=>has(m,'VEHICLE')||has(m,'EXOFRAME')||has(m,'IRONKIN STEELJACKS')));
     const targets=ids(repairs);
@@ -116,7 +120,7 @@ export function votannDatasheetReminders(army:ArmySelection,roster:readonly Rost
     add('Predictive Guidance',[snap,['Charge','opponent','during']],'Once per battle round for this unit, when it is targeted by Fire Overwatch or Heroic Intervention, reduce the CP cost of that use by 1.');break;
    case 'Arkanyst Evaluator':{
     const nearby=formations.filter(p=>p.id!==formation&&p.unit!=='Arkanyst Evaluator'&&any(p,m=>has(m,'INFANTRY'))&&!VOTANN_CARDS[p.unit].core?.includes('Lone Operative'));
-    if(nearby.length)add('Science Guild Support',[theirShots,theirSnap],'While within 3″ of another friendly Votann Infantry unit without Lone Operative, gain Lone Operative. Another Arkanyst Evaluator cannot supply this protection. '+lone+mention(ids(nearby)),[id,...ids(nearby)]);break;
+    if(nearby.length)add('Science Guild Support',incomingRangedWindows,'While within 3″ of another friendly Votann Infantry unit without Lone Operative, gain Lone Operative. Another Arkanyst Evaluator cannot supply this protection. '+lone+mention(ids(nearby)),[id,...ids(nearby)]);break;
    }
    case 'Ironkin Steeljacks with Heavy Volkanite Disintegrators':
     add('Purge Response',[snap],'When this unit fires Overwatch, unmodified 5+ hits, improved to 4+ during Fortify Takeover. Snap shots still cannot score critical hits.');break;
