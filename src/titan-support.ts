@@ -62,7 +62,7 @@ export function alliedTitanAndKnightReminders(army:ArmySelection,roster:readonly
    knightWeaponCount(s,bolter)?'A Critical Hit with the mega-bolter produces one additional hit.':''].filter(Boolean).join(' ');
   add('fire','Ranged weapon profiles','Shooting','own','during',text+' '+extra);
   add('feet','Warhound feet','Fight','either','during',weaponProfile(WARHOUND_CARD.wargear.find(w=>w.range==='Melee')!));
-  for(const [w,t] of [['Shooting','opponent'],['Movement','own']] as const)add('shields','Ranged invulnerable save',w,t,'during','This model has a '+WARHOUND_CARD.rangedInvulnerable+'+ invulnerable save against ranged attacks, including snap shooting.');
+  for(const window of ['Shooting','Movement'] as const)add('shields','Ranged invulnerable save',window,'either','during','This model has a '+WARHOUND_CARD.rangedInvulnerable+'+ invulnerable save against ranged attacks, including snap shooting.');
  }
  return output;
 }

@@ -1,3 +1,4 @@
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
@@ -11,10 +12,9 @@ import {gscHasRangedWeapon,gscRidgerunnerWeapons} from './gsc-loadouts';
 import {gscKeywords} from './gsc-data';
 import {gscAmbushCandidates} from './gsc-cult-ambush';
 
-type Stage=[ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
+type Stage=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const ownShoot:Stage=['Shooting','own','during'],fight:Stage=['Fight','either','during'],move:Stage=['Movement','own','during'];
 const overwatch:Stage=['Movement','opponent','end'],enemyShoot:Stage=['Shooting','opponent','during'],enemyOverwatch:Stage=['Movement','own','end'];
-const defend=[enemyShoot,enemyOverwatch,fight];
 const any:Stage[]=PHASES.map(phase=>[phase,'either','during']);
 const prep:Stage=['Pre-battle','either','during'],ownCommand:Stage=['Command','own','during'],commandStart:Stage=['Command','own','start'];
 
@@ -45,14 +45,14 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
   const every=(ability:string)=>members.every(m=>cards[m.unit].core?.includes(ability));
   const fnp=core.find(a=>a.startsWith('Feel No Pain'));
   if(fnp)for(const st of any)personal(fnp,st,'When a '+s.unit+' model would lose a wound, keep that wound on '+fnp.slice(-2)+'. Use its best applicable Feel No Pain roll.');
-  if(stats.save)for(const st of defend)personal('Invulnerable save',st,'When an attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.');
+  if(stats.save)for(const st of incomingAttackWindows)personal('Invulnerable save',st,'When an attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.');
   if(stats.demise)for(const st of any)personal('Deadly Demise '+stats.demise,st,'When this model is destroyed, after any emergency disembarkation roll D6. On a 6, every unit within 6″ takes '+stats.demise+' mortal wound'+(stats.demise==='1'?'':'s')+', rolling random damage separately per unit.');
   if(stats.damage)for(const st of [ownShoot,fight])personal('Damaged',st,'While this model has '+stats.damage.threshold+' or fewer wounds remaining, subtract 1 from its Hit rolls.');
   if(s.id===form){
    if(every('Deep Strike'))for(const st of [prep,['Movement','either','during'] as Stage])add('Deep Strike',st,'When this formation makes an ingress move, you may set it up anywhere more than 8″ horizontally from all enemies, including in their deployment zone.');
    if(every('Infiltrators'))add('Infiltrators',prep,'You may deploy the whole formation more than 8″ horizontally from enemy units and the enemy deployment zone.');
-   if(every('Stealth'))for(const st of [enemyShoot,enemyOverwatch])add('Stealth',st,'Because every model has Stealth, the formation has the Benefit of Cover against ranged attacks.');
-   if(members.length===1&&core.includes('Lone Operative'))for(const st of [enemyShoot,enemyOverwatch])personal('Lone Operative',st,'Enemy models outside 12″ cannot see this model or use indirect fire against it.');
+   if(every('Stealth'))for(const st of incomingRangedWindows)add('Stealth',st,'Because every model has Stealth, the formation has the Benefit of Cover against ranged attacks.');
+   if(members.length===1&&core.includes('Lone Operative'))for(const st of incomingRangedWindows)personal('Lone Operative',st,'Enemy models outside 12″ cannot see this model or use indirect fire against it.');
    const distances=members.map(m=>Number(cards[m.unit].core?.find(a=>a.startsWith('Scouts '))?.match(/\d+/)?.[0]??0));
    if(distances.every(Boolean))add('Scouts '+Math.min(...distances)+'″',prep,'During Resolve Pre-battle Abilities, choose one option. A unit in Strategic Reserves may deploy wholly within your deployment zone. A unit already wholly within that zone may make a Scout move up to '+Math.min(...distances)+'″, ending more than 8″ horizontally from enemies.');
   }
@@ -95,7 +95,7 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
   case 'Hybrid Metamorphs':
    add('Brood Surge',enemyShoot,'After an enemy unit has shot and killed at least one model in this formation, it may surge up to D6″ if unengaged, not Battle-shocked and it has not moved this phase. Move each model into engagement with the closest enemy if possible, otherwise as close as possible. Do not engage any other enemy. It cannot move again this phase.');break;
   case 'Aberrants':
-   if(members.length>1)for(const st of defend)add('Hulking Bodyguards',st,'While a Character leads the Aberrants, attacks against the formation suffer −1 to Wound if the attack’s Strength exceeds the unit’s Toughness.');break;
+   if(members.length>1)for(const st of incomingAttackWindows)add('Hulking Bodyguards',st,'While a Character leads the Aberrants, attacks against the formation suffer −1 to Wound if the attack’s Strength exceeds the unit’s Toughness.');break;
   case 'Purestrain Genestealers':
    for(const st of [move,['Charge','own','during'] as Stage])add('Swift and Deadly',st,'Advancing this turn does not prevent this formation declaring a charge.');break;
   case 'Goliath Rockgrinder':

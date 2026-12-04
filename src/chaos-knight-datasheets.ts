@@ -1,3 +1,4 @@
+import {incomingRangedWindows} from './faction-card-profiles';
 import {isDreadblade} from './dreadblade-allies';
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -26,7 +27,7 @@ const snap=stage('Movement','opponent','end'),incoming=stage('Shooting','opponen
 const pre=stage('Pre-battle','either'),command=stage('Command','own'),commandEnd=stage('Command','own','end');
 const everyPhase=PHASES.map(window=>stage(window,'either'));
 const attacks=[shoot,fight],allDogAttacks=[...attacks,snap];
-const defendRanged=[incoming,stage('Movement','own','end')];
+const defendRanged=incomingRangedWindows.map(([window,turn,timing])=>stage(window,turn,timing));
 interface Effect {name:string;stages:readonly Stage[];text:string}
 const effect=(name:string,stages:readonly Stage[],text:string):Effect=>({name,stages,text});
 

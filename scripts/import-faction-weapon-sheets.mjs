@@ -69,6 +69,7 @@ try{
   const different=files.filter(name=>!readFileSync(join(staged,name)).equals(readFileSync(join(root,'src',name))));
   if(different.length)throw Error('Current faction sources differ from the application: '+different.join(', '));
   execFileSync(process.execPath,[join(root,'scripts/check-faction-weapon-sheets.mjs'),csv],{cwd:root,stdio:'inherit'});
+  execFileSync(process.execPath,[join(root,'scripts/check-faction-defence-sheets.mjs'),csv],{cwd:root,stdio:'inherit'});
   console.log(files.length+' generated files reproduced from the same revision.');
  }else{
   mkdirSync(destination);

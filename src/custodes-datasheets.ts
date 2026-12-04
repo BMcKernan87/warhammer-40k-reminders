@@ -1,3 +1,4 @@
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import type {ArmySelection} from './catalog';
 import type {RosterInstance} from './roster-instances';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -12,27 +13,27 @@ import {eligibleCustodesPassengers} from './custodes-transports';
 import {equippedWeaponText} from './knight-card-rules';
 
 type Turn=NonNullable<GeneratedReminder['turn']>;
-type Stage=[ReminderWindow,Turn,GeneratedReminder['timing']];
+type Stage=readonly [ReminderWindow,Turn,GeneratedReminder['timing']];
 const shoot:Stage=['Shooting','own','during'],fight:Stage=['Fight','either','during'],move:Stage=['Movement','own','during'];
-const snap:Stage=['Movement','opponent','end'],incoming:Stage=['Shooting','opponent','during'],incomingSnap:Stage=['Movement','own','end'];
+const snap:Stage=['Movement','opponent','end'],incoming:Stage=['Shooting','opponent','during'];
 const charge:Stage=['Charge','either','during'];
-const defended=[incoming,incomingSnap,fight],eachPhase:Stage[]=PHASES.map(phase=>[phase,'either','during']);
+const eachPhase:Stage[]=PHASES.map(phase=>[phase,'either','during']);
 const keyword=new Map(CUSTODES_SHEETS.map(s=>[s.unit,new Set(s.keywords)]));
-interface CardAbility {name:string;windows:Stage[];summary:string}
-const rule=(name:string,windows:Stage[],summary:string):CardAbility=>({name,windows,summary});
+interface CardAbility {name:string;windows:readonly Stage[];summary:string}
+const rule=(name:string,windows:readonly Stage[],summary:string):CardAbility=>({name,windows,summary});
 const surge='The formation must be unengaged, free of Battle-shock and have made no move this phase. Select the nearest enemy. Move each model into engagement if possible, otherwise as close as possible. Do not engage any other unit or move again this phase.';
 const rules:Record<string,CardAbility[]>={
  'Shield-Captain':[rule('Vengeful Surge',[incoming],'Once per battle for this unit, after an enemy shoots in its Shooting phase, if any model in this formation lost a wound to those attacks, it may surge up to D6+2″. '+surge)],
  'Shield-Captain in Allarus Terminator Armour':[rule('Archeotech Teleport-shunter',[move],'Once per battle for this unit, if unengaged and not yet selected to move in your Movement phase, put the entire unit in Strategic Reserves. It must make an ingress move this phase.')],
  'Shield-Captain on Dawneagle Jetbike':[rule('Sweeping Advance',[['Fight','either','end']],'Once per battle for this unit, if it was eligible to fight this phase, it may move at phase end. Make a Normal move if unengaged or a Fall Back move if engaged.')],
- 'Custodian Wardens':[rule('Living Fortress',defended,'Worsen the AP of attacks targeting this formation by 1.')],
+ 'Custodian Wardens':[rule('Living Fortress',incomingAttackWindows,'Worsen the AP of attacks targeting this formation by 1.')],
  'Allarus Custodians':[rule('Slayer of Tyrants',[fight],'Add 1 to melee Wound rolls when the target unit has greater Toughness than this formation.')],
  'Vertus Praetors':[rule('Quicksilver Execution',[charge,fight],'After this formation makes a Charge move, its melee attacks have Sustained Hits 1 for the rest of that turn.')],
- 'Contemptor-Achillus Dreadnought':[rule('Unyielding Ancient',defended,'Subtract 1 from Wound rolls for attacks whose Strength exceeds this unit’s Toughness.')],
- 'Contemptor-Galatus Dreadnought':[rule('Unyielding Ancient',defended,'Subtract 1 from Wound rolls for attacks whose Strength exceeds this unit’s Toughness.')],
+ 'Contemptor-Achillus Dreadnought':[rule('Unyielding Ancient',incomingAttackWindows,'Subtract 1 from Wound rolls for attacks whose Strength exceeds this unit’s Toughness.')],
+ 'Contemptor-Galatus Dreadnought':[rule('Unyielding Ancient',incomingAttackWindows,'Subtract 1 from Wound rolls for attacks whose Strength exceeds this unit’s Toughness.')],
  'Caladius Grav-Tank':[rule('Destructor Optics',[shoot,snap],'Improve ranged AP by 1 against a unit that is neither a Monster nor a Vehicle.')],
  'Coronus Grav-Carrier':[rule('Repulsor Suspensor Technology',[incoming],'Once per phase for this unit, after an enemy shoots in its Shooting phase, if the carrier lost a wound to those attacks and is unengaged, it can make a Normal move up to D6″.')],
- 'Telemon Heavy Dreadnought':[rule('Guardian Eternal',[incoming,incomingSnap],'Reduce the Damage of ranged attacks targeting this unit by 1.')],
+ 'Telemon Heavy Dreadnought':[rule('Guardian Eternal',incomingRangedWindows,'Reduce the Damage of ranged attacks targeting this unit by 1.')],
  'Pallas Grav-Attack':[rule('Mobile Hunter',[shoot],'After shooting in your Shooting phase, you may make a Normal move up to D6″. If you do, this unit cannot declare a charge for the rest of the turn.')],
  'Blade Champion':[rule('Swift Onslaught',[move,charge],'This formation may re-roll Advance and Charge rolls.'),rule('Sword of the Throne',[['Start of battle round','either','start']],'At the start of the first battle round choose this Blade Champion’s mark from the enemy army. Whenever that unit is destroyed, select a new mark.'),rule('Sword of the Throne',[fight],'This Blade Champion’s own attacks gain +1 to Wound against its mark. When the mark is destroyed select a new enemy unit as its mark.')],
  'Knight-Centura':[rule('Seeker’s Instincts',[move,charge],'This formation gains 2″ Move and may re-roll its Advance and Charge rolls.'),rule('Corner the Quarry',[['Movement','either','during']],'A non-Monster, non-Vehicle enemy falling back while engaged with this formation must use Desperate Escape. If that enemy is Battle-shocked, subtract 1 from its hazard rolls.')],
@@ -69,7 +70,7 @@ export function custodesDatasheetReminders(army:ArmySelection,roster:readonly Ro
    for(const r of rules[unit]??[])for(const window of r.windows)emit(r.name,window,r.summary,r.name==='Sword of the Throne'?[id]:[form]);
    if(form===id&&all('Deep Strike'))for(const window of [['Pre-battle','either','during'],['Movement','either','during']] as Stage[])emit('Deep Strike',window,'Every model in this formation has Deep Strike. When declaring Strategic Reserves or making an ingress move, it may arrive anywhere more than 8″ horizontally from every enemy, including inside the opponent’s deployment zone.');
    if(form===id&&all('Scouts 7"'))emit('Scouts 7″',['Pre-battle','either','during'],'If this entire formation is in your deployment zone, Scout up to 7″ and finish more than 8″ horizontally from enemies. From Strategic Reserves, you may instead enter wholly within your deployment zone.');
-   if(stats.save)for(const window of defended)emit('Invulnerable save',window,'When an attack is allocated to a '+unit+' model, you may use its '+stats.save+'+ invulnerable save.',[id]);
+   if(stats.save)for(const window of incomingAttackWindows)emit('Invulnerable save',window,'When an attack is allocated to a '+unit+' model, you may use its '+stats.save+'+ invulnerable save.',[id]);
    if(stats.demise)for(const stage of eachPhase)emit('Deadly Demise '+stats.demise,stage,'When this model is destroyed, after any emergency disembarkation roll D6. On a 6 each unit within 6″ suffers '+stats.demise+' mortal wounds, rolled separately for each affected unit.',[id]);
    if(stats.damage)for(const stage of [shoot,fight])emit('Damaged '+stats.damage.threshold,stage,'With '+stats.damage.threshold+' or fewer wounds left, this model subtracts 1 from its Hit rolls.',[id]);
    for(const window of [snap,shoot,fight]){
@@ -109,7 +110,7 @@ export function custodesDatasheetReminders(army:ArmySelection,roster:readonly Ro
    }
    if(unit.startsWith('Shield-Captain'))for(const stage of eachPhase)emit('Master of Ka’tahs',stage,'Once per battle round for this formation, if it is not readied, you may ready it. It can then spend that readied state for a ka’tah.');
    if(knightWeaponCount(s,'Vexilla'))for(const stage of eachPhase)emit('Vexilla',stage,'While the vexilla bearer survives, add 1 to this formation’s OC and it may ignore modifiers to its Leadership.');
-   if(knightWeaponCount(s,'Praesidium Shield'))for(const stage of defended){
+   if(knightWeaponCount(s,'Praesidium Shield'))for(const stage of incomingAttackWindows){
      if(unit==='Shield-Captain')emit('Praesidium Shield',stage,'Reduce the Damage of attacks allocated to this Shield-Captain model by 1.',[id]);
      if(unit==='Sentinel Guard Sodality')emit('Praesidium Shield',stage,'While a shield bearer remains, attacks targeting this formation subtract 1 to Wound if their Strength exceeds the formation’s Toughness.');
    }

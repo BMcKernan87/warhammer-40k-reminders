@@ -1,3 +1,4 @@
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import type {ArmySelection} from './catalog';
 import type {RosterInstance} from './roster-instances';
 import type {GeneratedReminder} from './generated-reminders';
@@ -14,14 +15,6 @@ import {daemonChangeAndDecay} from './daemon-change-decay';
 import type {DaemonRuleContext} from './daemon-datasheet-context';
 
 export {daemonHasRangedWeapon} from './daemon-datasheet-context';
-
-const incomingRangedWindows=[
-  ['Movement','own','during'],
-  ['Shooting','opponent','during'],
-  ['Shooting','own','during'],
-  ['Movement','opponent','during'],
-] as const;
-const incomingAttackWindows=[...incomingRangedWindows,['Fight','either','during'] as const];
 
 function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):void {
   const {squad,add}=c,stats=cards[squad.unit],core=stats.core??[];

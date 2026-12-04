@@ -66,7 +66,11 @@ it('suppresses equipment-dependent bonuses when absent and applies them only to 
  expect(named(rules(squad('Tankbustas')),'Pulsa Rokkit')).toHaveLength(0);
  const mek=squad('Big Mek In Mega Armour',{attachedTo:'Meganobz#1',knightGear:{'Mek equipment':'Kustom Force Field'}});
  const rows=rules(mek,squad('Meganobz'));
- expect(named(rows,'Kustom Force Field').map(r=>[r.turn,r.window,r.units])).toEqual([['opponent','Shooting',['Meganobz#1']],['own','Movement',['Meganobz#1']]]);
+ const field=named(rows,'Kustom Force Field');
+ expect(field.every(r=>r.units?.length===1&&r.units[0]==='Meganobz#1'&&r.timing==='during')).toBe(true);
+ expect(field.map(r=>[r.turn,r.window]).sort()).toEqual([
+  ['opponent','Movement'],['opponent','Shooting'],['own','Movement'],['own','Shooting']
+ ]);
  expect(named(rows,'Kustom Force Field').some(r=>r.window==='Fight')).toBe(false);
 });
 it('shows actual passenger weapons and disembark triggers, preserving the unarmed Squiggoth',()=>{

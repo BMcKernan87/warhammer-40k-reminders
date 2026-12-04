@@ -98,3 +98,27 @@ test('opening with storage access blocked keeps a new draft usable and restores 
  const armies=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).profiles.map((p:{army:{units:unknown}})=>p.army.units),key);
  expect(armies).toEqual([{Immortals:1},{Deathmarks:1}]);
 });
+
+test('a printed Custodes defense covers return fire and survives reopening on a phone',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction').selectOption('Adeptus Custodes');
+ await add(page,'Telemon Heavy Dreadnought');
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+ const title='Telemon Heavy Dreadnought#1 · Guardian Eternal';
+ for(const phase of ['Movement','Shooting']){
+  await sheet.getByLabel('Show phase').selectOption(phase);
+  for(const turn of ['own','opponent']){
+   await sheet.getByLabel('Show turn').selectOption(turn);
+   await expect(sheet.getByText(title,{exact:true})).toHaveCount(1);
+  }
+ }
+ await sheet.getByLabel('Show phase').selectOption('Fight');
+ await expect(sheet.getByText(title,{exact:true})).toHaveCount(0);
+ await page.emulateMedia({media:'print'});
+ const all=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(all.locator('h3')).toHaveCount(11);
+ await expect(all.getByText(title,{exact:true})).toHaveCount(4);
+});
