@@ -31,9 +31,12 @@ const actionPhase:Partial<Record<Signal,Phase>>={
   shoot:'Shooting',shot:'Shooting',shotHit:'Shooting',deathRay:'Shooting',tesla:'Shooting',
   chargeRoll:'Charge',charged:'Charge',fight:'Fight',meleeCasualty:'Fight',meleeKill:'Fight',killed:'Fight',reanimate:'Command',
 };
+// Other activations carry their own eligible modifiers via necronReanimationModifiers.
+const reanimationModifiers=new Set(['macro-projector','reanimation-beam','legion']);
 function referenceWindows(rule:TriggerRule):ReminderWindow[]{
   if(rule.id==='spyder-swarm')return ['Command'];
-  if(['macro-projector','reanimation-beam','legion','nullstone','gloom','rites','amulet','nodes','fabricator','terror'].includes(rule.id))return [...PHASES];
+  if(reanimationModifiers.has(rule.id))return ['Command'];
+  if(['nullstone','gloom','rites','amulet','nodes','fabricator','terror'].includes(rule.id))return [...PHASES];
   if(rule.id==='command-king')return ['Start of battle round'];
   if(rule.id==='murder')return ['Shooting','Fight','Movement'];
   if(rule.id==='doomsday-still')return ['Movement'];
@@ -372,9 +375,9 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
         const chargeReaction=rule.id==='skorpekh-lord'||rule.id==='charge-reroll';
         const ownMove=rule.id==='wraith-form'||rule.id==='praetorian-fallback';
         const reminder:GeneratedReminder={id,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
-          window,timing:overwatch||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
+          window,timing:overwatch||reanimationModifiers.has(rule.id)||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
-          turn:overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
+          turn:reanimationModifiers.has(rule.id)?'own':overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
           previousSheetEntry:rule.id==='command-king'?{window:'Command',units:affected}:rule.id==='nekrosor-aura'||nearbyArmyEffects.has(rule.id)||rule.id==='tech-heal'?{window,units:[squad.id]}:undefined,units:affected};
         output.push(reminder);
         if(formation&&vengeful.has(formation.id)&&window==='Shooting'&&(weapon||rule.id==='tachyon')){

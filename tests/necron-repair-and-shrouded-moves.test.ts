@@ -27,7 +27,7 @@ describe('Necron repairs and granted moves select actual models and formations',
   const rows=generate11thReminders(active);
   for(const [actor,title] of [['Canoptek Spyders','Gloom Prism'],['Nekrosor Ammentar','Nullstone Field Generator'],['Canoptek Reanimator','Nanoscarab Reanimation Beam'],['Canoptek Macrocytes','Nanoscarab Projector']]){
    const cards=rows.filter(r=>r.title===actor+'#1 · '+title);
-   expect(cards.map(r=>r.window)).toEqual(phases);
+   expect(cards.map(r=>r.window)).toEqual(title.startsWith('Nanoscarab')?['Command']:phases);
    expect(cards.every(r=>r.units?.includes(body)&&r.units.includes('Canoptek Reanimator#1')&&!r.units.includes('Plasmancer#1'))).toBe(true);
    expect(cards[0].previousSheetEntry?.units).toEqual([actor+'#1']);
   }

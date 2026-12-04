@@ -58,8 +58,9 @@ describe('11e source-checked missing phase cues',()=>{
  it('does not miss phase-independent reanimation modifiers or first-turn ingress exceptions',()=>{
   let a={...army('Necron Warriors','Tomb Blades','Ophydian Destroyers','Night Scythe'),detachments2026:['Skysword Spearhead']};
   a=selectUpgrade2026(a,id(a,'Tomb Blades'),'Recursive Reanimation') as typeof a;
-  expect(named(a,'Their Number is Legion').map(r=>r.window)).toEqual(phases);
-  expect(named(a,'Recursive Reanimation').map(r=>r.window)).toEqual(phases);
+  for(const title of ['Their Number is Legion','Recursive Reanimation']){
+   expect(named(a,title).map(r=>[r.window,r.turn,r.timing])).toEqual([['Command','own','end']]);
+  }
   expect(named(a,'Tunnelling Horrors · ingress')[0].summary).toContain('first turn');
   expect(named(a,'Quantum Invader')[0].summary).toContain('first, second or third');
  });
