@@ -6,7 +6,7 @@ const devastatingTargets:Readonly<Record<string,string>>={
   'Devastating Wounds':'',
   'Devastating Wounds: Infantry':'against Infantry only, ',
   'Devastating Wounds: Monster/vehicle':'against a Monster or Vehicle only, ',
-  'Devastating Wounds: Non-Monster/vehicle':'against a target with neither Monster nor Vehicle, ',
+  'Devastating Wounds: Non-Monster/vehicle':'against targets with neither Monster nor Vehicle, ',
   'Devastating Wounds: Psyker':'against a Psyker, ',
 };
 export const precisionAllocationText='At the start of the Allocation Order step, the attacking player may select one allocation group containing a visible enemy Character. At least one attacking model must see that Character. Use that group until these Precision attacks are resolved or the group is destroyed.';
