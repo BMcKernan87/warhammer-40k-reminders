@@ -185,3 +185,19 @@ it('keeps native defenses active against permitted enemy return fire during the 
  expect(invulnerable.every(r=>r.summary.includes('enemy return fire'))).toBe(true);
  expect(profiles(a,'Lone Operative').filter(ownShooting)).toHaveLength(1);
 });
+
+it('keeps the Mortifier movement choice separate from its selected armour during arrival fire in either turn',()=>{
+ let a=army(['Mortifiers','Mortifiers']);
+ a=setInstanceModelCount(a,id('Mortifiers'),2);
+ const bare=get(a,'Anchorite Sarcophagus');
+ expect(bare).toEqual([]);
+ a=equip(a,'Mortifiers','Mortifier 2 ·',['Anchorite sarcophagus']);
+ const moved=get(JSON.parse(JSON.stringify(a)),'Anchorite Sarcophagus').filter(r=>r.window==='Movement');
+ expect(moved.map(r=>r.id)).toHaveLength(3);
+ expect(new Set(moved.map(r=>r.id)).size).toBe(3);
+ const armour=moved.filter(r=>r.summary.includes('3+ Save'));
+ expect(armour.map(r=>[r.turn,r.timing]).sort()).toEqual([['opponent','during'],['own','during']]);
+ expect(armour.find(r=>r.turn==='own')?.id).toMatch(/Movement:own:end$/);
+ expect(moved.filter(r=>r.summary.includes('Move 7″'))).toMatchObject([{turn:'own',timing:'during'}]);
+ expect(moved.every(r=>r.summary.includes('model 2 of Mortifiers#1')&&r.units?.join()===id('Mortifiers'))).toBe(true);
+});

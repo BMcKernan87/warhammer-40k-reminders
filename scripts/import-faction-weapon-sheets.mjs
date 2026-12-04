@@ -73,6 +73,7 @@ try{
   execFileSync(process.execPath,[join(root,'scripts/check-published-weapon-inventory.mjs'),csv],{cwd:root,stdio:'inherit'});
   execFileSync(process.execPath,[join(root,'scripts/check-roster-model-profiles.mjs'),csv],{cwd:root,stdio:'inherit'});
   execFileSync(process.execPath,[join(root,'scripts/check-native-profile-abilities.mjs'),csv],{cwd:root,stdio:'inherit'});
+  execFileSync(process.execPath,[join(root,'scripts/check-equipped-defensive-rules.mjs'),csv],{cwd:root,stdio:'inherit'});
   console.log(files.length+' generated files reproduced from the same revision.');
  }else{
   mkdirSync(destination);

@@ -107,3 +107,21 @@ it('separates source-specific paid gear, reroll targets, marked enemies and shar
  expect(find(a,'Objective Defiled')[0]).toMatchObject({window:'Command',timing:'end',turn:'own',units:[t.id],summary:expect.stringContaining('Level of Control')});
  expect(find(a,'Excessive Assault')[0]).toMatchObject({window:'Fight',turn:'either',units:[i.id],summary:expect.stringMatching(/Wound rolls of 1.*objective marker.*whole Wound roll/)});
 });
+
+it('uses both players’ legal reaction windows while retaining the actual defended model and saved checkmark',()=>{
+ const body='Noise Marines',sorcerer='Sorcerer',prince='Daemon Prince of Slaanesh with Wings',keeper='Keeper of Secrets';
+ const plain=build([s('Fulgrim'),s(prince),s(body),s(sorcerer),s(keeper)],'Carnival of Excess','Strike Force');
+ expect(find(plain,'Warped Interference')).toEqual([]);
+ expect(find(plain,'Shining Aegis')).toEqual([]);
+ const chosen=equip({...plain,instances:plain.instances!.map(m=>m.unit===sorcerer?lead(sorcerer,body):m)},keeper,'Shining aegis');
+ for(const [title,targets] of [['Beguiling Form',[id('Fulgrim')]],['Warped Interference',[id(sorcerer),id(body)]],['Mesmerising Form',[id(keeper)]],['Stimulated by Pain',[id(prince)]],['Shining Aegis',[id(keeper)]]] as const){
+  const rows=find(chosen,title);
+  for(const phase of ['Movement','Shooting'])for(const turn of ['own','opponent']){
+   const matching=rows.filter(r=>r.window===phase&&r.turn===turn);
+   expect(matching).toMatchObject([{timing:'during',units:targets}]);
+   if(title==='Beguiling Form'||title==='Mesmerising Form')expect(matching[0].summary).toMatch(/Snap shooting.*unmodified/);
+  }
+  expect(rows.filter(r=>r.window==='Fight')).toHaveLength(title==='Warped Interference'?0:1);
+ }
+ expect(find(chosen,'Shining Aegis').find(r=>r.window==='Movement'&&r.turn==='own')?.id).toMatch(/Movement:own:end$/);
+});

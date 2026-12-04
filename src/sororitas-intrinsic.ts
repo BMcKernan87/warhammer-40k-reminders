@@ -1,18 +1,17 @@
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
-import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import {defenceStages,rangedDefenceStages,type ProfileStage as Step} from './faction-card-profiles';
+import type {GeneratedReminder} from './generated-reminders';
 import {SORORITAS_SHEETS} from './sororitas-data.generated';
 import {sororitasKeywords,sororitasMusterUnits} from './sororitas-army-data';
-import {sororitasHasRangedWeapon,sororitasWeaponCount} from './sororitas-loadouts';
+import {sororitasHasRangedWeapon,sororitasModelLoadouts,sororitasWeaponCount} from './sororitas-loadouts';
 import {sororitasReactionShooting} from './sororitas-reactions';
 import {sororitasFormations,sororitasSplitCargoFormations} from './sororitas-transports';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
-type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'];
 const move:Step=['Movement','own','during'],charge:Step=['Charge','either','during'];
 const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'];
-const incomingSnap:Step=['Movement','own','end'];
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']);
 const startPhase=PHASES.map((p):Step=>[p,'either','start']);
 const endPhase=PHASES.map((p):Step=>[p,'either','end']);
@@ -32,7 +31,7 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
  const armed=sororitas.filter(g=>g.members.some(s=>sororitasHasRangedWeapon(s))).flatMap(g=>g.members.map(s=>s.id));
  const result:GeneratedReminder[]=[];
  function emit(key:string,title:string,steps:readonly Step[],summary:string,units:string[],source:string){
-  if(units.length)for(const [window,turn,timing] of steps)result.push({id:['11e-sororitas-native',key,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:unique(units),source,origin:'unit'});
+  if(units.length)for(const [window,turn,timing,savedTiming=timing] of steps)result.push({id:['11e-sororitas-native',key,title,window,turn,savedTiming].join(':'),title,window,turn,timing,summary,units:unique(units),source,origin:'unit'});
  }
  const commanders=native.filter(s=>s.unit==='Canoness'||s.unit==='Canoness with Jump Pack');
  if(commanders.length)emit('canonesses','Sacred Command',eachPhase,'Once per battle round across all units with Sacred Command, when one of their own formations is targeted with a Stratagem, one Canoness can reduce that use’s cost by 1CP. The shared allowance covers both Canoness datasheets.',commanders.flatMap(s=>groupOf(s)?.members.map(m=>m.id)??[s.id]),cards.get(commanders[0].unit)!.source);
@@ -78,7 +77,7 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
     add('Divine Deliverance',[['Fight','either','start']],'Once per battle at Fight phase start, this Canoness may add 3 Attacks to her own melee weapons and give them Devastating Wounds until phase end.');break;
    case 'Imagifier':
     add('Litany of Deeds',eachPhase,'When a friendly Adepta Sororitas unit or model is destroyed within 12″ of this Imagifier and that death grants Miracle dice, you may re-roll each such die before adding it to the pool. This includes extra dice from Saintly Example.',recipients);
-    led('Stanchion of Holy Martyrs',[incoming,incomingSnap,shoot,fight],'While this originally attached Imagifier survives, models in its formation have a 2+ Save and a 4+ invulnerable save.');break;
+    led('Stanchion of Holy Martyrs',defenceStages,'While this originally attached Imagifier survives, models in its formation have a 2+ Save and a 4+ invulnerable save.');break;
    case 'Hospitaller':
     led('Medicus Ministorum',eachPhase,'While this originally attached Hospitaller survives, every model in its formation has Feel No Pain 5+.');
     led('Sacred Healing',[['Command','own','during']],'While this originally attached Hospitaller survives, return one destroyed non-Character model to its formation in your Command phase. You may first discard one Miracle die to return up to D3+1 destroyed non-Character models instead. Discarding a die here is not an Act of Faith.');break;
@@ -114,7 +113,7 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
      add('Simulacrum of the Argent Shroud',[incoming],'Only while making permitted normal reaction shots through Praise the Fallen or Blazing Ire, and if this relic was selected: models in friendly Adepta Sororitas formations within 6″ of this Triumph re-roll ranged Wound rolls of 1.',reaction);}
     add('Petals of the Bloody Rose',[fight],'Only if this relic was selected for the battle round: models in friendly Adepta Sororitas formations within 6″ of this Triumph improve their melee weapons’ AP by 1.',recipients);break;
    case 'Junith Eruita':
-    add('The Pulpit of Saint Holline’s Basilica',[incoming,incomingSnap,shoot],'Junith’s formation has Stealth, granting the Benefit of Cover against ranged attacks.',formation);
+    add('The Pulpit of Saint Holline’s Basilica',rangedDefenceStages,'Junith’s formation has Stealth, granting the Benefit of Cover against ranged attacks.',formation);
     add('The Pulpit of Saint Holline’s Basilica',[fight],'Subtract 1 from Hit rolls for melee attacks targeting Junith’s formation.',formation);
     add('Fiery Conviction',[['Command','own','start']],'If Junith is on the battlefield at the start of your Command phase, choose either to discard one Miracle die and gain 1CP, or to take a Leadership test for Junith and gain 1CP if she passes.');break;
    case 'Zephyrim Squad':
@@ -122,8 +121,10 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
    case 'Mortifiers':
     add('Anguish of the Unredeemed',[fight],'When a Mortifier model is destroyed by a melee attack before it has fought this phase, roll one D6. On 2+, it fights after the attacking unit finishes, then is removed.');
     if(fitted('Anchorite sarcophagus')){
-     add('Anchorite Sarcophagus',[move],'Only the Mortifier model equipped with an Anchorite Sarcophagus has Move 7″.');
-     add('Anchorite Sarcophagus',[incoming,incomingSnap,shoot,fight],'Only the Mortifier model equipped with an Anchorite Sarcophagus has a 3+ Save.');
+     const bearer=sororitasModelLoadouts(squad).findIndex(model=>model.items.includes('Anchorite sarcophagus'))+1;
+     const owner=' The sarcophagus is on model '+bearer+' of '+id+'.';
+     add('Anchorite Sarcophagus',[move],'Only the Mortifier model equipped with an Anchorite Sarcophagus has Move 7″.'+owner);
+     add('Anchorite Sarcophagus',defenceStages,'Only the Mortifier model equipped with an Anchorite Sarcophagus has a 3+ Save.'+owner);
     }break;
    case 'Palatine':
     if(leading)attacks('Fury of the Righteous','While this originally attached Palatine survives, weapons equipped by models in its formation have Lethal Hits. Critical Hits may automatically wound.');
@@ -140,7 +141,7 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
     add('Recount the Deeds of the Saints · Agathae is destroyed',eachPhase,'When Agathae Dolan herself is destroyed, gain D3 Miracle dice. This model-death trigger is separate from the army rule’s die for losing the entire formation.');break;
    case 'Celestian Sacresants':
     if(group.members.some(s=>s.id!==id&&sororitasKeywords(army,s).has('ADEPTA SORORITAS')&&sororitasKeywords(army,s).has('CHARACTER')))
-     add('Sworn Protectors',[incoming,incomingSnap,shoot,fight],'While an Adepta Sororitas Character leads this formation, subtract 1 from Wound rolls for attacks targeting it.',formation);
+     add('Sworn Protectors',defenceStages,'While an Adepta Sororitas Character leads this formation, subtract 1 from Wound rolls for attacks targeting it.',formation);
     break;
    case 'Dogmata':
     add('Executioner of Heretics',eachPhase,'While an enemy unit is within 6″ of this Dogmata, worsen its models’ Leadership by 1. Apply this when it takes Leadership and Battle-shock tests.');

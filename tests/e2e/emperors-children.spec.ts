@@ -96,9 +96,20 @@ test('desktop 2,000-point Carnival charges for two Defiler guns and the Keeper e
  await expect(charge).not.toContainText(keeper+'#1');
  await expect(charge).not.toContainText('Fiends#1');
  await expect(charge).not.toContainText('War Dog Moirax#1');
+ await page.getByLabel('Show phase').selectOption('Movement');
+ for(const turn of ['own','opponent']){
+  await page.getByLabel('Show turn').selectOption(turn);
+  const row=phaseSubjects(page,'Beguiling Form').locator('..');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('If this presence was selected');
+  await expect(row).toContainText('Snap shooting uses an unmodified Hit roll');
+  await expect(phaseSubjects(page,'Mesmerising Form')).toHaveText('Roster: Keeper of Secrets#1');
+ }
  await page.emulateMedia({media:'print'});
  const print=page.getByRole('region',{name:'Printable army reminders'});
  await expect(print.locator('h3')).toHaveCount(11);
+ const printedMovement=print.locator('section').filter({has:page.getByRole('heading',{name:'Movement',exact:true})});
+ await expect(printedMovement.getByText('Beguiling Form',{exact:true})).toHaveCount(2);
  const aura=printCard(page,'Daemon Lord of Slaanesh').locator('.rule-subjects');
  await expect(aura).toContainText('Daemonettes#1');
  await expect(aura).toContainText('Fiends#1');

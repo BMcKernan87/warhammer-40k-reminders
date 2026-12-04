@@ -10,6 +10,10 @@ on:
       - scripts/check-published-weapon-inventory.mjs
       - scripts/check-roster-model-profiles.mjs
       - scripts/check-native-profile-abilities.mjs
+      - scripts/check-equipped-defensive-rules.mjs
+      - src/sororitas-intrinsic.ts
+      - src/emperors-children-intrinsic.ts
+      - src/daemon-martial-abilities.ts
       - src/roster-profile-rows.ts
       - src/RosterPoints.tsx
       - 'src/*datasheets.ts'

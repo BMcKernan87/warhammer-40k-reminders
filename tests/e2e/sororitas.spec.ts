@@ -96,6 +96,13 @@ test('mobile 1,000-point Army of Faith saves actual melta and paired pistols, an
  await page.getByLabel('Show phase').selectOption('Command');
  await expect(phaseCard(page,'Sacred Healing')).toContainText('destroyed non-Character');
  await expect(phaseCard(page,'Acts of Faith · Substitute one die')).toContainText('up to two Acts of Faith');
+ await page.getByLabel('Show phase').selectOption('Movement');
+ await page.getByLabel('Show turn').selectOption('opponent');
+ const armour=phaseCard(page,'Anchorite Sarcophagus');
+ await expect(armour).toHaveCount(1);
+ await expect(armour).toContainText('Opponent’s turn · during');
+ await expect(armour).toContainText('3+ Save. The sarcophagus is on model 1 of Mortifiers#1.');
+ await expect(armour).not.toContainText('Move 7″');
  await page.emulateMedia({media:'print'});
  await expect(printCard(page,rhino+'#1 · Declare passengers')).toContainText(dominions+'#1 (12 spaces)');
  const split=printCard(page,'Immolator#1 · Declare passengers');

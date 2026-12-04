@@ -1,4 +1,5 @@
 import type {ArmySelection} from './catalog';
+import {defenceStages,rangedDefenceStages,type ProfileStage} from './faction-card-profiles';
 import {emperorsChildrenKeywords,emperorsChildrenMusterUnits} from './emperors-children-data';
 import {EMPERORS_CHILDREN_REVISION,EMPERORS_CHILDREN_SHEETS} from './emperors-children-data.generated';
 import {emperorsChildrenHasRangedWeapon,emperorsChildrenWeaponCount} from './emperors-children-loadouts';
@@ -24,8 +25,8 @@ export function emperorsChildrenIntrinsicReminders(army:ArmySelection,roster:rea
  }
  const slaanesh=recipients('SLAANESH'),infantry=recipients('SLAANESH','INFANTRY'),legions=recipients('LEGIONS OF EXCESS');
  const result:GeneratedReminder[]=[];
- function emit(key:string,title:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,units:string[],source:string){
-  if(units.length)result.push({id:['11e-ec-card',key,title,window,turn,timing].join(':'),title,window,turn,timing,summary,origin:'unit',units:[...new Set(units)],source});
+ function emit(key:string,title:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,units:string[],source:string,savedTiming=timing){
+  if(units.length)result.push({id:['11e-ec-card',key,title,window,turn,savedTiming].join(':'),title,window,turn,timing,summary,origin:'unit',units:[...new Set(units)],source});
  }
  const byName=(name:string)=>native.filter(s=>s.unit===name).map(s=>s.id);
  emit('daemonettes','Horrifying Beauty','Fight','either','start','Each enemy unit engaged with one or more of these Daemonette units takes one Battle-shock test. Subtract 1 from its result if the enemy is below Half-strength.',byName('Daemonettes'),cards.get('Daemonettes')!.source);
@@ -39,10 +40,15 @@ export function emperorsChildrenIntrinsicReminders(army:ArmySelection,roster:rea
   function add(title:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,targets=[id],page?:number){
    emit(id,title,window,turn,timing,summary,targets,page?EMPERORS_CHILDREN_REVISION.pack+'#page='+page:source);
   }
+  function defend(title:string,steps:readonly ProfileStage[],summary:string,targets=[id],hitPenalty=false){
+   for(const [window,turn,timing,savedTiming] of steps){
+    const snap=hitPenalty&&window!=='Fight'?' Snap shooting uses an unmodified Hit roll.':'';
+    emit(id,title,window,turn,timing,summary+snap,targets,source,savedTiming);
+   }
+  }
   if(unit==='Fulgrim'){
    add('Daemon Primarch of Slaanesh','Command','opponent','start','Select Beguiling Form, Daemonic Speed or Enthralling Hypnosis. Fulgrim keeps that ability until the start of your opponent’s next Command phase.');
-   add('Beguiling Form','Shooting','opponent','during','If this presence was selected, subtract 1 from Hit rolls for attacks targeting Fulgrim.');
-   add('Beguiling Form','Fight','either','during','If this presence was selected, subtract 1 from enemy Hit rolls for melee attacks targeting Fulgrim.');
+   defend('Beguiling Form',defenceStages,'If this presence was selected, subtract 1 from Hit rolls for attacks targeting Fulgrim.',[id],true);
    add('Daemonic Speed','Fight','either','during','If this presence was selected, Fulgrim has Fights First. Resolve his combat in the Fights First alternation when eligible.');
    add('Enthralling Hypnosis','Movement','opponent','during','If this aura was selected, an enemy unit within 6″ selected to Fall Back tests Leadership. On failure it must Remain Stationary instead.');
    for(const [window,turn] of [['Shooting','own'],['Fight','either']] as const)add('Daemonic Poisons',window,turn,'during','After Fulgrim finishes attacking, choose one enemy unit hit by any of those attacks. It remains poisoned for the rest of the battle.');
@@ -82,19 +88,19 @@ export function emperorsChildrenIntrinsicReminders(army:ArmySelection,roster:rea
    if(guns)add('Doom Siren','Shooting','own','during','After the formation shoots, choose one enemy Infantry unit hit by any of those attacks. Roll three D6. Each 4+ inflicts one mortal wound. If it suffers any mortal wounds from this ability, it must take a Battle-shock test.',formation);
   }
   if(unit==='Sorcerer'){
-   if(leading)for(const [window,turn] of [['Shooting','opponent'],['Movement','own']] as const)add('Warped Interference',window,turn,window==='Movement'?'end':'during','While the Sorcerer leads this formation, its models have the Benefit of Cover against ranged attacks.',formation);
+   if(leading)defend('Warped Interference',rangedDefenceStages,'While the Sorcerer leads this formation, its models have the Benefit of Cover against ranged attacks.',formation);
    add('Wracking Agonies','Shooting','own','during','After the Sorcerer shoots, choose an Infantry unit hit by its Agonising Energies. Until your next turn starts, subtract 2″ from its Move and 2 from its Charge rolls.');
    add('Wracking Agonies','Movement','opponent','during','If the Sorcerer wracked an Infantry unit with Agonising Energies, that unit has −2″ Move until your next turn starts.');
    add('Wracking Agonies','Charge','opponent','during','An Infantry unit wracked by this Sorcerer subtracts 2 from Charge rolls until your next turn starts.');
   }
   if(unit==='Daemon Prince of Slaanesh'){
-   if(infantry.length)for(const [window,turn] of [['Shooting','opponent'],['Movement','own']] as const)add('Lord of Excess',window,turn,window==='Movement'?'end':'during','While within 3″ of a friendly Slaanesh Infantry unit, this Prince has Lone Operative. Enemy models more than 12″ away cannot see it or target it indirectly. Eligible escorts: '+infantry.join(', ')+'.',[id,...infantry]);
+   if(infantry.length)defend('Lord of Excess',rangedDefenceStages,'While within 3″ of a friendly Slaanesh Infantry unit, this Prince has Lone Operative. Enemy models more than 12″ away cannot see it or target it indirectly. Eligible escorts: '+infantry.join(', ')+'.',[id,...infantry]);
    add('Excessive Vigour','Fight','either','during','Friendly Slaanesh units within 6″ that made a charge move this turn improve the AP of their melee weapons by 1.',[id,...slaanesh]);
    add('Ecstatic Death','Fight','either','during','If a melee attack destroys the Prince before it has fought this phase, roll a D6. On 2+ it fights after the attacking unit finishes attacking, then remove the Prince.');
   }
   if(unit==='Daemon Prince of Slaanesh with Wings'){
    add('Daemonic Destruction','Charge','either','during','After the Prince completes a charge move, select an enemy engaged with it. Roll one D6 per remaining wound on the Prince. Each 4+ causes one mortal wound, up to six mortal wounds.');
-   for(const [window,turn] of [['Shooting','opponent'],['Movement','own'],['Fight','either']] as const)add('Stimulated by Pain',window,turn,window==='Movement'?'end':'during','When allocating an attack to the Prince, reduce its Damage characteristic by 1.');
+   defend('Stimulated by Pain',defenceStages,'When allocating an attack to the Prince, reduce its Damage characteristic by 1.');
   }
   if(unit==='Noise Marines'){
    add('Terrifying Crescendo','Shooting','own','during','After the formation shoots, choose one enemy unit hit by any of those attacks. It subtracts 1 from Battle-shock and Leadership tests until the start of your next Shooting phase. Each application stacks with the other active penalties from this ability on that enemy.',formation,10);
@@ -122,8 +128,8 @@ export function emperorsChildrenIntrinsicReminders(army:ArmySelection,roster:rea
   }
   if(unit==='Keeper of Secrets'){
    add('Daemon Lord of Slaanesh','Fight','either','during','Friendly Legions of Excess units within 6″ improve the AP of their melee weapons by 1.',[id,...legions]);
-   for(const [window,turn] of [['Shooting','opponent'],['Fight','either']] as const)add('Mesmerising Form',window,turn,'during','Subtract 1 from Hit rolls for attacks directed at this Keeper.');
-   if(emperorsChildrenWeaponCount(squad,'Shining aegis'))for(const [window,turn] of [['Shooting','opponent'],['Movement','own'],['Fight','either']] as const)add('Shining Aegis',window,turn,window==='Movement'?'end':'during','This Keeper’s equipped Shining Aegis gives it a 3+ armour Save. Apply the attacking weapon’s AP normally when using this save.');
+   defend('Mesmerising Form',defenceStages,'Subtract 1 from Hit rolls for attacks directed at this Keeper.',[id],true);
+   if(emperorsChildrenWeaponCount(squad,'Shining aegis'))defend('Shining Aegis',defenceStages,'This Keeper’s equipped Shining Aegis gives it a 3+ armour Save. Apply the attacking weapon’s AP normally when using this save.');
   }
   if(unit==='Seekers'){
    add('Unholy Speed','Movement','own','during','You may re-roll Advance rolls for this unit.');
