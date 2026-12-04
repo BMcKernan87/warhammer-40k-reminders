@@ -66,7 +66,7 @@ try{
      const segment=text.slice(match.index+match[0].length,matches[index+1]?.index);
      for(const w of raw){
       if(proven.has(w)||fold(w.name)!==match[0]||(w.type==='Melee')!==(row.window==='Fight'))continue;
-      // Grey Knights faction pack v1.4 corrects these two gunner profiles to S5.
+      // Grey Knights faction pack v1.2 corrects these two gunner profiles to S5.
       const strength=faction==='Grey Knights'&&['Strike Squad','Purifier Squad'].includes(unit)&&w.name==='Close combat weapon'?'5':w.s;
       if(printedStats(segment,w,strength))proven.add(w);
       else examples.set(w,segment.slice(0,190));
