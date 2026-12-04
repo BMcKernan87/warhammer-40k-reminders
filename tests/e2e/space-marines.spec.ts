@@ -65,6 +65,10 @@ async function reopen(page:Page,plan:SpaceMarineAcceptanceArmy){
 
 test('mobile Ultramarines preserve 2,000 points, two Victrix specialists, actual Ancient enhancement and Sergeant weapon overrides through eleven PDF bookmarks',async({page},info)=>{
  test.setTimeout(300_000);await page.setViewportSize({width:390,height:844});await build(page,SM_ULTRAMARINES_ARMY);await reopen(page,SM_ULTRAMARINES_ARMY);
+ const profiles=page.getByRole('region',{name:'11th-edition points'});
+ for(const role of ['1 × Chapter Ancient','1 × Chapter Champion','4 × Victrix Honour Guard']){
+  await expect(profiles.getByText(new RegExp('^'+role+' · M '))).toHaveCount(1);
+ }
  await expect(field(page,'Models for squad','Intercessor Squad#1').locator('option')).toHaveText(['5','6','7','8','9','10']);
  await page.getByRole('button',{name:'Play reminders'}).click();await page.getByLabel('Show phase').selectOption('Shooting');
  await expect(phaseCard(page,'Desolation Squad#1 · Ranged weapon profiles').filter({hasText:'Your turn'})).toContainText('4 × Superkrak Rocket Launcher');
