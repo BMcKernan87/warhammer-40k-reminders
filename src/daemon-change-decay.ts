@@ -7,8 +7,10 @@ import {daemonFortification,daemonHasRangedWeapon,type DaemonRuleContext} from '
 type Step=[ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'];
 const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],incomingSnap:Step=['Movement','own','end'];
-const wounds:Step[]=[shoot,incoming,fight,snap,incomingSnap];
-const defences:Step[]=[incoming,fight,incomingSnap];
+const returnFire:Step=['Shooting','own','during'],incomingArrival:Step=['Movement','opponent','during'];
+const wounds:Step[]=[shoot,incoming,fight,incomingArrival,incomingSnap];
+const defences:Step[]=[incoming,fight,incomingSnap,returnFire,incomingArrival];
+const rangedDefences:Step[]=[incoming,incomingSnap,returnFire,incomingArrival];
 const eachPhase:Step[]=PHASES.map(phase=>[phase,'either','during']);
 
 export function daemonChangeAndDecay(c:DaemonRuleContext):void {
@@ -110,7 +112,7 @@ export function daemonChangeAndDecay(c:DaemonRuleContext):void {
    led('Meet Your Quota!',eachPhase,'every model in that formation gains +1 OC.');break;
  case 'Feculent Gnarlmaw':{
    const nurgle=ids(allies('Nurgle'));
-   cue('Shroud of Flies (Aura)',[incoming,incomingSnap],'Friendly Nurgle daemon units within 6″ have Stealth, granting cover against ranged attacks. Eligible formations: '+nurgle.join(', ')+'.',nurgle);
+   cue('Shroud of Flies (Aura)',rangedDefences,'Friendly Nurgle daemon units within 6″ have Stealth, granting cover against ranged attacks. Eligible formations: '+nurgle.join(', ')+'.',nurgle);
    daemonFortification(c,'Diseased Cover');break;
  }
  }

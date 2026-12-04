@@ -23,7 +23,7 @@ describe('Tzeentch, Nurgle and undivided datasheet effects',()=>{
   ['Changecaster','Storm of Mutating Sorcery (Psychic)','Shooting','own','during','enemy Infantry'],
   ['Fateskimmer','Rider of the Immaterial Winds','End of opponent turn','opponent','end','unengaged'],
   ['Fluxmaster','Fluxmaster','Fight','either','during','melee attacks targeting it take −1'],
-  ['Fluxmaster','Altered Reality (Psychic)','Movement','opponent','end','unmodified 6'],
+  ['Fluxmaster','Altered Reality (Psychic)','Movement','opponent','during','unmodified 6'],
   ['Great Unclean One','Nurgle’s Rot (Psychic)','Movement','own','end','−1 Toughness'],
   ['Plaguebearers','Infected Outbreak','Command','own','end','opponent’s Level of Control'],
   ['Nurglings','Mischief Makers','Fight','either','during','Titanic enemies are exempt'],
