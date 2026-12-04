@@ -138,7 +138,7 @@ import {necronDeploymentReminders} from './necron-deployment';
 import {formationShootingReminders} from './formation-shooting';
 import {formationFlightReminders} from './formation-flight';
 import {formationDeploymentReminders} from './formation-deployment';
-import {coreStratagemReminders} from './core-stratagems-11th';
+import {canDeclareCharge,coreStratagemReminders} from './core-stratagems-11th';
 import {DATASHEETS_2026} from './datasheets-2026';
 import {votannEnhancementReminders} from './votann-enhancements';
 import {knightJoinedBodyguard} from './leader-eligibility';
@@ -299,7 +299,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
  const thousandSons=_army.faction==='Thousand Sons';
  const emperorsChildren=_army.faction==='Emperor’s Children';
  const formedArmy=_army.faction==='Necrons'||_army.faction==='Imperial Knights'||chaos||agents||daemons||custodes||orks||votann||cult||worldEaters||emperorsChildren||guard||thousandSons||deathGuard||greyKnights||sororitas||mechanicus||tau||tyranid||csm||drukhari||aeldari||marines;
- const result=CORE_11TH.filter(rule=>!formedArmy||!['11e-movement-reserves','11e-core-overwatch'].includes(rule.id)).map(rule=>({...rule}));
+ const result:GeneratedReminder[]=CORE_11TH.filter(rule=>!formedArmy||!['11e-movement-reserves','11e-core-overwatch','11e-charge'].includes(rule.id)).map(rule=>({...rule}));
  const selectedUnits=marines?new Set(spaceMarineMusterUnits(_army)):aeldari?new Set(aeldariMusterUnits(_army)):drukhari?new Set(drukhariMusterUnits(_army)):csm?new Set(csmMusterUnits(_army)):tyranid?new Set(tyranidMusterUnits(_army)):tau?new Set(tauMusterUnits(_army)):mechanicus?new Set(mechanicusMusterUnits(_army)):sororitas?new Set(sororitasMusterUnits(_army)):greyKnights?new Set(greyKnightsMusterUnits(_army)):deathGuard?new Set(deathGuardMusterUnits(_army)):thousandSons?new Set(thousandSonsMusterUnits(_army)):worldEaters?new Set(worldEatersMusterUnits(_army)):emperorsChildren?new Set(emperorsChildrenMusterUnits(_army)):guard?new Set(astraMusterUnits(_army)):undefined;
  const roster=expandRoster(_army).filter(s=>!selectedUnits||selectedUnits.has(s.unit));
  result.push(...alliedTitanAndKnightReminders(_army,roster));
@@ -378,6 +378,20 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
   }):_army.faction==='Necrons'?necronBattleFormations(_army,roster):formations;
   const combatKeywords=(unit:string,id?:string)=>id&&splitKeywords.has(id)?splitKeywords.get(id)!:keywords(unit,id);
   const combatHasGun=(s:RosterInstance)=>splitGuns.get(s.id)??hasGun(s);
+  const chargers=combatFormations.filter(f=>canDeclareCharge(keyword=>f.members.some(s=>combatKeywords(s.unit,s.id).includes(keyword)))).map(f=>f.id);
+  if(chargers.length){
+   const charge=CORE_11TH.find(rule=>rule.id==='11e-charge')!;
+   result.push({...charge,units:chargers,previousSheetEntry:{window:'Charge',units:[]}});
+  }
+  const withoutGuns=combatFormations.filter(f=>!f.members.some(combatHasGun)).map(f=>f.id);
+  const shoot=result.find(rule=>rule.id==='11e-shoot')!;
+  if(withoutGuns.length<combatFormations.length){
+   // Core 17.03 and its erratum apply when selecting an enemy target in your Shooting phase.
+   shoot.summary+=' An engaged enemy Monster or Vehicle can be targeted. Blast weapons cannot target it. Subtract 1 from ranged Hit rolls against it unless the firing model uses a Close-quarters or Pistol weapon and its unit is engaged with that target.';
+  }
+  if(withoutGuns.length){
+   shoot.summary+=' For '+withoutGuns.join(', ')+', if no ranged weapon is available, an otherwise eligible formation may still be selected to shoot. It makes no attacks and resolves the chosen shooting type, including its action restriction.';
+  }
   // Core 20.01 excludes Fortifications only from the starting reserve declaration.
   // Grand Illusion redeploys them after initial setup. Hyperphasing removes
   // unengaged units during the battle. Each deployed Starstele is its own unit.
