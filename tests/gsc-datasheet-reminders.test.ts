@@ -35,7 +35,11 @@ it('separates per-model resurrection, biological warfare and defensive effects f
  expect(named(rows,'Twisted Science')[0].units).toEqual([abs.id]);
  expect(named(rows,'Biological Warfare')[0].units).toEqual([doc.id]);
  expect(named(rows,'Alchemicus Familiar')[0].summary).toContain('against Infantry');
- expect(named(rows,'Hulking Bodyguards').map(r=>r.window)).toEqual(['Shooting','Movement','Fight']);
+ const guards=named(rows,'Hulking Bodyguards');
+ expect(guards.every(r=>r.timing==='during'&&r.units?.length===1&&r.units[0]===abs.id)).toBe(true);
+ expect(guards.map(r=>[r.window,r.turn]).sort()).toEqual([
+  ['Fight','either'],['Movement','opponent'],['Movement','own'],['Shooting','opponent'],['Shooting','own']
+ ]);
  expect(named(sheet(army(abs)),'Hulking Bodyguards')).toHaveLength(0);
 });
 it('uses the distinct resurrection values for the actual icon bearer and keeps One Shot spent',()=>{
