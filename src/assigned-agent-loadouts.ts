@@ -1,4 +1,5 @@
 import {chassis,slot,type KnightEquipment} from './knight-gear-options';
+import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 
 const close='Close combat weapon',bolt='Boltgun',pistol='Bolt pistol';
 const shotgun='Arbites combat shotgun',shotpistol='Arbites shotpistol';
@@ -89,6 +90,9 @@ function aquilaTeam(models:number):KnightEquipment {
   }
   return chassis(fixed,...slots);
 }
+const fixedKits=new Map<string,KnightEquipment>(ASSIGNED_AGENT_DATA.flatMap(row=>
+  'fixedEquipment' in row?[[row.sheet.unit,chassis(row.fixedEquipment)] as const]:[]));
+
 export function agentLoadout(unit:string,models?:number):KnightEquipment|undefined {
   if(unit==='Aquila Kill Team')return models===undefined||models===5||models===10?aquilaTeam(models??5):undefined;
   if(unit==='Inquisitorial Agents'){
@@ -99,7 +103,7 @@ export function agentLoadout(unit:string,models?:number):KnightEquipment|undefin
     const size=models??5;
     return Number.isInteger(size)&&size>=5&&size<=10?deathwatchTeam(size):undefined;
   }
-  return Object.hasOwn(loadouts,unit)?loadouts[unit]:undefined;
+  return fixedKits.get(unit)??(Object.hasOwn(loadouts,unit)?loadouts[unit]:undefined);
 }
 
 export function validAgentGear(unit:string,gear:Record<string,string>,models?:number):boolean {

@@ -1,5 +1,6 @@
 import {writeFileSync} from 'node:fs';
 import {loadExport} from './import-wahapedia-11e.mjs';
+import {printedWeaponStatline} from './printed-weapon-statline.mjs';
 
 const [directory,destination]=process.argv.slice(2);
 if(!destination)throw Error('Usage: node scripts/import-votann-cards.mjs CSV_DIR OUTPUT_TS');
@@ -24,7 +25,7 @@ for(const sheet of tables.Datasheets.filter(s=>s.faction_id==='LoV').sort((a,b)=
  if(conversion&&!range)throw Error('Inspect Conversion range on '+sheet.name);
  const rows=own('Datasheets_wargear'),base=w=>w.name.trim().split(/\s+[–—-]\s+/)[0];
  const weapons=rows.map(row=>({name:row.name.trim(),phase:row.type==='Melee'?'Fight':'Shooting',
-  abilities:row.description?row.description.split(/,\s*/):[],
+  abilities:row.description?row.description.split(/,\s*/):[],statline:printedWeaponStatline(row,sheet.name),
   ...(rows.some(w=>w!==row&&w.type===row.type&&base(w)===base(row))?{mode:true}:{})}));
  output.push('  '+JSON.stringify(sheet.name)+': '+JSON.stringify({source:sheet.link,core,save,rangedSave:false,
   demise,damage:damage?{threshold:Number(damage[1]),oc:0}:null,conversion:range?Number(range):null,...(range&&!/successful/i.test(conversion.description)?{conversionRequiresHit:false}:{}),weapons}));

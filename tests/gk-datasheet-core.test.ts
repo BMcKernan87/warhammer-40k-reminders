@@ -37,7 +37,7 @@ it('distinguishes current S5 melee amendments and shows them only for models tha
  for(const unit of ['Strike Squad','Purifier Squad','Interceptor Squad','Purgation Squad']){
   const base=s(unit,5),kit=greyKnightsLoadout(unit,5)!,slot=kit.slots.find(slot=>slot.choices.some(c=>c.items.includes('Close combat weapon')))!,picked=slot.choices.find(c=>c.items.includes('Close combat weapon'))!;
   const changed={...base,knightGear:{[slot.name]:picked.name}},melee=rows(changed).find(r=>r.title.endsWith('Melee weapon profiles'))!;
-  expect(melee.summary).toMatch(/1 × Close combat weapon — S5/);
+  expect(melee.summary).toMatch(/1 × Close combat weapon — A \d+, WS \d\+, S 5, AP/);
   if(unit==='Strike Squad'||unit==='Purifier Squad')expect(melee.source).toMatch(/warhammer-community.*faction_pack_grey_knights/);
   expect(rows(base).find(r=>r.title.endsWith('Melee weapon profiles'))?.summary??'').not.toMatch(/Close combat weapon/);
  }

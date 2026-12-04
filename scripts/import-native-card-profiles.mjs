@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {loadExport} from './import-wahapedia-11e.mjs';
+import {printedWeaponStatline} from './printed-weapon-statline.mjs';
 
 export async function importFactionProfiles({label,faction,sourceId,packSheets={},count,constant,script,verifyWeapon,publisherSaves={},unitNames={},weaponNames={},battlefieldWeapons={},battlefieldConstant,missingCore={}},[csv,relational,destination]){
 if(!destination)throw Error('Usage: node '+script+' CSV_DIR FACTION_40KDC_DIR OUTPUT_TS');
@@ -50,7 +51,9 @@ for(const sheet of native){
   const updated=verifyWeapon(sheet.name,w,characteristics.get(key(w.name)));
   const spawned=replacements[sheet.name]?.find(r=>key(r.name)===key(w.name));
   if(spawned&&[spawned.range,spawned.attacks,spawned.skill,spawned.strength,spawned.ap,spawned.damage].map(String).join('|')!==[w.range,w.a,w.bs_ws,w.s,w.ap,w.d].join('|'))throw Error('Review replacement profile '+sheet.name+' / '+w.name);
-  return {name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',abilities,...updated,...(base(w.name)!==w.name?{mode:true}:{})};
+  // A published faction-pack amendment takes precedence over a stale cell in the export.
+  const printed={...w,s:String(updated?.strength??w.s),ap:String(updated?.ap??w.ap)};
+  return {name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',abilities,statline:printedWeaponStatline(printed,sheet.name),...(base(w.name)!==w.name?{mode:true}:{})};
  });
  if(independent.size!==weapons.length)throw Error('Unmatched native weapon profiles on '+sheet.name);
  const bracket=sheet.damaged_w.match(/^1[-–](\d+)$/),rule=sheet.damaged_description;

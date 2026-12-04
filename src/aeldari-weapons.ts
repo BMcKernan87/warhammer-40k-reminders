@@ -29,7 +29,6 @@ export function aeldariWeaponText(army:ArmySelection,squad:RosterInstance,phase:
  return aeldariFullWeaponProfiles(army,squad,model).filter(w=>w.phase===phase).map(w=>{
   const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
   let text=equippedWeaponText(squad,{...card,weapons:[w]},phase,snap,count).replace(' — ',' — '+stats+'; ');
-  text=text.replace('Devastating Wounds: Non-Monster/vehicle','Devastating Wounds (against targets with neither Monster nor Vehicle, a critical wound inflicts this weapon’s Damage as mortal wounds on one model after normal damage)');
   text=text.replace(/Anti-Non-Monster\/vehicle 3\+ \([^)]*\)/g,'Anti: non-Monster/Vehicle 3+ (an unmodified Wound roll of 3+ scores a critical wound against a target with neither Monster nor Vehicle)');
   return text;
  }).join(' ');

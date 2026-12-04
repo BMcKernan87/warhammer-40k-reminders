@@ -10,6 +10,12 @@ Armies and reminder progress are saved in the browser. Imported lists remain ful
 
 Source import and rules verification notes for maintainers follow.
 
+## Rebuild faction weapon profiles
+
+With Node 24 and the project dependencies installed, run `npm run import:faction-weapons -- --check`. The command downloads one consistent 11th-edition Wahapedia export, uses the pinned Field Manual and 40kDC checkouts, regenerates the native and allied profile files, and compares them with the application. It exercises the normal builder for all 27 faction choices. The full equipment comparison covers the shared and assigned-agent profile families, at each published size, plus weapons acquired only by battlefield replacements.
+
+Pass a new directory in place of `--check` to write the regenerated files for review. For an offline run, append the CSV directory, the Field Manual checkout and the 40kDC checkout in that order.
+
 ## 11th-edition Necron datasheet import
 
 The roster uses the checked snapshot in `data/necrons-11e-datasheets.json`. After reviewing source changes, run `npm run import:datasheets` to regenerate the TypeScript registry. The test suite first checks that the registry agrees with the snapshot.

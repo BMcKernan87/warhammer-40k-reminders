@@ -76,8 +76,9 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    const snap=phase==='Movement',melee=phase==='Fight';
    const weapons=data.weapons.filter(w=>w.type===(melee?'Melee':'Ranged')&&(!configurable||hasGear(w.name))).map(w=>{
     const effects=w.abilities.split(',').map(k=>k.trim()).filter(Boolean).map(k=>weaponEffect(k,snap)).filter(Boolean);
-    return effects.length?w.name+' — '+effects.join('. '):'';
-   }).filter(Boolean);
+    const count=configurable?knightWeaponCount(squad,w.name)+' × ':'';
+    return count+w.name+' — '+[...effects,w.statline].join(', ');
+   });
    if(weapons.length)emit('weapons',snap?'Snap shooting':melee?'Melee weapons':'Ranged weapons',phase,(snap?'When this agent snap shoots: ':'')+weapons.join('. '),snap?'opponent':melee?'either':'own');
    if(data.invulnerable!=='-')emit('save',data.invulnerable+'+ invulnerable save',phase,'Models on this datasheet may use their '+data.invulnerable+'+ invulnerable save.'+(unit==='Subductor Squad'?' The Cyber-mastiff is excluded.':''));
   }

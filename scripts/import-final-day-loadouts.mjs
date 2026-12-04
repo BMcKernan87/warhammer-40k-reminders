@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {parse} from 'yaml';
 import {loadExport} from './import-wahapedia-11e.mjs';
+import {printedWeaponStatline} from './printed-weapon-statline.mjs';
 
 const [directory,manualFile,output]=process.argv.slice(2);
 if(!output)throw Error('Usage: node scripts/import-final-day-loadouts.mjs CSV_DIR TYRANIDS_MFM_YAML OUTPUT_TS');
@@ -17,7 +18,7 @@ for(const card of tables.Datasheets.filter(s=>s.faction_id==='TYR').sort((a,b)=>
  if(!nativeNames.has(key(card.name))||!keywords.has('VANGUARD INVADER')||['AIRCRAFT','BROODLORD','GENESTEALERS'].some(k=>keywords.has(k)))continue;
  const proxy=tables.Datasheets.find(s=>s.faction_id==='GC'&&s.name===card.name);
  if(!proxy||!card.link.startsWith('https://wahapedia.ru/wh40k11ed/factions/tyranids/'))throw Error('Missing current allied datasheet for '+card.name);
- const weapons=own('Datasheets_wargear').map(w=>({name:w.name.trim(),phase:w.type==='Ranged'?'Shooting':'Fight',abilities:w.description?w.description.split(/,\s*/):[]}));
+ const weapons=own('Datasheets_wargear').map(w=>({name:w.name.trim(),phase:w.type==='Ranged'?'Shooting':'Fight',abilities:w.description?w.description.split(/,\s*/):[],statline:printedWeaponStatline(w,card.name)}));
  const weaponNames=new Map(weapons.map(w=>[key(w.name),w.name]));
  const equipment=raw=>text(raw).split(/; |, /).map(item=>{
   const name=weaponNames.get(key(item.replace(/^1 /,'')));
