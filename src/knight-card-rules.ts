@@ -2,7 +2,19 @@ import type {RosterInstance} from './roster-instances';
 import {knightWeaponCount} from './knight-loadouts';
 import {weaponAbilityText} from './weapon-abilities-11th';
 
-interface WeaponProfile {name:string; phase:'Shooting'|'Fight'; abilities:readonly string[]; mode?:boolean; strength?:number; ap?:number; statline?:string}
+interface WeaponProfile {name:string; phase:'Shooting'|'Fight'; abilities:readonly string[]; mode?:boolean; strength?:number; ap?:number; printedAp?:'–'; statline?:string}
+type PassengerWeapon=Pick<WeaponProfile,'name'|'strength'|'ap'|'printedAp'|'statline'>&{
+  abilities:readonly string[]|string;range?:string;attacks?:string;skill?:string;damage?:string;
+};
+export function firingDeckWeaponText(weapon:PassengerWeapon):string{
+  const abilities=typeof weapon.abilities==='string'?weapon.abilities:weapon.abilities.join(', ');
+  let stats=weapon.statline;
+  if(!stats&&weapon.range&&weapon.attacks&&weapon.skill&&weapon.strength!==undefined&&weapon.ap!==undefined&&weapon.damage){
+    const bs=weapon.skill==='-'?'–':weapon.skill+'+';
+    stats=weapon.range+'″, A '+weapon.attacks+', BS '+bs+', S '+weapon.strength+', AP '+(weapon.printedAp??weapon.ap)+', D '+weapon.damage;
+  }
+  return weapon.name+(abilities?' ['+abilities+']':'')+(stats?' ('+stats+')':'');
+}
 export interface KnightCardStats {
   source:string; save:number|null; rangedSave:boolean; saveBearer?:string; demise:string|null;
   core?:readonly string[]; damage:{threshold:number;oc:number;slaughterAttacks?:number}|null; conversion:number|null; conversionRequiresHit?:boolean; weapons:readonly WeaponProfile[];
@@ -30,7 +42,7 @@ export function equippedWeaponText(s:RosterInstance,stats:KnightCardStats,phase:
     const count=weaponCount(s,profile.name);
     if(!count)continue;
     const abilities=profileText(profile,stats,snap,bonuses.reaction);
-    if(profile.strength!==undefined)abilities.unshift('S'+profile.strength+(profile.ap===undefined?'':', AP '+profile.ap));
+    if(profile.strength!==undefined)abilities.unshift('S'+profile.strength+(profile.ap===undefined?'':', AP '+(profile.printedAp??profile.ap)));
     const has=(ability:string)=>profile.abilities.some(a=>a.toLowerCase()===ability);
     if(bonuses.lethalHits&&!snap&&!has('lethal hits')){
       const effect=has('torrent')?'Lethal Hits cannot trigger on automatic hits':weaponAbilityText('Lethal Hits',false)!;

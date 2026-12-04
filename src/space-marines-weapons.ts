@@ -1,3 +1,4 @@
+import {firingDeckWeaponText} from './knight-card-rules';
 import {chapterBattleFormations,chapterFormationKeywords,type ChapterSplitPart} from './space-marine-chapters-splits';
 import {spaceMarineCards,spaceMarinePhysicalWeapons} from './space-marines-card-data';
 import {isSpaceMarineFaction} from './space-marines-factions';
@@ -72,7 +73,11 @@ function formattedWeapons(profiles:(SpaceMarineWeapon&{count:number})[],phase:'S
 export function spaceMarineWeaponText(army:ArmySelection,squad:RosterInstance,phase:'Shooting'|'Fight',snap=false,model?:string|PhysicalModel,effects:MarineAttackEffects={}):string{
  if(spaceMarineCards(army.faction)[squad.unit])return formattedWeapons(spaceMarineFullWeaponProfiles(army,squad,model),phase,snap,effects);
  const physical=model===undefined?spaceMarinePhysicalModels(squad,army.faction):typeof model==='string'?spaceMarinePhysicalModels(squad,army.faction).filter(m=>m.model===model):[model];
- return physical.flatMap(m=>spaceMarinePhysicalWeapons(squad.unit,army.faction,m.items).filter(w=>w.phase===phase).map(w=>w.name+(w.abilities.length?' — '+w.abilities.map(a=>abilityText(a,snap,effects.normalReaction)).filter(Boolean).join('; '):'')+'.')).join(' ');
+ return physical.flatMap(m=>spaceMarinePhysicalWeapons(squad.unit,army.faction,m.items).filter(w=>w.phase===phase).map(w=>w.name+(w.statline?' ('+w.statline+')':'')+(w.abilities.length?' — '+w.abilities.map(a=>abilityText(a,snap,effects.normalReaction)).filter(Boolean).join('; '):'')+'.')).join(' ');
+}
+export function spaceMarineFiringDeckWeapons(army:ArmySelection,squad:RosterInstance,model:PhysicalModel):string{
+ const profiles=spaceMarineCards(army.faction)[squad.unit]?spaceMarineFullWeaponProfiles(army,squad,model):spaceMarinePhysicalWeapons(squad.unit,army.faction,model.items);
+ return profiles.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')).map(firingDeckWeaponText).join(' / ');
 }
 export function spaceMarinePartWeaponProfiles(army:ArmySelection,part:ChapterSplitPart):(SpaceMarineWeapon&{count:number})[]{
  const profiles=new Map<string,SpaceMarineWeapon&{count:number}>();

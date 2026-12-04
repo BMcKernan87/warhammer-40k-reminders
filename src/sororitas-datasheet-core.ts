@@ -6,7 +6,7 @@ import {sororitasModelLoadouts,sororitasWeaponCount} from './sororitas-loadouts'
 import {sororitasCargoFormations,sororitasFormations,sororitasSplitCargoFormations} from './sororitas-transports';
 import {sororitasReactionShooting} from './sororitas-reactions';
 import {printCombatProfiles,printFiringDeck,printFormationDeployment,type ProfileStage} from './faction-card-profiles';
-import {equippedWeaponText} from './knight-card-rules';
+import {equippedWeaponText,firingDeckWeaponText} from './knight-card-rules';
 import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 import {knightEquippedItems} from './knight-loadouts';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -15,7 +15,7 @@ const weaponKey=(name:string)=>name.split(/\s+[–—-]\s+/)[0].toLowerCase().re
 const agentData=(s:RosterInstance)=>ASSIGNED_AGENT_DATA.find(a=>a.sheet.unit===sororitasAgentName(s.unit));
 const allCards={...SORORITAS_CARDS,...Object.fromEntries(SORORITAS_ARMY_SHEETS.flatMap(s=>{
  const data=ASSIGNED_AGENT_DATA.find(a=>a.sheet.unit===sororitasAgentName(s.unit));
- return data?[[s.unit,{weapons:data.weapons.map(w=>({name:w.name,phase:w.type==='Melee'?'Fight' as const:'Shooting' as const,abilities:w.abilities.split(',').map(a=>a.trim()).filter(Boolean)}))}]]:[];
+ return data?[[s.unit,{weapons:data.weapons.map(w=>({name:w.name,statline:w.statline,phase:w.type==='Melee'?'Fight' as const:'Shooting' as const,abilities:w.abilities.split(',').map(a=>a.trim()).filter(Boolean)}))}]]:[];
 }))};
 // The only allied models allowed in native cargo are single-model Inquisitors
 // attached through Authority of the Inquisition.
@@ -26,7 +26,7 @@ function passengerInventory(s:RosterInstance):string[]{
  return models(s).flatMap(m=>{
   const n=(ordinal.get(m.model)??0)+1;ordinal.set(m.model,n);
   const guns=allCards[s.unit]?.weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&m.items.some(i=>weaponKey(i)===weaponKey(w.name)))??[];
-  return guns.length?[s.id+' / '+m.model+' '+n+' — '+guns.map(w=>w.name).join(' or ')]:[];
+  return guns.length?[s.id+' / '+m.model+' '+n+' — '+guns.map(firingDeckWeaponText).join(' or ')]:[];
  });
 }
 

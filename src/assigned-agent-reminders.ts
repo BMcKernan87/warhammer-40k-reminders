@@ -24,6 +24,7 @@ import {rosterCost2026} from './datasheets-2026';
 import {ASSIGNED_AGENT_SHEETS,assignedAgentHost} from './assigned-agent-data';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {firingDeckWeaponText} from './knight-card-rules';
 import {weaponAbilityText} from './weapon-abilities-11th';
 import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 
@@ -54,9 +55,10 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
  const roster=expandRoster(army);
  const parts=isSpaceMarineFaction(army.faction)&&roster.some(s=>s.knightGear?.['Battle formation']==='Split unit')?chapterSplitPlans(army,roster).filter(p=>p.valid).flatMap(p=>p.parts):[];
  let agents:ReturnType<typeof agentTransports>|undefined;
+ const agentName=(s:RosterInstance)=>isSpaceMarineFaction(army.faction)?spaceMarineAgentName(s.unit):army.faction==='Adepta Sororitas'?sororitasAgentName(s.unit):guard?astraAgentName(s.unit):s.unit;
  const traders=roster.filter(s=>s.unit==='Rogue Trader Entourage');
  for(const squad of roster){
-  const unit=isSpaceMarineFaction(army.faction)?spaceMarineAgentName(squad.unit):army.faction==='Adepta Sororitas'?sororitasAgentName(squad.unit):guard?astraAgentName(squad.unit):squad.unit;
+  const unit=agentName(squad);
   const data=ASSIGNED_AGENT_DATA.find(row=>row.sheet.unit===unit);
   if(!unit||!data)continue;
   const source=data.sheet.source;
@@ -227,7 +229,20 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    for(const phase of ['Movement','Shooting','Charge'] as const)emit('doctrine','Active Combat Doctrine',phase,doctrine,'own','during',wholeUnit);
   }
   if(unit==='Inquisitorial Chimera'||unit==='Imperial Rhino'){
-   emit('firing-deck','Firing Deck 2','Shooting','When selected to shoot, choose up to two passengers whose units have not shot. Fire one ranged weapon per model (excluding One Shot). Their embarked units cannot shoot again this turn.','own');
+   agents??=agentTransports(army);
+   const whole=new Set(agents.eligible.get(squad.id)??[]);
+   const splits=agents.reserveSplits.filter(split=>split.companion===squad.id);
+   const splitMembers=new Set(splits.flatMap(split=>[split.body,...split.other]));
+   const armed=roster.flatMap(member=>{
+    const root=knightJoinedBodyguard(army,member)?.id??member.id;
+    if(!whole.has(root)&&!splitMembers.has(member.id))return [];
+    const nativeUnit=agentName(member),card=ASSIGNED_AGENT_DATA.find(a=>a.sheet.unit===nativeUnit);
+    if(!card||!nativeUnit)return [];
+    const equipped={...member,unit:nativeUnit};
+    const guns=card.weapons.filter(w=>w.type==='Ranged'&&!w.abilities.split(',').some(a=>a.trim().toLowerCase()==='one shot')&&knightWeaponCount(equipped,w.name)>0);
+    return guns.length?[{id:member.id,text:member.id+' — '+guns.map(firingDeckWeaponText).join(' / ')}]:[];
+   });
+   if(armed.length)emit('firing-deck','Firing Deck 2','Shooting','When this transport is selected to shoot, choose up to two models actually embarked whose units have not shot this phase. It takes one equipped ranged weapon other than One Shot from each. All units embarked in it then become ineligible to shoot for the rest of the turn. '+(splits.length?'For a split unit, only models in the embarked half supply weapons. ':'')+armed.map(m=>m.text).join('. ')+'.','own','during',[squad.id,...armed.map(m=>m.id)]);
    if(unit==='Imperial Rhino')emit('repair','Self Repair','Command','The Rhino regains one lost wound.','own','start');
    else emit('rapid-deploy','Rapid Deployment','Movement','Passengers can disembark after this Chimera Advances. They must make a shock disembark move.','own');
   }
@@ -242,7 +257,7 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
   }
   if(core.includes('Deadly Demise')&&unit!=='Eversor Assassin')for(const phase of phases){
    const damage=unit==='Corvus Blackstar'?'D6':'D3';
-   emit('demise','Deadly Demise '+damage,phase,'When destroyed, roll a D6. On 6, every unit within 6″ suffers '+damage+' mortal wounds. Roll damage separately for each unit.');
+   emit('demise','Deadly Demise '+damage,phase,'When this model is destroyed, resolve any emergency disembarkation first, then roll a D6. On a 6, every unit within 6″ suffers '+damage+' mortal wounds. Roll damage separately for each unit.');
   }
   if(unit==='Callidus Assassin'){
    for(const phase of phases)emit('reign','Reign of Confusion',phase,'Once per turn, when your opponent targets one of their units within 12″ of this model with a Stratagem, you may increase that use’s cost by 1CP.');

@@ -80,8 +80,8 @@ it('keeps a single gunner on the two-model Recon missile team and both weapon mo
  const choice=broodBrotherLoadout(recon.unit)!.slots.find(s=>s.name==='Two remaining specialists')!.choices.find(c=>c.items.includes('Missile launcher'))!;
  recon.knightGear['Two remaining specialists']=choice.name;
  const deck=sheet(recon,chimera).find(r=>r.title.includes('Firing Deck'))!.summary;
- expect(deck).toMatch(/1 × Recon Trooper — Laspistol \[pistol\] \/ Missile launcher – frag.*Missile launcher – krak/);
- expect(deck).toMatch(/1 × Recon Trooper — Laspistol \[pistol\][.)]/);
+ expect(deck).toMatch(/1 × Recon Trooper — Laspistol \[pistol\] \(12″, A 1, BS 4\+, S 3, AP 0, D 1\) \/ Missile launcher – frag[^.]*Missile launcher – krak/);
+ expect(deck).toMatch(/1 × Recon Trooper — Laspistol \[pistol\] \(12″, A 1, BS 4\+, S 3, AP 0, D 1\)[.)]/);
  expect(deck).not.toMatch(/Long-las|Meltagun/);
 });
 

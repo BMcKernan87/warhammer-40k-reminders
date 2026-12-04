@@ -14,6 +14,8 @@ Source import and rules verification notes for maintainers follow.
 
 With Node 24 and the project dependencies installed, run `npm run import:faction-weapons -- --check`. The command downloads one consistent 11th-edition Wahapedia export, uses the pinned Field Manual and 40kDC checkouts, regenerates the native and allied profile files, and compares them with the application. It exercises the normal builder for all 27 faction choices. The full equipment comparison covers the shared and assigned-agent profile families, at each published size, plus weapons acquired only by battlefield replacements.
 
+The same command also works backward from every native weapon row to the equipped or conditional phase sheet, across every legal starting strength. On December 4 it checked 1,009 distinct cards, 4,814 current weapon rows, and 8,077 physical configurations. The Kasrkin Sergeant’s permitted power weapon has a withdrawn attack profile. When equipped, its Fight reminder links to the publisher correction. [Astra Militarum faction pack, page 24](https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_astra_militarum-1hevkhdpmv-stfkch2tsz.pdf#page=24)
+
 Pass a new directory in place of `--check` to write the regenerated files for review. For an offline run, append the CSV directory, the Field Manual checkout and the 40kDC checkout in that order.
 
 ## 11th-edition Necron datasheet import
