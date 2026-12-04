@@ -2,7 +2,7 @@ import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import {aircraftCoreReminders} from './aircraft-core';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {astraMilitarumModelLoadouts,astraMilitarumWeaponCount} from './astra-militarum-loadouts';
+import {astraMilitarumModelLoadouts,astraMilitarumWeaponCount,guardFactionUpdate,kasrkinProfileConflict} from './astra-militarum-loadouts';
 import {ASTRA_CARDS,ASTRA_SHEETS} from './astra-militarum-data';
 import {eligibleAstraMilitarumUpgrades} from './astra-militarum-detachment-data';
 import {guardCardContext} from './guard-card-context';
@@ -13,7 +13,7 @@ import {GUARD_CARDS} from './brood-brother-cards.generated';
 import type {BroodBrotherCard} from './brood-brother-reminders';
 import {gscFiringDeckModelSlots} from './gsc-army-transports';
 import type {GscFormation} from './gsc-transports';
-import {equippedWeaponText,type KnightCardStats} from './knight-card-rules';
+import {equippedWeaponText,firingDeckWeaponText,type KnightCardStats} from './knight-card-rules';
 import type {RosterInstance} from './roster-instances';
 
 type Stage=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
@@ -45,7 +45,7 @@ function inquisitorGuns(squad:RosterInstance):string[]{
  const agent=ASSIGNED_AGENT_DATA.find(s=>s.sheet.unit===squad.unit);
  if(!agent)return [];
  const guns=agent.weapons.filter(w=>w.type==='Ranged'&&!w.abilities.toLowerCase().includes('one shot')&&(squad.unit!=='Inquisitor'||knightWeaponCount(squad,w.name)));
- return guns.length?[squad.id+' (1 × '+squad.unit+' — '+guns.map(w=>w.name+(w.abilities?' ['+w.abilities+']':'')).join(' / ')+')']:[];
+ return guns.length?[squad.id+' (1 × '+squad.unit+' — '+guns.map(firingDeckWeaponText).join(' / ')+')']:[];
 }
 function passengerGuns(group:GscFormation,deck:number):string[]{
  const result:string[]=[];
@@ -60,7 +60,7 @@ function passengerGuns(group:GscFormation,deck:number):string[]{
    const equipped=new Set(bearer.items.map(sourceKey));
    const guns=profiles.filter(w=>equipped.has(sourceKey(baseName(w.name))));
    if(!guns.length)continue;
-   const weapons=guns.map(w=>w.name+(w.abilities.length?' ['+w.abilities.join(', ')+']':''));
+   const weapons=guns.map(firingDeckWeaponText);
    const description=bearer.model+(slots>1?' ('+slots+' slots)':'')+' — '+weapons.join(' / ');
    bearerCounts.set(description,1+(bearerCounts.get(description)??0));
   }
@@ -103,6 +103,7 @@ function guardProfiles(army:ArmySelection,roster:readonly RosterInstance[]):Gene
    const text=equippedWeaponText(squad,stats,melee?'Fight':'Shooting',snap,astraMilitarumWeaponCount);
    if(text)emit(melee?'Melee weapon profiles':'Ranged weapon profiles',stage,(snap?'When firing Overwatch, use snap shooting. ':'')+text);
   }
+  if(hasModels(squad)&&kasrkinProfileConflict(squad))emit('Sergeant’s power weapon',fight,'The equipped Kasrkin Sergeant has a power weapon. The faction pack removes its attack profile and supplies no replacement melee profile for this selection. The troopers use their own close combat weapons.',[squad.id],guardFactionUpdate);
   for(const {model,save,restriction} of hasModels(squad)?card.saves:[]){
    const bearer=model.toUpperCase()===model?model.toLowerCase().replace(/\b\p{L}/gu,l=>l.toUpperCase()):model;
    const limit=restriction&&!restriction.toLowerCase().includes(bearer.toLowerCase()+' only')?' '+restriction.replace(/\.+$/,'')+'.':'';

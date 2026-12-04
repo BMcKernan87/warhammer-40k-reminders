@@ -1,7 +1,7 @@
 import {PHASES} from './engine';
 import {ingressOnlyHoverUnits} from './hover-units.generated';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {equippedWeaponText,type KnightCardStats} from './knight-card-rules';
+import {equippedWeaponText,firingDeckWeaponText,type KnightCardStats} from './knight-card-rules';
 import type {RosterInstance} from './roster-instances';
 
 // A corrected display timing can retain its original saved completion key.
@@ -49,7 +49,7 @@ function firingDeckWeapons(s:RosterInstance,cards:FiringDeckCards,models:ModelLo
  for(const model of models(s)){
   const items=new Set(model.items.map(weaponKey)),selected=guns.filter(w=>items.has(weaponKey(w.name)));
   if(!selected.length)continue;
-  const role=model.model.replace(/#\d+$/,''),gunList=selected.map(w=>w.name+(w.abilities.length?' ['+w.abilities.join(', ')+']':''));
+  const role=model.model.replace(/#\d+$/,''),gunList=selected.map(firingDeckWeaponText);
   const label=role+' — '+gunList.join(' / ');
   bearers.set(label,(bearers.get(label)??0)+1);
  }

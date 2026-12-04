@@ -12,12 +12,10 @@ export function spaceMarineCard(unit:string,faction:string='Space Marines'):Spac
 const banks:Record<string,Readonly<Record<string,SpaceMarineCardStats>>>={};
 export const spaceMarineCards=(faction:string)=>banks[faction]??(banks[faction]={...SM_CARDS,...CHAPTER_CARDS[faction]});
 
-interface PhysicalWeapon {name:string;phase:'Shooting'|'Fight';abilities:readonly string[]}
-const agentWeapons=new Map<string,PhysicalWeapon[]>(ASSIGNED_AGENT_DATA.map(row=>[row.sheet.unit,row.weapons.map(w=>({name:w.name,phase:w.type==='Ranged'?'Shooting' as const:'Fight' as const,abilities:w.abilities.split(',').map(a=>a.trim()).filter(Boolean)}))]));
+type PhysicalWeapon=SpaceMarineCardStats['weapons'][number]|{name:string;phase:'Shooting'|'Fight';abilities:readonly string[];statline:string};
+const agentWeapons=new Map<string,PhysicalWeapon[]>(ASSIGNED_AGENT_DATA.map(row=>[row.sheet.unit,row.weapons.map(w=>({name:w.name,statline:w.statline,phase:w.type==='Ranged'?'Shooting' as const:'Fight' as const,abilities:w.abilities.split(',').map(a=>a.trim()).filter(Boolean)}))]));
 const weaponKey=(name:string)=>name.split(/\s+[–—-]\s+/)[0].normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
-/** Assigned Agents retain their verified printed weapon abilities. Their bank
- * does not contain numerical attack profiles, so none are inferred here. */
 export function spaceMarinePhysicalWeapons(unit:string,faction:string,items:readonly string[]):PhysicalWeapon[]{
  const profiles=spaceMarineCard(unit,faction)?.weapons??agentWeapons.get(spaceMarineAgentName(unit)??'')??[];
- return profiles.filter(w=>items.some(item=>weaponKey(item)===weaponKey(w.name))).map(w=>({name:w.name,phase:w.phase,abilities:w.abilities}));
+ return profiles.filter(w=>items.some(item=>weaponKey(item)===weaponKey(w.name)));
 }

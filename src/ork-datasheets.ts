@@ -1,4 +1,5 @@
 import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
+import {firingDeckWeaponText} from './knight-card-rules';
 import {kommandoSplitSizes,orkSplitCargo} from './ork-muster';
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -77,9 +78,9 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
  const groups=formations.groups.map(g=>({body:g.root,members:g.members}));
  const matching=(test:(group:typeof groups[number])=>boolean)=>groups.filter(test).map(g=>g.body.id);
  const groupWeapons=(groupId:string)=>[...new Set(eligible.filter(s=>root(s)===groupId).flatMap(s=>{
-  const names=cards[s.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(s,w.name)>0).map(w=>w.name);
+  const names=cards[s.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(s,w.name)>0).map(firingDeckWeaponText);
   const gun=orkGrantedGun(army,s);
-  return gun?[...names,gun.name]:names;
+  return gun?[...names,firingDeckWeaponText(gun)]:names;
  }))];
  const output:GeneratedReminder[]=[];
  for(const squad of eligible){

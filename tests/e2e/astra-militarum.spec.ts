@@ -42,6 +42,7 @@ test('mobile 1,000-point Bridgehead Strike remembers mixed Scions and counts Nor
  const melta=page.getByLabel('Tempestus Scion 2 · Hot-shot lasgun alternatives for '+scions+'#1',{exact:true});
  await plasma.selectOption({label:'Plasma gun'});
  await melta.selectOption({label:'Meltagun'});
+ await page.getByLabel('Kasrkin Sergeant · Chainsword alternatives for Kasrkin#1',{exact:true}).selectOption({label:'Power weapon'});
  await total(page,1000);
  page.once('dialog',dialog=>dialog.accept('Alternate army'));
  await page.getByRole('button',{name:'New army'}).click();
@@ -58,6 +59,10 @@ test('mobile 1,000-point Bridgehead Strike remembers mixed Scions and counts Nor
  await expect(orderTargets(page,tempestus)).not.toContainText('Leman Russ Battle Tank#1');
  await page.emulateMedia({media:'print'});
  await expect(page.getByRole('region',{name:'Printable army reminders'}).locator('h3')).toHaveCount(11);
+ const sergeant=printRow(page,'Kasrkin#1 · Sergeant’s power weapon');
+ await expect(sergeant).toHaveCount(1);
+ await expect(sergeant).toContainText('removes its attack profile');
+
  const taurox=printRow(page,'Taurox Prime#1 · Declare passengers');
  await expect(taurox).toContainText(scions+'#2');
  await expect(taurox).not.toContainText(scions+'#1');

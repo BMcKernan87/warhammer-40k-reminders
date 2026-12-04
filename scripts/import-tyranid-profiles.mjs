@@ -51,7 +51,7 @@ for(const sheet of native){
    const printed=column==='ap'&&w[column]==='-'?'0':w[column];
    if(String(value)!==printed)throw Error('Review '+sheet.name+' / '+w.name+' '+column+': '+w[column]+' vs '+value);
   }
-  return {name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',range:w.range,attacks:w.a,skill:w.bs_ws,strength:Number(w.s),ap:w.ap==='-'?0:Number(w.ap),damage:w.d,abilities,...(base(w.name)!==w.name?{mode:true}:{})};
+  return {name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',range:w.range,attacks:w.a,skill:w.bs_ws,strength:Number(w.s),ap:w.ap==='-'?0:Number(w.ap),...(w.ap==='-'?{printedAp:'–'}:{}),damage:w.d,abilities,...(base(w.name)!==w.name?{mode:true}:{})};
  });
  if(independent.size!==weapons.length)throw Error('Unmatched native weapon profiles on '+sheet.name);
  const bracket=sheet.damaged_w.match(/^1[-–](\d+)$/),rule=sheet.damaged_description;

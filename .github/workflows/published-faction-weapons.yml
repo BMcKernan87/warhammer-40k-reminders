@@ -7,6 +7,7 @@ on:
       - scripts/printed-weapon-statline.mjs
       - scripts/check-faction-weapon-sheets.mjs
       - scripts/check-faction-defence-sheets.mjs
+      - scripts/check-published-weapon-inventory.mjs
       - 'src/*datasheets.ts'
       - src/titan-support.ts
       - 'src/*profiles*.ts'

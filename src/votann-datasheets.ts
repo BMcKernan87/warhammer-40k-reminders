@@ -1,4 +1,5 @@
 import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
+import {firingDeckWeaponText} from './knight-card-rules';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -136,7 +137,7 @@ export function votannDatasheetReminders(army:ArmySelection,roster:readonly Rost
     const passengers=formations.filter(p=>votannCargoOption(army,s,p));
     const options=passengers.map(p=>{
      const profiles=VOTANN_CARDS[p.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(p,w.name)>0);
-     return p.id+' ('+unique(profiles.map(w=>w.name.split(/\s+[–—-]\s+/)[0])).join(', ')+')';
+     return p.id+' ('+profiles.map(firingDeckWeaponText).join(' / ')+')';
     });
     if(options.length)add('Firing Deck 5',[shoot],'When this Carrier is selected to shoot, pick up to five embarked Yaegir models whose units have not yet been selected to shoot this phase. The Carrier fires one ranged weapon other than One Shot from each selected model. Embarked units cannot shoot for the rest of the turn. Possible equipped passenger weapons: '+options.join(', ')+'.',[id,...ids(passengers)]);break;
    }

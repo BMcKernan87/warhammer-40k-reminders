@@ -3,7 +3,7 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder} from './generated-reminders';
 import {spaceMarineCards} from './space-marines-card-data';
 import {chapterScoutRange,chapterFormationHasFightsFirst} from './space-marine-chapters-upgrades';
-import {spaceMarineWeaponText} from './space-marines-weapons';
+import {spaceMarineFiringDeckWeapons} from './space-marines-weapons';
 import {spaceMarineModelLoadouts,spaceMarineWeaponCount} from './space-marines-loadouts';
 import {spaceMarineMusterUnits} from './space-marines-muster-data';
 import {spaceMarineKeywords,spaceMarinePhysicalModels} from './space-marines-keywords';
@@ -95,7 +95,7 @@ export function spaceMarineDatasheetCoreReminders(army:ArmySelection,roster:read
   if(deck){
    printFiringDeck(squad,deck,passengers.filter(g=>!g.split),spaceMarineCards(army.faction),s=>spaceMarineModelLoadouts(s,army.faction),(title,stage,summary,units)=>emit(title,stage,summary+' Use only physical models actually embarked and their printed weapons. The transport does not gain passenger abilities, enhancements or personal bearer bonuses.',units));
    for(const part of passengers.filter(g=>g.split)){
-    const guns=part.physical.flatMap(m=>{const text=spaceMarineWeaponText(army,m.squad,'Shooting',false,{model:m.model,items:m.items});return text?[m.model+': '+text]:[];});
+    const guns=part.physical.flatMap(m=>{const text=spaceMarineFiringDeckWeapons(army,m.squad,{model:m.model,items:m.items});return text?[m.model+': '+text]:[];});
     if(guns.length)emit('Firing Deck '+deck+' · '+part.root.id,['Shooting','own','during'],'Only if this exact split group is actually embarked: when selected to shoot, choose up to '+deck+' embarked models whose units have not been selected to shoot this phase. Select one ranged weapon other than One Shot per model. The transport has those weapons until it finishes attacking, and all units aboard are ineligible to shoot for the rest of the turn. The other split group contributes no weapons. Actual assigned guns: '+guns.join(' ')+' The transport gains no passenger abilities or bearer enhancements.',[squad.id,...part.members.map(s=>s.id)]);
    }
   }

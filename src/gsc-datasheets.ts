@@ -1,4 +1,5 @@
 import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
+import {firingDeckWeaponText} from './knight-card-rules';
 import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
@@ -63,7 +64,7 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
   const cargo=gscCargoFormations(army,s,selected);
   if(cargo.length){
    const armed=cargo.flatMap(g=>{
-    const names=new Set(g.members.flatMap(m=>cards[m.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(m,w.name)).map(w=>w.name)));
+    const names=new Set(g.members.flatMap(m=>cards[m.unit].weapons.filter(w=>w.phase==='Shooting'&&!w.abilities.some(a=>a.toLowerCase()==='one shot')&&knightWeaponCount(m,w.name)).map(firingDeckWeaponText)));
     return names.size?[{id:g.body.id,description:g.body.id+' ('+[...names].join(', ')+')'}]:[];
    });
    if(armed.length)add('Firing Deck 6',ownShoot,'When this transport shoots, choose up to six embarked models whose units have not shot this phase. Count one equipped ranged weapon per model, excluding One Shot. All units embarked in this transport then become ineligible to shoot for the rest of the turn. The transport uses its own rules when firing. Possible weapons: '+armed.map(m=>m.description).join('; ')+'.',[s.id,...armed.map(m=>m.id)]);
