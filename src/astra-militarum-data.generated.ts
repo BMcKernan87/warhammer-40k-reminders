@@ -4,24 +4,24 @@ import type {BroodBrotherCard} from './brood-brother-reminders';
 export const ASTRA_NATIVE_EXTRA:readonly Datasheet2026[]=[
  {"faction":"Astra Militarum","unit":"Avenger Strike Fighter","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Avenger-Strike-Fighter","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":130},"composition":[{"model":"Avenger Strike Fighter","min":1,"max":1}],"keywords":["AIRCRAFT","ASTRA MILITARUM","AVENGER STRIKE FIGHTER","FLY","IMPERIUM","VEHICLE"],"compositionBySize":{"1":{"Avenger Strike Fighter":1}},"profile":{"move":"20+\"","toughness":9,"save":"3+","wounds":14,"leadership":"7+","objectiveControl":0}},
  {"faction":"Astra Militarum","unit":"Bullgryn Squad","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Bullgryn-Squad","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[3,6],"pointsBySize":{"3":90,"6":200},"laterCopyPointsBySize":{"3":{"3":120,"6":230}},"composition":[{"model":"Bullgryn Bone ’ead","min":1,"max":1},{"model":"Bullgryn","min":2,"max":5}],"keywords":["ASTRA MILITARUM","BULLGRYN SQUAD","GRENADES","IMPERIUM","INFANTRY","OGRYN"],"compositionBySize":{"3":{"Bullgryn Bone ’ead":1,"Bullgryn":2},"4":{"Bullgryn Bone ’ead":1,"Bullgryn":3},"5":{"Bullgryn Bone ’ead":1,"Bullgryn":4},"6":{"Bullgryn Bone ’ead":1,"Bullgryn":5}},"profile":{"move":"6\"","toughness":6,"save":"3+","wounds":3,"leadership":"7+","objectiveControl":1}},
- {"faction":"Astra Militarum","unit":"Commissar","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":30},"composition":[{"model":"Commissar","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar":1}},"profile":{"move":"6\"","toughness":3,"save":"5+","wounds":3,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
- {"faction":"Astra Militarum","unit":"Commissar Graves","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Graves","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":125},"composition":[{"model":"Commissar Graves","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR GRAVES","EPIC HERO","FRAME","IMPERIUM","OFFICER","SQUADRON","VEHICLE"],"compositionBySize":{"1":{"Commissar Graves":1}},"profile":{"move":"12\"","toughness":8,"save":"3+","wounds":12,"leadership":"6+","objectiveControl":5}},
- {"faction":"Astra Militarum","unit":"Commissar Graves on Foot","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Graves-on-Foot","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":65},"composition":[{"model":"Commissar Graves on Foot","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR GRAVES ON FOOT","EPIC HERO","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar Graves on Foot":1}},"profile":{"move":"6\"","toughness":3,"save":"4+","wounds":4,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
- {"faction":"Astra Militarum","unit":"Commissar Yarrick","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Yarrick","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":110},"composition":[{"model":"Commissar Yarrick","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR YARRICK","EPIC HERO","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar Yarrick":1}},"profile":{"move":"6\"","toughness":4,"save":"4+","wounds":5,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
- {"faction":"Astra Militarum","unit":"Gaunt’s Ghosts","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Gaunt-s-Ghosts","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[6],"pointsBySize":{"6":95},"composition":[{"model":"Ibram Gaunt","min":1,"max":1},{"model":"Colm Corbec","min":1,"max":1},{"model":"Elim Rawne","min":1,"max":1},{"model":"Hlaine Larkin","min":1,"max":1},{"model":"’Try Again’ Bragg","min":1,"max":1},{"model":"Oan Mkoll","min":1,"max":1}],"keywords":["ASTRA MILITARUM","GAUNT’S GHOSTS","GRENADES","IMPERIUM","INFANTRY"],"modelKeywords":{"Ibram Gaunt":["CHARACTER","EPIC HERO","OFFICER"]},"compositionBySize":{"6":{"Ibram Gaunt":1,"Colm Corbec":1,"Elim Rawne":1,"Hlaine Larkin":1,"’Try Again’ Bragg":1,"Oan Mkoll":1}},"modelProfiles":{"IBRAM GAUNT":{"move":"6\"","toughness":3,"save":"4+","wounds":3,"leadership":"6+","objectiveControl":1},"TANITH GHOST":{"move":"6\"","toughness":3,"save":"5+","wounds":2,"leadership":"7+","objectiveControl":1}}},
- {"faction":"Astra Militarum","unit":"Lord Marshal Dreir","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Lord-Marshal-Dreir","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":70},"composition":[{"model":"Lord Marshal Dreir","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","GRENADES","IMPERIUM","LORD MARSHAL DREIR","MOUNTED","OFFICER"],"compositionBySize":{"1":{"Lord Marshal Dreir":1}},"profile":{"move":"10\"","toughness":4,"save":"4+","wounds":6,"leadership":"7+","objectiveControl":2},"attachmentRole":"leader","bodyguards":["Death Riders"]},
- {"faction":"Astra Militarum","unit":"Lord Solar Leontus","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Lord-Solar-Leontus","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":120},"composition":[{"model":"Lord Solar Leontus","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","IMPERIUM","LORD SOLAR LEONTUS","MOUNTED","OFFICER"],"compositionBySize":{"1":{"Lord Solar Leontus":1}},"profile":{"move":"12\"","toughness":4,"save":"3+","wounds":8,"leadership":"6+","objectiveControl":2},"attachmentRole":"leader","bodyguards":["Attilan Rough Riders","Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Death Riders","Kasrkin","Krieg Combat Engineers"]},
+ {"faction":"Astra Militarum","unit":"Commissar","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":30},"composition":[{"model":"Commissar","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar":1}},"profile":{"move":"6\"","toughness":3,"save":"5+","invulnerableSave":5,"wounds":3,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
+ {"faction":"Astra Militarum","unit":"Commissar Graves","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Graves","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":125},"composition":[{"model":"Commissar Graves","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR GRAVES","EPIC HERO","FRAME","IMPERIUM","OFFICER","SQUADRON","VEHICLE"],"compositionBySize":{"1":{"Commissar Graves":1}},"profile":{"move":"12\"","toughness":8,"save":"3+","invulnerableSave":4,"wounds":12,"leadership":"6+","objectiveControl":5}},
+ {"faction":"Astra Militarum","unit":"Commissar Graves on Foot","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Graves-on-Foot","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":65},"composition":[{"model":"Commissar Graves on Foot","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR GRAVES ON FOOT","EPIC HERO","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar Graves on Foot":1}},"profile":{"move":"6\"","toughness":3,"save":"4+","invulnerableSave":5,"wounds":4,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
+ {"faction":"Astra Militarum","unit":"Commissar Yarrick","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Commissar-Yarrick","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":110},"composition":[{"model":"Commissar Yarrick","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","COMMISSAR YARRICK","EPIC HERO","IMPERIUM","INFANTRY","OFFICER"],"compositionBySize":{"1":{"Commissar Yarrick":1}},"profile":{"move":"6\"","toughness":4,"save":"4+","invulnerableSave":4,"wounds":5,"leadership":"6+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
+ {"faction":"Astra Militarum","unit":"Gaunt’s Ghosts","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Gaunt-s-Ghosts","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[6],"pointsBySize":{"6":95},"composition":[{"model":"Ibram Gaunt","min":1,"max":1},{"model":"Colm Corbec","min":1,"max":1},{"model":"Elim Rawne","min":1,"max":1},{"model":"Hlaine Larkin","min":1,"max":1},{"model":"’Try Again’ Bragg","min":1,"max":1},{"model":"Oan Mkoll","min":1,"max":1}],"keywords":["ASTRA MILITARUM","GAUNT’S GHOSTS","GRENADES","IMPERIUM","INFANTRY"],"modelKeywords":{"Ibram Gaunt":["CHARACTER","EPIC HERO","OFFICER"]},"compositionBySize":{"6":{"Ibram Gaunt":1,"Colm Corbec":1,"Elim Rawne":1,"Hlaine Larkin":1,"’Try Again’ Bragg":1,"Oan Mkoll":1}},"modelProfiles":{"IBRAM GAUNT":{"move":"6\"","toughness":3,"save":"4+","invulnerableSave":5,"wounds":3,"leadership":"6+","objectiveControl":1},"TANITH GHOST":{"move":"6\"","toughness":3,"save":"5+","wounds":2,"leadership":"7+","objectiveControl":1}}},
+ {"faction":"Astra Militarum","unit":"Lord Marshal Dreir","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Lord-Marshal-Dreir","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":70},"composition":[{"model":"Lord Marshal Dreir","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","GRENADES","IMPERIUM","LORD MARSHAL DREIR","MOUNTED","OFFICER"],"compositionBySize":{"1":{"Lord Marshal Dreir":1}},"profile":{"move":"10\"","toughness":4,"save":"4+","invulnerableSave":4,"wounds":6,"leadership":"7+","objectiveControl":2},"attachmentRole":"leader","bodyguards":["Death Riders"]},
+ {"faction":"Astra Militarum","unit":"Lord Solar Leontus","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Lord-Solar-Leontus","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":120},"composition":[{"model":"Lord Solar Leontus","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","IMPERIUM","LORD SOLAR LEONTUS","MOUNTED","OFFICER"],"compositionBySize":{"1":{"Lord Solar Leontus":1}},"profile":{"move":"12\"","toughness":4,"save":"3+","invulnerableSave":4,"wounds":8,"leadership":"6+","objectiveControl":2},"attachmentRole":"leader","bodyguards":["Attilan Rough Riders","Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Death Riders","Kasrkin","Krieg Combat Engineers"]},
  {"faction":"Astra Militarum","unit":"Militarum Tempestus Command Squad","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Militarum-Tempestus-Command-Squad","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[5],"pointsBySize":{"5":85},"laterCopyPointsBySize":{"3":{"5":95}},"composition":[{"model":"Tempestor Prime","min":1,"max":1},{"model":"Tempestus Scion","min":4,"max":4}],"keywords":["ASTRA MILITARUM","COMMAND SQUAD","GRENADES","IMPERIUM","INFANTRY","MILITARUM TEMPESTUS"],"modelKeywords":{"Tempestor Prime":["CHARACTER","OFFICER"]},"compositionBySize":{"5":{"Tempestor Prime":1,"Tempestus Scion":4}},"modelProfiles":{"TEMPESTUS SCION":{"move":"6\"","toughness":3,"save":"4+","wounds":1,"leadership":"7+","objectiveControl":1},"TEMPESTOR PRIME":{"move":"6\"","toughness":3,"save":"4+","wounds":3,"leadership":"7+","objectiveControl":1}},"attachmentRole":"leader","bodyguards":["Tempestus Scions"]},
- {"faction":"Astra Militarum","unit":"Ministorum Priest","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ministorum-Priest","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":35},"composition":[{"model":"Ministorum Priest","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","GRENADES","IMPERIUM","INFANTRY","MINISTORUM PRIEST"],"compositionBySize":{"1":{"Ministorum Priest":1}},"profile":{"move":"6\"","toughness":3,"save":"6+","wounds":3,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
+ {"faction":"Astra Militarum","unit":"Ministorum Priest","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ministorum-Priest","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":35},"composition":[{"model":"Ministorum Priest","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","GRENADES","IMPERIUM","INFANTRY","MINISTORUM PRIEST"],"compositionBySize":{"1":{"Ministorum Priest":1}},"profile":{"move":"6\"","toughness":3,"save":"6+","invulnerableSave":4,"wounds":3,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers","Tempestus Scions"]},
  {"faction":"Astra Militarum","unit":"Nork Deddog","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Nork-Deddog","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":60},"composition":[{"model":"Nork Deddog","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","GRENADES","IMPERIUM","INFANTRY","LOYAL PROTECTOR","NORK DEDDOG","OGRYN"],"compositionBySize":{"1":{"Nork Deddog":1}},"profile":{"move":"6\"","toughness":6,"save":"4+","wounds":6,"leadership":"7+","objectiveControl":1}},
  {"faction":"Astra Militarum","unit":"Ogryn Bodyguard","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ogryn-Bodyguard","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":40},"composition":[{"model":"Ogryn Bodyguard","min":1,"max":1}],"keywords":["ASTRA MILITARUM","BODYGUARD","CHARACTER","GRENADES","IMPERIUM","INFANTRY","LOYAL PROTECTOR","OGRYN"],"compositionBySize":{"1":{"Ogryn Bodyguard":1}},"profile":{"move":"6\"","toughness":6,"save":"5+","wounds":6,"leadership":"7+","objectiveControl":1}},
  {"faction":"Astra Militarum","unit":"Ogryn Squad","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ogryn-Squad","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[3,6],"pointsBySize":{"3":60,"6":120},"composition":[{"model":"Ogryn Bone ’ead","min":1,"max":1},{"model":"Ogryn","min":2,"max":5}],"keywords":["ASTRA MILITARUM","GRENADES","IMPERIUM","INFANTRY","OGRYN","OGRYN SQUAD"],"compositionBySize":{"3":{"Ogryn Bone ’ead":1,"Ogryn":2},"4":{"Ogryn Bone ’ead":1,"Ogryn":3},"5":{"Ogryn Bone ’ead":1,"Ogryn":4},"6":{"Ogryn Bone ’ead":1,"Ogryn":5}},"profile":{"move":"6\"","toughness":6,"save":"5+","wounds":3,"leadership":"7+","objectiveControl":1}},
  {"faction":"Astra Militarum","unit":"Ratlings","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ratlings","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[5,10],"pointsBySize":{"5":60,"10":100},"composition":[{"model":"Ratling Sniper","min":5,"max":10}],"keywords":["ASTRA MILITARUM","IMPERIUM","INFANTRY","RATLINGS"],"compositionBySize":{"5":{"Ratling Sniper":5},"6":{"Ratling Sniper":6},"7":{"Ratling Sniper":7},"8":{"Ratling Sniper":8},"9":{"Ratling Sniper":9},"10":{"Ratling Sniper":10}},"profile":{"move":"6\"","toughness":2,"save":"6+","wounds":1,"leadership":"8+","objectiveControl":1}},
  {"faction":"Astra Militarum","unit":"Sly Marbo","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Sly-Marbo","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":55},"composition":[{"model":"Sly Marbo","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","GRENADES","IMPERIUM","INFANTRY","REGIMENT","SLY MARBO"],"compositionBySize":{"1":{"Sly Marbo":1}},"profile":{"move":"6\"","toughness":3,"save":"5+","wounds":4,"leadership":"7+","objectiveControl":1}},
- {"faction":"Astra Militarum","unit":"Tech-Priest Enginseer","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Tech-Priest-Enginseer","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":45},"composition":[{"model":"Tech-Priest Enginseer","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","IMPERIUM","INFANTRY","TECH-PRIEST ENGINSEER"],"compositionBySize":{"1":{"Tech-Priest Enginseer":1}},"profile":{"move":"6\"","toughness":4,"save":"3+","wounds":3,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers"]},
+ {"faction":"Astra Militarum","unit":"Tech-Priest Enginseer","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Tech-Priest-Enginseer","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":45},"composition":[{"model":"Tech-Priest Enginseer","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","IMPERIUM","INFANTRY","TECH-PRIEST ENGINSEER"],"compositionBySize":{"1":{"Tech-Priest Enginseer":1}},"profile":{"move":"6\"","toughness":4,"save":"3+","invulnerableSave":5,"wounds":3,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Catachan Jungle Fighters","Death Korps Of Krieg","Kasrkin","Krieg Combat Engineers"]},
  {"faction":"Astra Militarum","unit":"Tempestus Aquilons","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Tempestus-Aquilons","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[10],"pointsBySize":{"10":95},"composition":[{"model":"Tempestor Aquilon","min":1,"max":1},{"model":"Tempestus Aquilon","min":8,"max":8},{"model":"Gunfighter","min":1,"max":1}],"keywords":["ASTRA MILITARUM","GRENADES","IMPERIUM","INFANTRY","MILITARUM TEMPESTUS","REGIMENT","SMOKE","TEMPESTUS AQUILONS"],"compositionBySize":{"10":{"Tempestor Aquilon":1,"Tempestus Aquilon":8,"Gunfighter":1}},"profile":{"move":"6\"","toughness":3,"save":"4+","wounds":1,"leadership":"7+","objectiveControl":1}},
  {"faction":"Astra Militarum","unit":"Tempestus Scions","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Tempestus-Scions","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[5,10],"pointsBySize":{"5":75,"10":150},"laterCopyPointsBySize":{"3":{"5":85,"10":160}},"composition":[{"model":"Tempestor","min":1,"max":1},{"model":"Tempestus Scion","min":4,"max":9}],"keywords":["ASTRA MILITARUM","GRENADES","IMPERIUM","INFANTRY","MILITARUM TEMPESTUS","REGIMENT","TEMPESTUS SCIONS"],"compositionBySize":{"5":{"Tempestor":1,"Tempestus Scion":4},"6":{"Tempestor":1,"Tempestus Scion":5},"7":{"Tempestor":1,"Tempestus Scion":6},"8":{"Tempestor":1,"Tempestus Scion":7},"9":{"Tempestor":1,"Tempestus Scion":8},"10":{"Tempestor":1,"Tempestus Scion":9}},"profile":{"move":"6\"","toughness":3,"save":"4+","wounds":1,"leadership":"7+","objectiveControl":1}},
- {"faction":"Astra Militarum","unit":"Ursula Creed","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ursula-Creed","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":85},"composition":[{"model":"Ursula Creed","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","IMPERIUM","INFANTRY","OFFICER","URSULA CREED"],"compositionBySize":{"1":{"Ursula Creed":1}},"profile":{"move":"6\"","toughness":3,"save":"4+","wounds":4,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Kasrkin"]}
+ {"faction":"Astra Militarum","unit":"Ursula Creed","source":"https://wahapedia.ru/wh40k11ed/factions/astra-militarum/Ursula-Creed","pointsSource":"https://mfm.warhammer-community.com/en/astra-militarum","verified":"sizes-and-points","sizes":[1],"pointsBySize":{"1":85},"composition":[{"model":"Ursula Creed","min":1,"max":1}],"keywords":["ASTRA MILITARUM","CHARACTER","EPIC HERO","IMPERIUM","INFANTRY","OFFICER","URSULA CREED"],"compositionBySize":{"1":{"Ursula Creed":1}},"profile":{"move":"6\"","toughness":3,"save":"4+","invulnerableSave":5,"wounds":4,"leadership":"7+","objectiveControl":1},"attachmentRole":"leader","bodyguards":["Cadian Shock Troops","Kasrkin"]}
 ];
 export const ASTRA_NATIVE_ATTACHMENTS:Readonly<Record<string,Pick<Datasheet2026,'attachmentRole'|'bodyguards'>>>={
  "Cadian Castellan": {
@@ -280,24 +280,28 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "sustained hits 1"
-    ]
+    ],
+    "statline": "36″, A 10, BS 4+, S 6, AP -1, D 2"
    },
    {
     "name": "Heavy stubber",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 3"
-    ]
+    ],
+    "statline": "36″, A 3, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Lascannon",
     "phase": "Shooting",
-    "abilities": []
+    "abilities": [],
+    "statline": "48″, A 1, BS 4+, S 12, AP -3, D D6+1"
    },
    {
     "name": "Armoured hull",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 6, WS 4+, S 8, AP 0, D 1"
    }
   ]
  },
@@ -318,17 +322,20 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "blast"
-    ]
+    ],
+    "statline": "18″, A D6, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Bullgryn maul",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 7, AP -1, D 2"
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 6, AP 0, D 1"
    }
   ]
  },
@@ -354,7 +361,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 4, AP 0, D 1"
    },
    {
     "name": "Plasma pistol – standard",
@@ -362,6 +370,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "pistol"
     ],
+    "statline": "12″, A 1, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -371,17 +380,20 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "hazardous",
      "pistol"
     ],
+    "statline": "12″, A 1, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
     "name": "Chainsword",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 3, AP 0, D 1"
    },
    {
     "name": "Power weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 3+, S 4, AP -2, D 1"
    }
   ]
  },
@@ -406,35 +418,40 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
    {
     "name": "Chiron gatling cannon",
     "phase": "Shooting",
-    "abilities": []
+    "abilities": [],
+    "statline": "24″, A 12, BS 3+, S 5, AP 0, D 1"
    },
    {
     "name": "Prefectus heavy stubber",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 3"
-    ]
+    ],
+    "statline": "36″, A 3, BS 3+, S 5, AP 0, D 1"
    },
    {
     "name": "Armoured hull",
     "phase": "Fight",
     "abilities": [
      "extra attacks"
-    ]
+    ],
+    "statline": "A 3, WS 4+, S 6, AP 0, D 1"
    },
    {
     "name": "Enforcer crew",
     "phase": "Fight",
     "abilities": [
      "extra attacks"
-    ]
+    ],
+    "statline": "A 10, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Power sword and Manus Mortis",
     "phase": "Fight",
     "abilities": [
      "lance"
-    ]
+    ],
+    "statline": "A 5, WS 2+, S 6, AP -2, D 2"
    }
   ]
  },
@@ -460,12 +477,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 2+, S 4, AP 0, D 1"
    },
    {
     "name": "Power sword and Manus Mortis",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 5, WS 2+, S 6, AP -2, D 2"
    }
   ]
  },
@@ -491,31 +510,36 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "precision"
-    ]
+    ],
+    "statline": "12″, A 2, BS 2+, S 6, AP -2, D D3+1"
    },
    {
     "name": "Laspistol",
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 2+, S 3, AP 0, D 1"
    },
    {
     "name": "Storm bolter",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 2"
-    ]
+    ],
+    "statline": "24″, A 2, BS 2+, S 4, AP 0, D 1"
    },
    {
     "name": "Power klaw",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 2+, S 8, AP -2, D 2"
    },
    {
     "name": "Power sword",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 6, WS 2+, S 4, AP -2, D 1"
    }
   ]
  },
@@ -544,21 +568,24 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "heavy"
-    ]
+    ],
+    "statline": "48″, A 4, BS 5+, S 9, AP -1, D 3"
    },
    {
     "name": "Bolt pistol",
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 2+, S 4, AP 0, D 1"
    },
    {
     "name": "Corbec’s hot-shot lascarbine",
     "phase": "Shooting",
     "abilities": [
      "assault"
-    ]
+    ],
+    "statline": "24″, A 3, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Larkin’s long-las",
@@ -566,14 +593,16 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "heavy",
      "precision"
-    ]
+    ],
+    "statline": "36″, A 1, BS 2+, S 5, AP -2, D 4"
    },
    {
     "name": "Lascarbine",
     "phase": "Shooting",
     "abilities": [
      "assault"
-    ]
+    ],
+    "statline": "24″, A 3, BS 3+, S 3, AP 0, D 1"
    },
    {
     "name": "Rawne’s lascarbine",
@@ -581,17 +610,20 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "assault",
      "sustained hits 1"
-    ]
+    ],
+    "statline": "24″, A 3, BS 3+, S 3, AP 0, D 1"
    },
    {
     "name": "Gaunt’s chainsword",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 5, WS 2+, S 3, AP -1, D 1"
    },
    {
     "name": "Straight silver knife",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 3+, S 3, AP 0, D 1"
    },
    {
     "name": "Mkoll’s straight silver knife",
@@ -599,7 +631,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "devastating wounds",
      "precision"
-    ]
+    ],
+    "statline": "A 5, WS 2+, S 3, AP -1, D 1"
    }
   ]
  },
@@ -626,21 +659,24 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 3, AP 0, D 1"
    },
    {
     "name": "Sabre of Sacrifice",
     "phase": "Fight",
     "abilities": [
      "anti-infantry 4+"
-    ]
+    ],
+    "statline": "A 6, WS 2+, S 6, AP -2, D 1"
    },
    {
     "name": "Savage claws",
     "phase": "Fight",
     "abilities": [
      "extra attacks"
-    ]
+    ],
+    "statline": "A 2, WS 4+, S 4, AP -1, D 1"
    }
   ]
  },
@@ -666,19 +702,22 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 2, BS 2+, S 8, AP -2, D 2"
    },
    {
     "name": "Conquest",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 6, WS 2+, S 6, AP -2, D 2"
    },
    {
     "name": "Konstantin’s hooves",
     "phase": "Fight",
     "abilities": [
      "extra attacks"
-    ]
+    ],
+    "statline": "A 2, WS 4+, S 4, AP 0, D 1"
    }
   ]
  },
@@ -702,7 +741,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 4, AP 0, D 1"
    },
    {
     "name": "Flamer",
@@ -710,7 +750,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "ignores cover",
      "torrent"
-    ]
+    ],
+    "statline": "12″, A D6, BS –, S 4, AP 0, D 1"
    },
    {
     "name": "Grenade launcher – frag",
@@ -718,12 +759,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "blast"
     ],
+    "statline": "24″, A D3, BS 3+, S 4, AP 0, D 1",
     "mode": true
    },
    {
     "name": "Grenade launcher – krak",
     "phase": "Shooting",
     "abilities": [],
+    "statline": "24″, A 1, BS 3+, S 9, AP -2, D D3",
     "mode": true
    },
    {
@@ -731,28 +774,32 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "rapid fire 1"
-    ]
+    ],
+    "statline": "24″, A 1, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot laspistol",
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot volley gun",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 2"
-    ]
+    ],
+    "statline": "30″, A 2, BS 3+, S 4, AP -1, D 1"
    },
    {
     "name": "Meltagun",
     "phase": "Shooting",
     "abilities": [
      "melta 2"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 9, AP -4, D D6"
    },
    {
     "name": "Plasma gun – standard",
@@ -760,6 +807,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "rapid fire 1"
     ],
+    "statline": "24″, A 1, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -769,6 +817,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "hazardous",
      "rapid fire 1"
     ],
+    "statline": "24″, A 1, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
@@ -777,6 +826,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "pistol"
     ],
+    "statline": "12″, A 1, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -786,17 +836,20 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "hazardous",
      "pistol"
     ],
+    "statline": "12″, A 1, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 2, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Tempestus dagger",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 3, AP 0, D 1"
    }
   ]
  },
@@ -822,7 +875,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 3, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Zealot’s vindictor",
@@ -830,17 +884,20 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "ignores cover",
      "torrent"
-    ]
+    ],
+    "statline": "12″, A D6, BS –, S 5, AP 0, D 1"
    },
    {
     "name": "Power weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 3+, S 4, AP -2, D 1"
    },
    {
     "name": "Zealot’s vindictor",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 4+, S 5, AP -1, D 2"
    }
   ]
  },
@@ -860,14 +917,16 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "rapid fire 3"
-    ]
+    ],
+    "statline": "18″, A 3, BS 3+, S 5, AP -1, D 2"
    },
    {
     "name": "Huge knife",
     "phase": "Fight",
     "abilities": [
      "devastating wounds"
-    ]
+    ],
+    "statline": "A 6, WS 2+, S 8, AP -1, D 2"
    }
   ]
  },
@@ -888,34 +947,40 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "blast"
-    ]
+    ],
+    "statline": "18″, A D6, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Ripper gun",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 3"
-    ]
+    ],
+    "statline": "18″, A 3, BS 4+, S 5, AP -1, D 2"
    },
    {
     "name": "Bullgryn maul",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 5, WS 3+, S 7, AP -1, D 2"
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 6, AP 0, D 1"
    },
    {
     "name": "Huge knife",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 6, WS 3+, S 8, AP -1, D 2"
    },
    {
     "name": "Ripper gun",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 5, WS 3+, S 6, AP -1, D 1"
    }
   ]
  },
@@ -934,12 +999,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "rapid fire 3"
-    ]
+    ],
+    "statline": "18″, A 3, BS 4+, S 5, AP -1, D 2"
    },
    {
     "name": "Ripper gun",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 6, AP -1, D 1"
    }
   ]
  },
@@ -961,7 +1028,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "heavy"
-    ]
+    ],
+    "statline": "36″, A 1, BS 3+, S 9, AP -3, D D6"
    },
    {
     "name": "Sniper rifle",
@@ -969,12 +1037,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "heavy",
      "precision"
-    ]
+    ],
+    "statline": "36″, A 1, BS 3+, S 4, AP -2, D 2"
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 1, WS 5+, S 2, AP 0, D 1"
    }
   ]
  },
@@ -998,7 +1068,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "anti-infantry 2+",
      "pistol",
      "precision"
-    ]
+    ],
+    "statline": "12″, A 3, BS 2+, S 5, AP -1, D 2"
    },
    {
     "name": "Envenomed blade",
@@ -1006,7 +1077,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "anti-infantry 2+",
      "precision"
-    ]
+    ],
+    "statline": "A 5, WS 2+, S 5, AP -1, D 2"
    }
   ]
  },
@@ -1034,19 +1106,22 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "devastating wounds",
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 6, AP 0, D 1"
    },
    {
     "name": "Enginseer axe",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 4+, S 6, AP -2, D 2"
    },
    {
     "name": "Servo-arm",
     "phase": "Fight",
     "abilities": [
      "extra attacks"
-    ]
+    ],
+    "statline": "A 1, WS 4+, S 6, AP -2, D 2"
    }
   ]
  },
@@ -1066,21 +1141,24 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "PISTOL"
-    ]
+    ],
+    "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Hot-shot lascarbine",
     "phase": "Shooting",
     "abilities": [
      "ASSAULT"
-    ]
+    ],
+    "statline": "18″, A 2, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot laspistol",
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot long-las",
@@ -1088,7 +1166,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "HEAVY",
      "PRECISION"
-    ]
+    ],
+    "statline": "36″, A 1, BS 3+, S 4, AP -2, D 3"
    },
    {
     "name": "Sentry flamer",
@@ -1096,7 +1175,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "IGNORES COVER",
      "TORRENT"
-    ]
+    ],
+    "statline": "12″, A D6+3, BS –, S 4, AP 0, D 1"
    },
    {
     "name": "Sentry grenade launcher – frag",
@@ -1104,12 +1184,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "blast"
     ],
+    "statline": "24″, A D3+3, BS 4+, S 4, AP 0, D 1",
     "mode": true
    },
    {
     "name": "Sentry grenade launcher – krak",
     "phase": "Shooting",
     "abilities": [],
+    "statline": "24″, A 2, BS 4+, S 9, AP -2, D D3",
     "mode": true
    },
    {
@@ -1117,7 +1199,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "RAPID FIRE 4"
-    ]
+    ],
+    "statline": "30″, A 4, BS 4+, S 4, AP -1, D 1"
    },
    {
     "name": "Melta carbine",
@@ -1125,7 +1208,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "ASSAULT",
      "MELTA 2"
-    ]
+    ],
+    "statline": "10″, A 1, BS 3+, S 9, AP -4, D D6"
    },
    {
     "name": "Plasma carbine – standard",
@@ -1133,6 +1217,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "ASSAULT"
     ],
+    "statline": "18″, A 2, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -1142,22 +1227,26 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "ASSAULT",
      "HAZARDOUS"
     ],
+    "statline": "18″, A 2, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
     "name": "Chainsword",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 2, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Power weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 4+, S 4, AP -2, D 1"
    }
   ]
  },
@@ -1177,7 +1266,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "PISTOL"
-    ]
+    ],
+    "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
    },
    {
     "name": "Flamer",
@@ -1185,7 +1275,8 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "ignores cover",
      "torrent"
-    ]
+    ],
+    "statline": "12″, A D6, BS –, S 4, AP 0, D 1"
    },
    {
     "name": "Grenade launcher – frag",
@@ -1193,12 +1284,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "blast"
     ],
+    "statline": "24″, A D3, BS 3+, S 4, AP 0, D 1",
     "mode": true
    },
    {
     "name": "Grenade launcher – krak",
     "phase": "Shooting",
     "abilities": [],
+    "statline": "24″, A 1, BS 3+, S 9, AP -2, D D3",
     "mode": true
    },
    {
@@ -1206,28 +1299,32 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "rapid fire 1"
-    ]
+    ],
+    "statline": "24″, A 1, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot laspistol",
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 3, AP -1, D 1"
    },
    {
     "name": "Hot-shot volley gun",
     "phase": "Shooting",
     "abilities": [
      "rapid fire 2"
-    ]
+    ],
+    "statline": "30″, A 2, BS 3+, S 4, AP -1, D 1"
    },
    {
     "name": "Meltagun",
     "phase": "Shooting",
     "abilities": [
      "melta 2"
-    ]
+    ],
+    "statline": "12″, A 1, BS 3+, S 9, AP -4, D D6"
    },
    {
     "name": "Plasma gun – standard",
@@ -1235,6 +1332,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "rapid fire 1"
     ],
+    "statline": "24″, A 1, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -1244,6 +1342,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "hazardous",
      "rapid fire 1"
     ],
+    "statline": "24″, A 1, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
@@ -1252,6 +1351,7 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "abilities": [
      "PISTOL"
     ],
+    "statline": "12″, A 1, BS 3+, S 7, AP -2, D 1",
     "mode": true
    },
    {
@@ -1261,27 +1361,32 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
      "HAZARDOUS",
      "PISTOL"
     ],
+    "statline": "12″, A 1, BS 3+, S 8, AP -3, D 2",
     "mode": true
    },
    {
     "name": "Chainsword",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Close combat weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 2, WS 4+, S 3, AP 0, D 1"
    },
    {
     "name": "Power fist",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 4+, S 6, AP -2, D 2"
    },
    {
     "name": "Power weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 3, WS 4+, S 4, AP -2, D 1"
    }
   ]
  },
@@ -1307,12 +1412,14 @@ export const ASTRA_EXTRA_CARDS:Readonly<Record<string,BroodBrotherCard>>={
     "phase": "Shooting",
     "abilities": [
      "pistol"
-    ]
+    ],
+    "statline": "12″, A 4, BS 3+, S 5, AP -2, D 1"
    },
    {
     "name": "Power weapon",
     "phase": "Fight",
-    "abilities": []
+    "abilities": [],
+    "statline": "A 4, WS 3+, S 4, AP -2, D 1"
    }
   ]
  }

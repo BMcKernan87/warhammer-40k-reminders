@@ -12,7 +12,9 @@
     "check:datasheets": "node scripts/import-datasheets.mjs --check",
     "pretest": "npm run check:datasheets",
     "import:wahapedia": "node scripts/import-wahapedia-11e.mjs",
-    "check:necron-mfm": "node scripts/check-necron-mfm.mjs"
+    "check:necron-mfm": "node scripts/check-necron-mfm.mjs",
+    "check:faction-weapons": "node scripts/check-faction-weapon-sheets.mjs",
+    "import:faction-weapons": "node scripts/import-faction-weapon-sheets.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",

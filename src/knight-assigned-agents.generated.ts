@@ -33,6 +33,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "7\"",
         "toughness": 4,
         "save": "6+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -56,13 +57,19 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Neural shredder",
         "type": "Ranged",
-        "abilities": "anti-infantry 2+, blast 2, torrent"
+        "abilities": "anti-infantry 2+, blast 2, torrent",
+        "statline": "12″, A D6, BS –, S 5, AP -2, D 1"
       },
       {
         "name": "Phase sword and poison blades",
         "type": "Melee",
-        "abilities": "lethal hits, precision"
+        "abilities": "lethal hits, precision",
+        "statline": "A 5, WS 2+, S 5, AP -4, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Neural shredder",
+      "Phase sword and poison blades"
     ],
     "invulnerable": "4"
   },
@@ -100,6 +107,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "7\"",
         "toughness": 4,
         "save": "6+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -122,13 +130,19 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Animus speculum",
         "type": "Ranged",
-        "abilities": "anti-psyker 2+, assault, precision, psychic assassin"
+        "abilities": "anti-psyker 2+, assault, precision, psychic assassin",
+        "statline": "24″, A 3, BS 2+, S 5, AP -2, D D3"
       },
       {
         "name": "Life-draining touch",
         "type": "Melee",
-        "abilities": "anti-psyker 2+, devastating wounds, precision"
+        "abilities": "anti-psyker 2+, devastating wounds, precision",
+        "statline": "A 4, WS 2+, S 4, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Animus speculum",
+      "Life-draining touch"
     ],
     "invulnerable": "4"
   },
@@ -166,6 +180,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "9\"",
         "toughness": 4,
         "save": "6+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -188,13 +203,19 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Executioner pistol",
         "type": "Ranged",
-        "abilities": "anti-infantry 3+, pistol, precision, sustained hits 3"
+        "abilities": "anti-infantry 3+, pistol, precision, sustained hits 3",
+        "statline": "12″, A 4, BS 2+, S 4, AP 0, D 1"
       },
       {
         "name": "Power sword and neuro gauntlet",
         "type": "Melee",
-        "abilities": "anti-infantry 3+, precision, sustained hits 3"
+        "abilities": "anti-infantry 3+, precision, sustained hits 3",
+        "statline": "A 6, WS 2+, S 5, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Executioner pistol",
+      "Power sword and neuro gauntlet"
     ],
     "invulnerable": "4"
   },
@@ -232,6 +253,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "7\"",
         "toughness": 4,
         "save": "6+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -254,18 +276,26 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Exitus pistol",
         "type": "Ranged",
-        "abilities": "devastating wounds, ignores cover, pistol, precision"
+        "abilities": "devastating wounds, ignores cover, pistol, precision",
+        "statline": "12″, A 3, BS 2+, S 6, AP -2, D 3"
       },
       {
         "name": "Exitus rifle",
         "type": "Ranged",
-        "abilities": "devastating wounds, heavy, ignores cover, precision"
+        "abilities": "devastating wounds, heavy, ignores cover, precision",
+        "statline": "48″, A 1, BS 2+, S 8, AP -3, D D3+3"
       },
       {
         "name": "Vindicare combat knife",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 4, WS 2+, S 4, AP -1, D 1"
       }
+    ],
+    "fixedEquipment": [
+      "Exitus pistol",
+      "Exitus rifle",
+      "Vindicare combat knife"
     ],
     "invulnerable": "4"
   },
@@ -330,33 +360,57 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Artificer shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "12″, A 2, BS 4+, S 4, AP 0, D 2"
       },
       {
         "name": "Lasgun",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Laspistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Voidsman rotor cannon",
         "type": "Ranged",
-        "abilities": "heavy, sustained hits 1"
+        "abilities": "heavy, sustained hits 1",
+        "statline": "24″, A 6, BS 5+, S 6, AP 0, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 1, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Vicious bite",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 4, AP 0, D 1"
       }
+    ],
+    "fixedEquipment": [
+      "Artificer shotgun",
+      "Laspistol",
+      "Close combat weapon",
+      "Laspistol",
+      "Voidsman rotor cannon",
+      "Close combat weapon",
+      "Lasgun",
+      "Lasgun",
+      "Lasgun",
+      "Laspistol",
+      "Laspistol",
+      "Laspistol",
+      "Close combat weapon",
+      "Close combat weapon",
+      "Close combat weapon",
+      "Vicious bite"
     ],
     "invulnerable": "-"
   },
@@ -398,6 +452,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "5+",
+        "invulnerableSave": 4,
         "wounds": 3,
         "leadership": "7+",
         "objectiveControl": 1
@@ -418,13 +473,19 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Laspistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Force-orb cane",
         "type": "Melee",
-        "abilities": "psychic"
+        "abilities": "psychic",
+        "statline": "A 3, WS 4+, S 6, AP -1, D D3"
       }
+    ],
+    "fixedEquipment": [
+      "Laspistol",
+      "Force-orb cane"
     ],
     "invulnerable": "4"
   },
@@ -486,6 +547,7 @@ export const ASSIGNED_AGENT_DATA=[
           "move": "6\"",
           "toughness": 3,
           "save": "4+",
+          "invulnerableSave": 4,
           "wounds": 4,
           "leadership": "6+",
           "objectiveControl": 1
@@ -494,6 +556,7 @@ export const ASSIGNED_AGENT_DATA=[
           "move": "6\"",
           "toughness": 3,
           "save": "4+",
+          "invulnerableSave": 4,
           "wounds": 2,
           "leadership": "7+",
           "objectiveControl": 1
@@ -515,38 +578,56 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Dartmask",
         "type": "Ranged",
-        "abilities": "anti-infantry 2+, pistol, precision"
+        "abilities": "anti-infantry 2+, pistol, precision",
+        "statline": "12″, A 1, BS 4+, S 2, AP -1, D D3"
       },
       {
         "name": "Household pistol",
         "type": "Ranged",
-        "abilities": "pistol, devastating wounds"
+        "abilities": "pistol, devastating wounds",
+        "statline": "12″, A 2, BS 3+, S 5, AP -2, D 2"
       },
       {
         "name": "Laspistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Voltaic pistol",
         "type": "Ranged",
-        "abilities": "pistol, sustained hits 2"
+        "abilities": "pistol, sustained hits 2",
+        "statline": "12″, A 3, BS 3+, S 4, AP -2, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 1, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Death Cult power blade",
         "type": "Melee",
-        "abilities": "precision"
+        "abilities": "precision",
+        "statline": "A 5, WS 2+, S 4, AP -2, D 1"
       },
       {
         "name": "Monomolecular cane-rapier",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 4, WS 3+, S 4, AP -1, D 1"
       }
+    ],
+    "fixedEquipment": [
+      "Household pistol",
+      "Monomolecular cane-rapier",
+      "Dartmask",
+      "Death Cult power blade",
+      "Voltaic pistol",
+      "Close combat weapon",
+      "Laspistol",
+      "Close combat weapon",
+      "healing serum"
     ],
     "invulnerable": "4"
   },
@@ -600,6 +681,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "3+",
+        "invulnerableSave": 5,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -620,18 +702,26 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Castigation",
         "type": "Ranged",
-        "abilities": "anti-character 4+, devastating wounds, precision, psychic"
+        "abilities": "anti-character 4+, devastating wounds, precision, psychic",
+        "statline": "18″, A 1, BS 3+, S 8, AP -2, D 3"
       },
       {
         "name": "Condemnor stake",
         "type": "Ranged",
-        "abilities": "anti-psyker 2+, devastating wounds, precision, rapid fire 1"
+        "abilities": "anti-psyker 2+, devastating wounds, precision, rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Master-crafted power sword",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 4, WS 3+, S 4, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Castigation",
+      "Condemnor stake",
+      "Master-crafted power sword"
     ],
     "invulnerable": "5"
   },
@@ -683,6 +773,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "2+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -703,18 +794,27 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Bolt pistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Psychic Blast",
         "type": "Ranged",
-        "abilities": "anti-daemon 4+, anti-infantry 5+, devastating wounds, psychic"
+        "abilities": "anti-daemon 4+, anti-infantry 5+, devastating wounds, psychic",
+        "statline": "18″, A D6, BS 3+, S 3, AP -1, D 1"
       },
       {
         "name": "Nemesis daemon hammer",
         "type": "Melee",
-        "abilities": "psychic"
+        "abilities": "psychic",
+        "statline": "A 3, WS 3+, S 9, AP -3, D 3"
       }
+    ],
+    "fixedEquipment": [
+      "Bolt pistol",
+      "Psychic Blast",
+      "Nemesis daemon hammer",
+      "Glovodan psyber-eagle"
     ],
     "invulnerable": "4"
   },
@@ -766,6 +866,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "3+",
+        "invulnerableSave": 5,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -786,18 +887,26 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Dirgesinger",
         "type": "Ranged",
-        "abilities": "anti-infantry 4+, assault, devastating wounds"
+        "abilities": "anti-infantry 4+, assault, devastating wounds",
+        "statline": "18″, A 4, BS 3+, S 4, AP 0, D 2"
       },
       {
         "name": "Psychic Tempest",
         "type": "Ranged",
-        "abilities": "psychic, sustained hits 2"
+        "abilities": "psychic, sustained hits 2",
+        "statline": "18″, A 6, BS 3+, S 6, AP 0, D 2"
       },
       {
         "name": "Power fist",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 6, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Dirgesinger",
+      "Psychic Tempest",
+      "Power fist"
     ],
     "invulnerable": "5"
   },
@@ -840,6 +949,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 5,
         "save": "3+",
+        "invulnerableSave": 4,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -861,13 +971,19 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Hellfire Extremis",
         "type": "Ranged",
-        "abilities": "anti-infantry 4+, devastating wounds, ignores cover, torrent"
+        "abilities": "anti-infantry 4+, devastating wounds, ignores cover, torrent",
+        "statline": "12″, A 3, BS –, S 4, AP -1, D 1"
       },
       {
         "name": "Master-crafted power weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 6, WS 2+, S 6, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Hellfire Extremis",
+      "Master-crafted power weapon"
     ],
     "invulnerable": "4"
   },
@@ -908,6 +1024,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 5,
         "save": "2+",
+        "invulnerableSave": 4,
         "wounds": 5,
         "leadership": "6+",
         "objectiveControl": 1
@@ -928,13 +1045,18 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Vigil spear",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "24″, A 2, BS 2+, S 5, AP -1, D 2"
       },
       {
         "name": "Vigil spear",
         "type": "Melee",
-        "abilities": "lance"
+        "abilities": "lance",
+        "statline": "A 6, WS 2+, S 6, AP -2, D 2"
       }
+    ],
+    "fixedEquipment": [
+      "Vigil spear"
     ],
     "invulnerable": "4"
   },
@@ -985,6 +1107,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "4+",
+        "invulnerableSave": 5,
         "wounds": 4,
         "leadership": "6+",
         "objectiveControl": 1
@@ -1005,27 +1128,32 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Bolt pistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Combi-weapon",
         "type": "Ranged",
-        "abilities": "anti-infantry 4+, devastating wounds, rapid fire 1"
+        "abilities": "anti-infantry 4+, devastating wounds, rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 4, AP -2, D 1"
       },
       {
         "name": "Psychic Shock Wave",
         "type": "Ranged",
-        "abilities": "devastating wounds, psychic, torrent"
+        "abilities": "devastating wounds, psychic, torrent",
+        "statline": "18″, A 2D6, BS –, S 3, AP -2, D 1"
       },
       {
         "name": "Inquisitorial melee weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 5, WS 3+, S 4, AP -2, D 1"
       },
       {
         "name": "Force weapon",
         "type": "Melee",
-        "abilities": "psychic"
+        "abilities": "psychic",
+        "statline": "A 4, WS 3+, S 5, AP -2, D D3"
       }
     ],
     "invulnerable": "5"
@@ -1065,6 +1193,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "12\"",
         "toughness": 4,
         "save": "3+",
+        "invulnerableSave": 4,
         "wounds": 6,
         "leadership": "6+",
         "objectiveControl": 2
@@ -1086,23 +1215,33 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Jindarii tox-cycler",
         "type": "Ranged",
-        "abilities": "anti-monster 2+, heavy, precision"
+        "abilities": "anti-monster 2+, heavy, precision",
+        "statline": "36″, A 1, BS 2+, S 6, AP -2, D 2"
       },
       {
         "name": "Stubcarbine",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 2, BS 2+, S 5, AP -2, D 2"
       },
       {
         "name": "Butcher blade",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 5, WS 3+, S 4, AP -2, D 1"
       },
       {
         "name": "Garralisk's claws and teeth",
         "type": "Melee",
-        "abilities": "extra attacks"
+        "abilities": "extra attacks",
+        "statline": "A 4, WS 4+, S 5, AP -1, D 1"
       }
+    ],
+    "fixedEquipment": [
+      "Jindarii tox-cycler",
+      "Stubcarbine",
+      "Butcher blade",
+      "Garralisk's claws and teeth"
     ],
     "invulnerable": "4"
   },
@@ -1148,6 +1287,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "6+",
+        "invulnerableSave": 4,
         "wounds": 3,
         "leadership": "7+",
         "objectiveControl": 1
@@ -1168,22 +1308,26 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Holy pistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Zealot’s vindictor",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 5, AP 0, D 1"
       },
       {
         "name": "Power weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 4, AP -2, D 1"
       },
       {
         "name": "Zealot's vindictor",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 5, AP -1, D 2"
       }
     ],
     "invulnerable": "4"
@@ -1253,17 +1397,20 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Hunter-killer missile",
         "type": "Ranged",
-        "abilities": "one shot"
+        "abilities": "one shot",
+        "statline": "48″, A 1, BS 2+, S 14, AP -3, D D6"
       },
       {
         "name": "Storm bolter",
         "type": "Ranged",
-        "abilities": "rapid fire 2"
+        "abilities": "rapid fire 2",
+        "statline": "24″, A 2, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Armoured tracks",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 6, AP 0, D 1"
       }
     ],
     "invulnerable": "-"
@@ -1325,32 +1472,38 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Blackstar Rocket Launcher",
         "type": "Ranged",
-        "abilities": "blast 1"
+        "abilities": "blast 1",
+        "statline": "30″, A 4, BS 3+, S 5, AP 0, D 1"
       },
       {
         "name": "Twin Assault Cannon",
         "type": "Ranged",
-        "abilities": "sustained hits 1, twin-linked"
+        "abilities": "sustained hits 1, twin-linked",
+        "statline": "24″, A 6, BS 3+, S 6, AP -2, D 1"
       },
       {
         "name": "Hurricane Bolter",
         "type": "Ranged",
-        "abilities": "rapid fire 6, twin-linked"
+        "abilities": "rapid fire 6, twin-linked",
+        "statline": "24″, A 6, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Twin Lascannon",
         "type": "Ranged",
-        "abilities": "twin-linked"
+        "abilities": "twin-linked",
+        "statline": "48″, A 1, BS 3+, S 12, AP -3, D D3+3"
       },
       {
         "name": "Stormstrike Missile Launcher",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "48″, A 1, BS 3+, S 10, AP -2, D 3"
       },
       {
         "name": "Armoured Hull",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 6, AP 0, D 1"
       }
     ],
     "invulnerable": "-"
@@ -1420,42 +1573,50 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Heavy bolter",
         "type": "Ranged",
-        "abilities": "sustained hits 1"
+        "abilities": "sustained hits 1",
+        "statline": "36″, A 3, BS 4+, S 5, AP -1, D 2"
       },
       {
         "name": "Heavy flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 5, AP -1, D 1"
       },
       {
         "name": "Heavy stubber",
         "type": "Ranged",
-        "abilities": "rapid fire 3"
+        "abilities": "rapid fire 3",
+        "statline": "36″, A 3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Hunter-killer missile",
         "type": "Ranged",
-        "abilities": "one shot"
+        "abilities": "one shot",
+        "statline": "48″, A 1, BS 4+, S 14, AP -3, D D6"
       },
       {
         "name": "Lasgun array",
         "type": "Ranged",
-        "abilities": "rapid fire 6"
+        "abilities": "rapid fire 6",
+        "statline": "24″, A 6, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Multi-laser",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "36″, A 4, BS 4+, S 6, AP 0, D 1"
       },
       {
         "name": "Storm bolter",
         "type": "Ranged",
-        "abilities": "rapid fire 2"
+        "abilities": "rapid fire 2",
+        "statline": "24″, A 2, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Armoured tracks",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 6, AP 0, D 1"
       }
     ],
     "invulnerable": "-"
@@ -1503,6 +1664,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "12\"",
         "toughness": 10,
         "save": "3+",
+        "invulnerableSave": 6,
         "wounds": 11,
         "leadership": "7+",
         "objectiveControl": 2
@@ -1531,32 +1693,38 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Heavy bolter",
         "type": "Ranged",
-        "abilities": "sustained hits 1"
+        "abilities": "sustained hits 1",
+        "statline": "36″, A 3, BS 3+, S 5, AP -1, D 2"
       },
       {
         "name": "Hunter-killer missile",
         "type": "Ranged",
-        "abilities": "one shot"
+        "abilities": "one shot",
+        "statline": "48″, A 1, BS 2+, S 14, AP -3, D D6"
       },
       {
         "name": "Immolation flamers",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "18″, A 2D6, BS –, S 6, AP -1, D 1"
       },
       {
         "name": "Twin heavy bolter",
         "type": "Ranged",
-        "abilities": "sustained hits 2, twin-linked"
+        "abilities": "sustained hits 2, twin-linked",
+        "statline": "36″, A 3, BS 3+, S 5, AP -1, D 2"
       },
       {
         "name": "Twin multi-melta",
         "type": "Ranged",
-        "abilities": "melta 2, twin-linked"
+        "abilities": "melta 2, twin-linked",
+        "statline": "18″, A 2, BS 3+, S 9, AP -4, D D6"
       },
       {
         "name": "Armoured tracks",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 6, AP 0, D 1"
       }
     ],
     "invulnerable": "6"
@@ -1604,6 +1772,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "5\"",
         "toughness": 6,
         "save": "2+",
+        "invulnerableSave": 4,
         "wounds": 3,
         "leadership": "6+",
         "objectiveControl": 2
@@ -1627,27 +1796,32 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Incinerator",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 6, AP -1, D 1"
       },
       {
         "name": "Psilencer",
         "type": "Ranged",
-        "abilities": "precision, psychic, sustained hits 1"
+        "abilities": "precision, psychic, sustained hits 1",
+        "statline": "24″, A 6, BS 3+, S 5, AP 0, D 1"
       },
       {
         "name": "Psycannon",
         "type": "Ranged",
-        "abilities": "psychic"
+        "abilities": "psychic",
+        "statline": "24″, A 3, BS 3+, S 8, AP -1, D 2"
       },
       {
         "name": "Storm bolter",
         "type": "Ranged",
-        "abilities": "rapid fire 2"
+        "abilities": "rapid fire 2",
+        "statline": "24″, A 2, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Nemesis force weapon",
         "type": "Melee",
-        "abilities": "psychic"
+        "abilities": "psychic",
+        "statline": "A 4, WS 3+, S 6, AP -2, D 2"
       }
     ],
     "invulnerable": "4"
@@ -1710,67 +1884,80 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Autopistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Bolt pistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Demolition charge",
         "type": "Ranged",
-        "abilities": "assault, blast, hazardous, one shot"
+        "abilities": "assault, blast, hazardous, one shot",
+        "statline": "6″, A D6, BS 5+, S 9, AP -2, D 2"
       },
       {
         "name": "Meltagun",
         "type": "Ranged",
-        "abilities": "melta 2"
+        "abilities": "melta 2",
+        "statline": "12″, A 1, BS 4+, S 9, AP -4, D D6"
       },
       {
         "name": "Navis heavy shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "12″, A 4, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Navis las-volley",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "18″, A 4, BS 4+, S 6, AP 0, D 1"
       },
       {
         "name": "Navis shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "12″, A 2, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Plasma gun – standard",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 7, AP -1, D 1"
       },
       {
         "name": "Plasma gun – supercharge",
         "type": "Ranged",
-        "abilities": "hazardous, rapid fire 1"
+        "abilities": "hazardous, rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 8, AP -2, D 2"
       },
       {
         "name": "Chainfist",
         "type": "Melee",
-        "abilities": "anti-vehicle 3+"
+        "abilities": "anti-vehicle 3+",
+        "statline": "A 1, WS 5+, S 6, AP -2, D 2"
       },
       {
         "name": "Chainsword",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 1, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Power weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 4+, S 4, AP -2, D 1"
       }
     ],
     "invulnerable": "-"
@@ -1837,47 +2024,56 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Arbites combat shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "18″, A 2, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Arbites grenade launcher – frag",
         "type": "Ranged",
-        "abilities": "blast"
+        "abilities": "blast",
+        "statline": "24″, A D3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Arbites grenade launcher – krak",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "24″, A 1, BS 4+, S 9, AP -2, D D3"
       },
       {
         "name": "Arbites shotpistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Executioner shotgun",
         "type": "Ranged",
-        "abilities": "ignores cover, precision"
+        "abilities": "ignores cover, precision",
+        "statline": "24″, A 1, BS 4+, S 5, AP -1, D 1"
       },
       {
         "name": "Heavy stubber",
         "type": "Ranged",
-        "abilities": "rapid fire 3"
+        "abilities": "rapid fire 3",
+        "statline": "36″, A 3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Webber",
         "type": "Ranged",
-        "abilities": "assault, devastating wounds, torrent"
+        "abilities": "assault, devastating wounds, torrent",
+        "statline": "12″, A D6, BS –, S 2, AP 0, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Mechanical bite",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 4, AP 0, D 1"
       }
     ],
     "invulnerable": "-"
@@ -1921,13 +2117,33 @@ export const ASSIGNED_AGENT_DATA=[
         "RETINUE",
         "SUBDUCTOR SQUAD"
       ],
-      "profile": {
-        "move": "6\"",
-        "toughness": 3,
-        "save": "3+",
-        "wounds": 1,
-        "leadership": "7+",
-        "objectiveControl": 1
+      "modelProfiles": {
+        "Proctor-Subductor": {
+          "move": "6\"",
+          "toughness": 3,
+          "save": "3+",
+          "invulnerableSave": 4,
+          "wounds": 1,
+          "leadership": "7+",
+          "objectiveControl": 1
+        },
+        "Subductors": {
+          "move": "6\"",
+          "toughness": 3,
+          "save": "3+",
+          "invulnerableSave": 4,
+          "wounds": 1,
+          "leadership": "7+",
+          "objectiveControl": 1
+        },
+        "Cyber-mastiff": {
+          "move": "6\"",
+          "toughness": 3,
+          "save": "3+",
+          "wounds": 1,
+          "leadership": "7+",
+          "objectiveControl": 1
+        }
       }
     },
     "nativeCosts": {
@@ -1943,17 +2159,20 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Arbites shotpistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Mechanical bite",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Shock maul",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 4+, S 4, AP -1, D 1"
       }
     ],
     "invulnerable": "4"
@@ -2019,52 +2238,62 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Arbites combat shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "18″, A 2, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Arbites grenade launcher – krak",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "24″, A 1, BS 4+, S 9, AP -2, D D3"
       },
       {
         "name": "Arbites grenade launcher – frag",
         "type": "Ranged",
-        "abilities": "blast"
+        "abilities": "blast",
+        "statline": "24″, A D3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Arbites shotpistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Executioner shotgun",
         "type": "Ranged",
-        "abilities": "ignores cover, precision"
+        "abilities": "ignores cover, precision",
+        "statline": "24″, A 1, BS 4+, S 5, AP -1, D 1"
       },
       {
         "name": "Heavy stubber",
         "type": "Ranged",
-        "abilities": "rapid fire 3"
+        "abilities": "rapid fire 3",
+        "statline": "36″, A 3, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Webber",
         "type": "Ranged",
-        "abilities": "assault, devastating wounds, torrent"
+        "abilities": "assault, devastating wounds, torrent",
+        "statline": "12″, A D6, BS –, S 2, AP 0, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 4+, S 3, AP 0, D 1"
       },
       {
         "name": "Excruciator maul",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 3+, S 4, AP -1, D 2"
       },
       {
         "name": "Mechanical bite",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 4, AP 0, D 1"
       }
     ],
     "invulnerable": "-"
@@ -2128,52 +2357,62 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Agent firearm",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 4, AP -1, D 1"
       },
       {
         "name": "Heavy bolter",
         "type": "Ranged",
-        "abilities": "heavy, sustained hits 1"
+        "abilities": "heavy, sustained hits 1",
+        "statline": "36″, A 3, BS 4+, S 5, AP -1, D 2"
       },
       {
         "name": "Multi-melta",
         "type": "Ranged",
-        "abilities": "heavy, melta 2"
+        "abilities": "heavy, melta 2",
+        "statline": "18″, A 2, BS 4+, S 9, AP -4, D D6"
       },
       {
         "name": "Plasma cannon – standard",
         "type": "Ranged",
-        "abilities": "blast, heavy"
+        "abilities": "blast, heavy",
+        "statline": "36″, A D3, BS 4+, S 7, AP -1, D 1"
       },
       {
         "name": "Plasma cannon – supercharge",
         "type": "Ranged",
-        "abilities": "blast, hazardous, heavy"
+        "abilities": "blast, hazardous, heavy",
+        "statline": "36″, A D3, BS 4+, S 8, AP -2, D 2"
       },
       {
         "name": "Plasma pistol – standard",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 7, AP -1, D 1"
       },
       {
         "name": "Plasma pistol – supercharge",
         "type": "Ranged",
-        "abilities": "hazardous, pistol"
+        "abilities": "hazardous, pistol",
+        "statline": "12″, A 1, BS 3+, S 8, AP -2, D 2"
       },
       {
         "name": "Agent melee weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 3, AP 0, D 1"
       },
       {
         "name": "Eviscerator",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 2, WS 3+, S 6, AP -2, D 2"
       },
       {
         "name": "Mystic stave",
         "type": "Melee",
-        "abilities": "anti-infantry 4+, psychic"
+        "abilities": "anti-infantry 4+, psychic",
+        "statline": "A 2, WS 3+, S 5, AP -1, D D3"
       }
     ],
     "invulnerable": "-"
@@ -2216,6 +2455,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "3+",
+        "invulnerableSave": 6,
         "wounds": 1,
         "leadership": "7+",
         "objectiveControl": 2
@@ -2234,87 +2474,104 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Artificer-crafted storm bolter",
         "type": "Ranged",
-        "abilities": "rapid fire 2"
+        "abilities": "rapid fire 2",
+        "statline": "24″, A 2, BS 3+, S 4, AP 0, D 2"
       },
       {
         "name": "Bolt pistol",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Boltgun",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Combi-weapon",
         "type": "Ranged",
-        "abilities": "anti-infantry 4+, devastating wounds, rapid fire 1"
+        "abilities": "anti-infantry 4+, devastating wounds, rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 4, AP 0, D 1"
       },
       {
         "name": "Condemnor boltgun",
         "type": "Ranged",
-        "abilities": "anti-psyker 2+, devastating wounds, precision, rapid fire 1"
+        "abilities": "anti-psyker 2+, devastating wounds, precision, rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 4, AP 0, D 1"
       },
       {
         "name": "Heavy bolter",
         "type": "Ranged",
-        "abilities": "heavy, sustained hits 1"
+        "abilities": "heavy, sustained hits 1",
+        "statline": "36″, A 3, BS 4+, S 5, AP -1, D 2"
       },
       {
         "name": "Inferno pistol",
         "type": "Ranged",
-        "abilities": "melta 2, pistol"
+        "abilities": "melta 2, pistol",
+        "statline": "6″, A 1, BS 3+, S 8, AP -4, D D3"
       },
       {
         "name": "Meltagun",
         "type": "Ranged",
-        "abilities": "melta 2"
+        "abilities": "melta 2",
+        "statline": "12″, A 1, BS 3+, S 9, AP -4, D D6"
       },
       {
         "name": "Ministorum flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 5, AP 0, D 1"
       },
       {
         "name": "Ministorum hand flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, pistol, torrent"
+        "abilities": "ignores cover, pistol, torrent",
+        "statline": "12″, A D6, BS –, S 4, AP 0, D 1"
       },
       {
         "name": "Ministorum heavy flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 6, AP -1, D 1"
       },
       {
         "name": "Multi-melta",
         "type": "Ranged",
-        "abilities": "heavy, melta 2"
+        "abilities": "heavy, melta 2",
+        "statline": "18″, A 2, BS 4+, S 9, AP -4, D D6"
       },
       {
         "name": "Plasma pistol - standard",
         "type": "Ranged",
-        "abilities": "pistol"
+        "abilities": "pistol",
+        "statline": "12″, A 1, BS 3+, S 7, AP -2, D 1"
       },
       {
         "name": "Plasma pistol - supercharge",
         "type": "Ranged",
-        "abilities": "pistol, hazardous"
+        "abilities": "pistol, hazardous",
+        "statline": "12″, A 1, BS 3+, S 8, AP -3, D 2"
       },
       {
         "name": "Chainsword",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 4+, S 3, AP -1, D 1"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 1, WS 4+, S 3, AP -1, D 1"
       },
       {
         "name": "Power weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 4+, S 4, AP -2, D 1"
       }
     ],
     "invulnerable": "6"
@@ -2380,72 +2637,86 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Boltgun",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Stalker-pattern boltgun",
         "type": "Ranged",
-        "abilities": "heavy, precision"
+        "abilities": "heavy, precision",
+        "statline": "24″, A 1, BS 3+, S 5, AP -1, D 2"
       },
       {
         "name": "Frag cannon",
         "type": "Ranged",
-        "abilities": "blast 1, heavy, lethal hits, rapid fire 1"
+        "abilities": "blast 1, heavy, lethal hits, rapid fire 1",
+        "statline": "18″, A 2, BS 3+, S 7, AP -2, D 2"
       },
       {
         "name": "Combi-weapon – damnatus",
         "type": "Ranged",
-        "abilities": "melta 2"
+        "abilities": "melta 2",
+        "statline": "12″, A 1, BS 3+, S 9, AP -3, D D3+2"
       },
       {
         "name": "Combi-weapon – infernus",
         "type": "Ranged",
-        "abilities": "blast 1, torrent"
+        "abilities": "blast 1, torrent",
+        "statline": "12″, A 3, BS –, S 4, AP 0, D 1"
       },
       {
         "name": "Combi-weapon – purgatus",
         "type": "Ranged",
-        "abilities": ""
+        "abilities": "",
+        "statline": "24″, A 2, BS 3+, S 7, AP -2, D 2"
       },
       {
         "name": "Deathwatch shotgun",
         "type": "Ranged",
-        "abilities": "assault"
+        "abilities": "assault",
+        "statline": "18″, A 2, BS 3+, S 4, AP -1, D 2"
       },
       {
         "name": "Infernus Heavy Bolter – bolt",
         "type": "Ranged",
-        "abilities": "heavy, rapid fire 2, sustained hits 1"
+        "abilities": "heavy, rapid fire 2, sustained hits 1",
+        "statline": "36″, A 3, BS 3+, S 5, AP -1, D 2"
       },
       {
         "name": "Infernus Heavy Bolter – infernus",
         "type": "Ranged",
-        "abilities": "blast 1, torrent"
+        "abilities": "blast 1, torrent",
+        "statline": "12″, A 3, BS –, S 5, AP -1, D 1"
       },
       {
         "name": "Power weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 5, AP -2, D 1"
       },
       {
         "name": "Knives and Fists",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 5, AP 0, D 1"
       },
       {
         "name": "Xenophase blade",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 4, WS 3+, S 5, AP -2, D 1"
       },
       {
         "name": "Heavy Thunder Hammer",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 3, WS 4+, S 10, AP -2, D 3"
       },
       {
         "name": "Black Shield blades",
         "type": "Melee",
-        "abilities": "twin-linked"
+        "abilities": "twin-linked",
+        "statline": "A 4, WS 3+, S 5, AP -2, D 1"
       }
     ],
     "invulnerable": "-"
@@ -2502,6 +2773,7 @@ export const ASSIGNED_AGENT_DATA=[
         "move": "6\"",
         "toughness": 3,
         "save": "6+",
+        "invulnerableSave": 5,
         "wounds": 1,
         "leadership": "7+",
         "objectiveControl": 1
@@ -2522,52 +2794,62 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Holy fire",
         "type": "Ranged",
-        "abilities": "ignores cover, one shot, torrent"
+        "abilities": "ignores cover, one shot, torrent",
+        "statline": "12″, A D6, BS –, S 6, AP -1, D 2"
       },
       {
         "name": "Meltagun",
         "type": "Ranged",
-        "abilities": "melta 2"
+        "abilities": "melta 2",
+        "statline": "12″, A 1, BS 4+, S 9, AP -4, D D6"
       },
       {
         "name": "Ministorum flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, torrent"
+        "abilities": "ignores cover, torrent",
+        "statline": "12″, A D6, BS –, S 5, AP 0, D 1"
       },
       {
         "name": "Ministorum hand flamer",
         "type": "Ranged",
-        "abilities": "ignores cover, pistol, torrent"
+        "abilities": "ignores cover, pistol, torrent",
+        "statline": "12″, A D6, BS –, S 4, AP 0, D 1"
       },
       {
         "name": "Plasma gun – standard",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 7, AP -2, D 1"
       },
       {
         "name": "Plasma gun – supercharge",
         "type": "Ranged",
-        "abilities": "hazardous, rapid fire 1"
+        "abilities": "hazardous, rapid fire 1",
+        "statline": "24″, A 1, BS 4+, S 8, AP -3, D 2"
       },
       {
         "name": "Burning hands",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 1, WS 2+, S 6, AP -2, D 3"
       },
       {
         "name": "Close combat weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 2, WS 3+, S 3, AP 0, D 1"
       },
       {
         "name": "Death Cult blades",
         "type": "Melee",
-        "abilities": "precision"
+        "abilities": "precision",
+        "statline": "A 4, WS 2+, S 4, AP -2, D 1"
       },
       {
         "name": "Sanctifier melee weapon",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 3, AP 0, D 1"
       }
     ],
     "invulnerable": "5"
@@ -2700,92 +2982,110 @@ export const ASSIGNED_AGENT_DATA=[
       {
         "name": "Bolt Pistol",
         "type": "Ranged",
-        "abilities": "close-quarters"
+        "abilities": "close-quarters",
+        "statline": "12″, A 1, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Stalker Bolt Rifle",
         "type": "Ranged",
-        "abilities": "heavy, lethal hits, precision"
+        "abilities": "heavy, lethal hits, precision",
+        "statline": "30″, A 2, BS 3+, S 5, AP -2, D 2"
       },
       {
         "name": "Special-issue Bolt Pistol",
         "type": "Ranged",
-        "abilities": "close-quarters, precision, lethal hits"
+        "abilities": "close-quarters, precision, lethal hits",
+        "statline": "18″, A 1, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Infernus Heavy Bolter – bolt",
         "type": "Ranged",
-        "abilities": "heavy, rapid fire 2, sustained hits 1"
+        "abilities": "heavy, rapid fire 2, sustained hits 1",
+        "statline": "36″, A 3, BS 3+, S 5, AP -1, D 2"
       },
       {
         "name": "Infernus Heavy Bolter – infernus",
         "type": "Ranged",
-        "abilities": "blast 1, torrent"
+        "abilities": "blast 1, torrent",
+        "statline": "12″, A 3, BS –, S 5, AP -1, D 1"
       },
       {
         "name": "Deathwatch Marksman Bolt Carbine",
         "type": "Ranged",
-        "abilities": "heavy, lethal hits"
+        "abilities": "heavy, lethal hits",
+        "statline": "24″, A 2, BS 3+, S 5, AP -1, D 1"
       },
       {
         "name": "Plasma Incinerator – standard",
         "type": "Ranged",
-        "abilities": "assault, rapid fire 1"
+        "abilities": "assault, rapid fire 1",
+        "statline": "24″, A 2, BS 3+, S 7, AP -2, D 2"
       },
       {
         "name": "Plasma Incinerator – supercharge",
         "type": "Ranged",
-        "abilities": "assault, hazardous, rapid fire 1"
+        "abilities": "assault, hazardous, rapid fire 1",
+        "statline": "24″, A 2, BS 3+, S 8, AP -3, D 2"
       },
       {
         "name": "Frag Cannon",
         "type": "Ranged",
-        "abilities": "blast, heavy, lethal hits, rapid fire 1"
+        "abilities": "blast, heavy, lethal hits, rapid fire 1",
+        "statline": "18″, A 2, BS 3+, S 7, AP -2, D 2"
       },
       {
         "name": "Astartes Grenade Launcher – frag",
         "type": "Ranged",
-        "abilities": "blast 1"
+        "abilities": "blast 1",
+        "statline": "24″, A 4, BS 3+, S 4, AP -1, D 1"
       },
       {
         "name": "Astartes Grenade Launcher – krak",
         "type": "Ranged",
-        "abilities": "rapid fire 1"
+        "abilities": "rapid fire 1",
+        "statline": "24″, A 1, BS 3+, S 10, AP -2, D 3"
       },
       {
         "name": "Hellstorm Bolt Rifle",
         "type": "Ranged",
-        "abilities": "assault, heavy, lethal hits"
+        "abilities": "assault, heavy, lethal hits",
+        "statline": "30″, A 2, BS 3+, S 5, AP -2, D 2"
       },
       {
         "name": "Plasma pistol – standard",
         "type": "Ranged",
-        "abilities": "close-quarters"
+        "abilities": "close-quarters",
+        "statline": "12″, A 1, BS 3+, S 7, AP -2, D 1"
       },
       {
         "name": "Plasma pistol – supercharge",
         "type": "Ranged",
-        "abilities": "close-quarters, hazardous"
+        "abilities": "close-quarters, hazardous",
+        "statline": "12″, A 1, BS 3+, S 8, AP -3, D 2"
       },
       {
         "name": "Power Weapon",
         "type": "Melee",
-        "abilities": "sustained hits 1"
+        "abilities": "sustained hits 1",
+        "statline": "A 4, WS 3+, S 5, AP -2, D 1"
       },
       {
         "name": "Knives and Fists",
         "type": "Melee",
-        "abilities": ""
+        "abilities": "",
+        "statline": "A 3, WS 3+, S 5, AP 0, D 1"
       },
       {
         "name": "Xenophase Blade",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 4, WS 3+, S 5, AP -2, D 1"
       },
       {
         "name": "Heavy Thunder Hammer",
         "type": "Melee",
-        "abilities": "devastating wounds"
+        "abilities": "devastating wounds",
+        "statline": "A 3, WS 4+, S 10, AP -2, D 3"
       }
     ],
     "invulnerable": "-"

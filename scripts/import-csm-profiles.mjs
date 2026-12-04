@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {loadExport} from './import-wahapedia-11e.mjs';
 import {csmWeapons} from './import-csm-relational.mjs';
 
-const [csv,directory,destination]=process.argv.slice(2);
+const [csv,directory,destination,cultDirectory]=process.argv.slice(2);
 if(!destination)throw Error('Usage: node scripts/import-csm-profiles.mjs CSV_DIR RELATIONAL_DATA_DIR OUTPUT_TS');
 const {tables}=await loadExport({directory:csv});
 const read=name=>JSON.parse(readFileSync(join(directory,name+'.json'),'utf8'));
@@ -85,7 +85,7 @@ for(const [name,faction,slug,sourceId,count] of [
  const sheets=tables.Datasheets.filter(s=>s.faction_id==='CSM'&&s.source_id===sourceId&&s.name===name);
  const original=tables.Datasheets.filter(s=>s.faction_id===faction&&s.source_id===sourceId&&s.name===name);
  if(sheets.length!==1||original.length!==1)throw Error('Review Cult identity '+name);
- const readCult=file=>JSON.parse(readFileSync(join(directory,'cults',slug,file+'.json'),'utf8'));
+ const readCult=file=>JSON.parse(readFileSync(join(cultDirectory??join(directory,'cults'),slug,file+'.json'),'utf8'));
  const units=readCult('units').filter(u=>key(u.name)===key(name)&&!u.is_legend&&u.game_version.edition==='11th'&&u.game_version.dataslate==='2026-10-14'&&u.external_refs.some(r=>r.namespace==='mfm'));
  if(units.length!==1)throw Error('Review independent Cult identity '+name);
  const index=new Map(readCult('weapons').map(w=>[w.id,w])),weapons=fullWeapons(sheets[0],units[0],index);

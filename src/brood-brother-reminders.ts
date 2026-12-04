@@ -157,7 +157,9 @@ export function sharedGuardNamedReminders(army:ArmySelection,context:GuardCardCo
     rule.recipients==='guard'?guardRoots:rule.recipients==='otherGuard'?guardRoots.filter(id=>id!==formation):[formation];
    for(const stage of rule.windows){
     const incoming=expandedDefences.has(name)?stage===movement?' This applies to permitted enemy attacks throughout your Movement phase, including normal reactions and end-phase Fire Overwatch.':stage===incomingEnemyMovement?' This applies to permitted enemy attacks during their Movement phase, including attacks after a Deep Strike arrival.':stage===shooting?' This applies during permitted enemy return fire.':'':'';
-    emit(name,stage,rule.text+incoming+(name==='Rolling Fortress'?' Source: '+s.id+'.':'')+(rule.recipients==='cargo'||rule.recipients==='guard'||rule.recipients==='otherGuard'?' Eligible formations: '+targets.join(', ')+'.':''),targets);
+    const missile=name==='Plasma Warhead'?card.weapons.find(w=>w.name==='Deathstrike missile'):undefined;
+    const warhead=missile?' '+missile.name+' — '+missile.statline+'. Blast adds one attack per five models in each affected unit.':'';
+    emit(name,stage,rule.text+warhead+incoming+(name==='Rolling Fortress'?' Source: '+s.id+'.':'')+(rule.recipients==='cargo'||rule.recipients==='guard'||rule.recipients==='otherGuard'?' Eligible formations: '+targets.join(', ')+'.':''),targets);
    }
   }
   if(card.named.includes('Covering Fire')){

@@ -251,7 +251,7 @@ export function normalizeExport(tables,baseline){
  generateDatasheets(candidate);
  return {candidate,review:{edition:11,revision,source:BASE,extraUnits:units.filter(d=>!matched.has(d.id)).map(d=>({id:d.id,name:d.name,source:sources.get(d.source_id)?.name})),records,attachments,detachments:detachmentRows,stratagems:tables.Stratagems.filter(r=>relevant(r,'Stratagems')),enhancements:tables.Enhancements.filter(r=>relevant(r,'Enhancements')),detachmentAbilities:tables.Detachment_abilities.filter(r=>relevant(r,'Detachment_abilities'))}};
 }
-export async function loadExport({directory,fetcher=fetch}={}){
+export async function loadExport({directory,fetcher=fetch,onSnapshot}={}){
  const load=async name=>{
   const filename=name+'.csv';
   if(directory)return readFileSync(resolve(directory,filename),'utf8');
@@ -279,6 +279,7 @@ export async function loadExport({directory,fetcher=fetch}={}){
  if(before!==after)fail('source changed during import; retry');
  entries.push(['Last_update',before]);
  const tables=Object.fromEntries(entries.map(([n,t])=>[n,parseExport(t,TABLES[n],n)]));
+ if(onSnapshot)await onSnapshot(entries);
  return {tables,hashes:Object.fromEntries(entries.map(([n,t])=>[n,createHash('sha256').update(t).digest('hex')]))};
 }
 export async function runSourceImport({directory,outputDir,baselinePath='data/necrons-11e-datasheets.json',fetcher}){

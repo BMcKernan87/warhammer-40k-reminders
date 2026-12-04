@@ -6,6 +6,7 @@ const devastatingTargets:Readonly<Record<string,string>>={
   'Devastating Wounds':'',
   'Devastating Wounds: Infantry':'against Infantry only, ',
   'Devastating Wounds: Monster/vehicle':'against a Monster or Vehicle only, ',
+  'Devastating Wounds: Non-Monster/vehicle':'against targets with neither Monster nor Vehicle, ',
   'Devastating Wounds: Psyker':'against a Psyker, ',
 };
 export const precisionAllocationText='At the start of the Allocation Order step, the attacking player may select one allocation group containing a visible enemy Character. At least one attacking model must see that Character. Use that group until these Precision attacks are resolved or the group is destroyed.';
@@ -14,15 +15,18 @@ export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
   if(keyword==='Lethal Hits: Non-Monster/vehicle')return snap?undefined:'Lethal Hits (against targets with neither Monster nor Vehicle, critical hits can wound automatically)';
   if(keyword==='Sustained Hits 2: Monster/vehicle')return snap?undefined:'Sustained Hits 2 (against a Monster or Vehicle, each critical hit scores two extra hits)';
   if(keyword==='Sustained Hits 1: Non-Monster/vehicle')return snap?undefined:'Sustained Hits 1 (against a target with neither Monster nor Vehicle, each critical hit scores one extra hit)';
+  if(keyword==='Sustained Hits 2: Non-Monster/vehicle')return snap?undefined:'Sustained Hits 2 (against a target with neither Monster nor Vehicle, each critical hit scores two extra hits)';
   if(keyword==='Lethal Hits: Monster/vehicle')return snap?undefined:'Lethal Hits (against a Monster or Vehicle, a critical hit can wound automatically)';
   if(keyword.startsWith('Blast '))return keyword+' (add '+keyword.slice(6)+' attack dice per five models in the target when selected)';
   if(keyword.startsWith('Cleave '))return keyword+' (if all this weapon’s attacks target the same unit, add '+keyword.slice(7)+' attack dice per five models in that target)';
   if(keyword.startsWith('Sustained Hits '))return snap?undefined:keyword+' (each critical hit scores '+keyword.slice('Sustained Hits '.length)+' extra hit'+(keyword.endsWith(' 1')?'':'s')+')';
   if(keyword.startsWith('Rapid Fire '))return keyword+' (+'+keyword.slice('Rapid Fire '.length)+' attacks within half range)';
   if(keyword.startsWith('Melta '))return keyword+' (+'+keyword.slice(6)+' Damage within half range)';
-  if(keyword.startsWith('Anti-')){
-    const [target,roll]=keyword.slice(5).split(' ');
-    return keyword+' (an unmodified Wound roll of '+roll+' scores a critical wound against '+target+' units)';
+  const anti=keyword.match(/^Anti-(.+) ([2-6]\+)$/i);
+  if(anti){
+    const target=anti[1].toLowerCase()==='non-monster/vehicle'?'targets with neither Monster nor Vehicle':
+      anti[1].toLowerCase()==='monster/vehicle'?'Monster or Vehicle units':anti[1]+' units';
+    return keyword+' (an unmodified Wound roll of '+anti[2]+' scores a critical wound against '+target+')';
   }
   switch(keyword){
     case 'Overcharge': return 'Overcharge (subtract 2 from the bearer’s Hazardous test for this weapon profile)';

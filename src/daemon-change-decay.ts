@@ -2,6 +2,7 @@ import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {PHASES} from './engine';
 import type {RosterInstance} from './roster-instances';
 import {knightWeaponCount} from './knight-loadouts';
+import {KNIGHT_CARD_STATS as daemonCards} from './daemon-card-data.generated';
 import {daemonFortification,daemonHasRangedWeapon,type DaemonRuleContext} from './daemon-datasheet-context';
 
 type Step=[ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
@@ -69,7 +70,14 @@ export function daemonChangeAndDecay(c:DaemonRuleContext):void {
    if(pink)cue('Switch to Blue Horrors',wounds,'When the last Pink Horror is gone, use the Blue Horrors datasheet. Keep the original starting strength. When returning models using another rule, return no Pinks and do not exceed that starting strength.',[root]);
    cue('Sullen Malevolence (Aura)',eachPhase,condition+'while at least one Blue Horror survives, enemy models in units within 6″ worsen Leadership by 1.',[root]);
    add('Exploding Horrors','Fight','either','during',condition+'when selected to fight, pick one engaged enemy and one or more Brimstone Horrors. Roll once per chosen Brimstone. Each 4+ destroys that Brimstone and deals one mortal wound to that enemy.',[root]);
-   cue('Split models · weapons',[shoot,snap],(pink?'Blue and Brimstone Horrors gained from Split':'Brimstone Horrors gained from Split')+' fire their own coruscating flames instead of the starting model’s profile. Their flames have Pistol and Psychic.',[root]);
+   for(const stage of [shoot,snap,fight]){
+    const phase=stage===fight?'Fight':'Shooting';
+    const weapons=daemonCards[unit].weapons.filter(w=>w.phase===phase&&(/yellow/i.test(w.name)||pink&&/blue/i.test(w.name)));
+    const profiles=weapons.map(w=>(/yellow/i.test(w.name)?'Brimstone Horror':'Blue Horror')+' — '+w.name+' ('+w.statline+')');
+    const shooting=stage===fight?'':' Their flames have Pistol and Psychic.';
+    const snapHits=stage===snap?' For Overwatch, use snap shooting and hit only on an unmodified 6.':'';
+    cue('Split models · weapons',[stage],'For each surviving model actually added by Split, use its own profile. '+profiles.join('. ')+'.'+shooting+snapHits,[root]);
+   }
    break;
  }
  case 'Great Unclean One':{

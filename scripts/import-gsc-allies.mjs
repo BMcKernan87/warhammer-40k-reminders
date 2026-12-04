@@ -4,6 +4,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {parse} from 'yaml';
 import {loadExport,modelProfile,rosterMetadata} from './import-wahapedia-11e.mjs';
 import {readPrices} from './import-imperial-knights.mjs';
+import {printedWeaponStatline} from './printed-weapon-statline.mjs';
 
 const [csv,directory,out,mode]=process.argv.slice(2);
 const nativeGuard=mode==='--native-guard';
@@ -95,7 +96,11 @@ for(const [slug,id,excluded] of [['astra-militarum','AM',guardExcluded],['tyrani
   const metadata=rosterMetadata({...tables,Datasheets_unit_composition:composition},d.name,d.id);
   const profiles=tables.Datasheets_models.filter(r=>r.datasheet_id===card.id);
   if(!profiles.length)throw Error(d.name+' missing profile');
-  const stats=profiles.length===1?{profile:modelProfile(profiles[0],d.name)}:{modelProfiles:Object.fromEntries(profiles.map(m=>[m.name,modelProfile(m,d.name)]))};
+  const stats=profiles.length===1?{profile:modelProfile(profiles[0],d.name)}:{modelProfiles:Object.fromEntries(profiles.map(m=>{
+   // The restriction identifies the same model as this profile row.
+   const ownSave=d.name==='Gaunt’s Ghosts'&&m.name==='IBRAM GAUNT'&&m.inv_sv==='5'&&m.inv_sv_descr==='Ibram Gaunt only.';
+   return [m.name,modelProfile(ownSave?{...m,inv_sv_descr:''}:m,d.name)];
+  }))};
   const allowed=new Set(selected.map(r=>r.d.name));
   const bodyguards=(price.supportTo??price.leaderTo??[]).map(n=>[...allowed].find(a=>key(a)===key(n))).filter(Boolean).sort();
   const edges=new Set(tables.Datasheets_leader.filter(l=>l.leader_id===d.id).map(l=>l.attached_id));
@@ -152,7 +157,7 @@ for(const [slug,id,excluded] of [['astra-militarum','AM',guardExcluded],['tyrani
    guardCards[d.name]={source:card.link,saves,...(threshold?{damage:{threshold:Number(threshold[1]),oc:Number(reducedOC?.[1]??0),source:damageSource.link}}:{}),
     core:rows.filter(a=>a.type==='Core').map(a=>[linkedName(a),a.parameter].filter(Boolean).join(' ')),
     named:rows.filter(a=>['Datasheet','Wargear','Wargear profile'].includes(a.type)&&a.name!=='One Shot').map(a=>a.name),
-    weapons:weapons.map(w=>({name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',abilities:w.description?w.description.split(/,\s*/):[],
+    weapons:weapons.map(w=>({name:w.name,phase:w.type==='Melee'?'Fight':'Shooting',abilities:w.description?w.description.split(/,\s*/):[],statline:printedWeaponStatline(w,d.name),
      ...(weapons.some(v=>v!==w&&v.name!==w.name&&weaponFamily(v.name)===weaponFamily(w.name))?{mode:true}:{})}))};
   }
   outSheets.push({faction:nativeGuard?'Astra Militarum':'Genestealer Cults',unit:d.name,source:card.link,pointsSource:'https://mfm.warhammer-community.com/en/'+slug,verified:'sizes-and-points',...costs,...metadata,compositionBySize,...stats,...attachment});
