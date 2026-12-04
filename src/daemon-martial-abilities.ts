@@ -73,7 +73,7 @@ export function daemonMartialAbilities(c:DaemonRuleContext):void {
    break;
   case 'Keeper Of Secrets':
    fight('Daemon Lord of Slaanesh (Aura)','Friendly Slaanesh Legiones Daemonica units within 6″ of this model improve the AP of their melee weapons by 1.',alliedGod('Slaanesh'));
-   for(const phase of ['Shooting','Fight'] as const)add('Mesmerising Form',phase,'either','during','Subtract 1 from Hit rolls for attacks targeting this model.',bearer);
+   for(const phase of ['Movement','Shooting','Fight'] as const)add('Mesmerising Form',phase,'either','during','Subtract 1 from Hit rolls for attacks targeting this model.'+(phase==='Fight'?'':' Snap shooting uses an unmodified Hit roll.'),bearer);
    if(knightWeaponCount(squad,'Shining aegis')>0)for(const phase of ['Movement','Shooting','Fight'] as const)add('Shining Aegis',phase,'either','during','The equipped Keeper has a 3+ armour Save.',bearer);
    break;
   case 'Tranceweaver':
