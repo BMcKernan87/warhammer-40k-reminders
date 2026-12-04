@@ -26,7 +26,7 @@ export function daemonUndivided(c:DaemonRuleContext):void {
    const targets=[...new Set([...all,...alliedIds(marines)])];
    if(army.faction==='Chaos Daemons')for(const phase of PHASES)add('The Dark Master (Aura)',phase,'either','during','The battlefield within 6″ of Be’lakor is in your army’s Shadow of Chaos. The area does not shorten his own arrival at a location outside the Shadow.');
    add('Shadow Form Abilities','Start of battle round','either','start','Choose Wreathed in Shadows, Pall of Despair or Shadow Lord. Only the selected form applies until this battle round ends.');
-   for(const phase of ['Movement','Shooting'] as const)add('Wreathed in Shadows (Aura, Psychic)',phase,phase==='Movement'?'own':'opponent','during','If this form was chosen, enemy ranged attacks may only target friendly Legiones Daemonica or Shadow Legion units within 6″ of Be’lakor if the attacking model is within 18″ of the target. Eligible formations: '+targets.join(', ')+'.',targets);
+   for(const [phase,turn] of [['Movement','own'],['Shooting','opponent'],['Shooting','own'],['Movement','opponent']] as const)add('Wreathed in Shadows (Aura, Psychic)',phase,turn,'during','If this form was chosen, enemy ranged attacks may only target friendly Legiones Daemonica or Shadow Legion units within 6″ of Be’lakor if the attacking model is within 18″ of the target. Eligible formations: '+targets.join(', ')+'.',targets);
    add('Pall of Despair (Aura, Psychic)','Command','opponent','during','If this form was chosen, each enemy unit within 9″ that is below starting strength must test in the opponent’s Battle-shock step. A single-model unit counts as below starting strength if it has lost a wound.');
    for(const phase of PHASES)add('Pall of Despair · healing',phase,'either','during','If Pall of Despair was chosen, every time an enemy unit within 9″ fails a Battle-shock test, Be’lakor regains up to D3 lost wounds.');
    for(const phase of ['Shooting','Fight'] as const){
@@ -39,8 +39,7 @@ export function daemonUndivided(c:DaemonRuleContext):void {
  case 'Daemon Prince Of Chaos With Wings':{
    if(unit==='Daemon Prince of Chaos'){
      const foot=formationIds(roster.filter(s=>infantry.has(s.unit)));
-     for(const phase of ['Movement','Shooting'] as const){
-       const turn=phase==='Movement'?'own':'opponent';
+     for(const [phase,turn] of [['Movement','own'],['Shooting','opponent'],['Shooting','own'],['Movement','opponent']] as const){
        if(foot.length)add('Daemonic Lord',phase,turn,'during','Within 3″ of a friendly daemon Infantry formation, this Prince has Lone Operative. Enemy models outside 12″ cannot see or use indirect fire against it. Eligible formations: '+foot.join(', ')+'.',[id]);
        add('Prince of Darkness (Aura)',phase,turn,'during','Friendly daemon units within 6″ have Stealth, granting cover against ranged attacks. Eligible formations: '+all.join(', ')+'.',all);
      }

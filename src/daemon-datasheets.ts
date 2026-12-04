@@ -15,6 +15,14 @@ import type {DaemonRuleContext} from './daemon-datasheet-context';
 
 export {daemonHasRangedWeapon} from './daemon-datasheet-context';
 
+const incomingRangedWindows=[
+  ['Movement','own','during'],
+  ['Shooting','opponent','during'],
+  ['Shooting','own','during'],
+  ['Movement','opponent','during'],
+] as const;
+const incomingAttackWindows=[...incomingRangedWindows,['Fight','either','during'] as const];
+
 function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):void {
   const {squad,add}=c,stats=cards[squad.unit],core=stats.core??[];
   const formation=c.formationId(squad);
@@ -28,14 +36,13 @@ function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):v
   const scouts=members.map(m=>Number(cards[m.unit].core?.find(x=>x.startsWith('Scouts '))?.match(/\d+/)?.[0]??0));
   if(root&&scouts.every(distance=>distance>0))add('Scouts '+Math.min(...scouts)+'″','Pre-battle','either','during','In Resolve Pre-battle Abilities, if wholly in your deployment zone move up to '+Math.min(...scouts)+'″ and finish more than 8″ horizontally from enemies. From Strategic Reserves, you may instead enter wholly within your deployment zone.',[formation]);
   if(root&&all('Fights First'))add('Fights First','Fight','either','during','Every model in this formation has Fights First. Resolve its combat in the Fights First step.',[formation]);
-  for(const window of ['Shooting','Movement'] as const){
-    const turn=window==='Shooting'?'opponent':'own';
-    if(root&&all('Stealth'))add('Stealth',window,turn,'during','The entire formation gets the Benefit of Cover against ranged attacks.',[formation]);
-    if(core.includes('Lone Operative')&&members.length===1)add('Lone Operative',window,turn,'during','Enemy models outside 12″ cannot see this unjoined model or target it with indirect fire.');
+  for(const [window,turn,timing] of incomingRangedWindows){
+    if(root&&all('Stealth'))add('Stealth',window,turn,timing,'The entire formation gets the Benefit of Cover against ranged attacks.',[formation]);
+    if(core.includes('Lone Operative')&&members.length===1)add('Lone Operative',window,turn,timing,'Enemy models outside 12″ cannot see this unjoined model or target it with indirect fire.');
   }
   const fnp=core.find(x=>x.startsWith('Feel No Pain'));
   if(fnp)for(const phase of PHASES)add(fnp,phase,'either','during','Whenever a model from this datasheet would lose a wound, roll a D6. On '+fnp.slice(-2)+' it keeps that wound. This applies only to models printed on this card.');
-  if(stats.save)for(const phase of ['Movement','Shooting','Fight'] as const)add('Invulnerable save',phase,phase==='Movement'?'own':phase==='Shooting'?'opponent':'either','during','When allocating an attack to a surviving '+squad.unit+' model, you may use its '+stats.save+'+ invulnerable save.');
+  if(stats.save)for(const [window,turn,timing] of incomingAttackWindows)add('Invulnerable save',window,turn,timing,'When allocating an attack to a surviving '+squad.unit+' model, you may use its '+stats.save+'+ invulnerable save.');
   if(stats.demise)for(const phase of PHASES)add('Deadly Demise '+stats.demise,phase,'either','during','On destruction, after any emergency disembarkation roll D6. On a 6, each unit within 6″ suffers '+stats.demise+' mortal wound'+(stats.demise==='1'?'':'s')+'. Roll random damage separately for each unit.');
   if(stats.damage)for(const phase of stats.damage.slaughterAttacks?['Fight'] as const:['Shooting','Fight'] as const)add('Damaged',phase,phase==='Shooting'?'own':'either','during','At 1–'+stats.damage.threshold+' wounds remaining, '+(stats.damage.slaughterAttacks?'add 2 to the Attacks of both Slaughter and Carnage profiles.':'subtract 1 from this model’s Hit rolls.'));
   for(const window of ['Shooting','Fight','Movement'] as const){
