@@ -49,6 +49,7 @@ for(const [faction,width] of [['Necrons',390],['Astra Militarum',1280]] as const
    await expect(charge).toContainText('Canoptek Scarab Swarms#1');
    await expect(charge).not.toContainText(convergence);
    await phases.selectOption('Shooting');
+   await expect(card(page,'Shoot with eligible units')).toContainText('Blast weapons cannot target it');
    await expect(card(page,'Shoot with eligible units')).toContainText('For Canoptek Scarab Swarms#1');
   }
   await phases.selectOption('Movement');await turns.selectOption('own');

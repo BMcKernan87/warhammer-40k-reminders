@@ -54,3 +54,13 @@ it('lists legal chargers and explains weaponless shooting only for the affected 
  expect(immobile.some(r=>r.id==='11e-charge')).toBe(false);
  expect(immobile.find(r=>r.id==='11e-shoot')?.summary).not.toContain('if no ranged weapon');
 });
+
+it('explains engaged Monster and Vehicle targets only for armies that can make ranged attacks',()=>{
+ const scarabs=addSelectionUnit(newSelection('Necrons'),'Canoptek Scarab Swarms');
+ const shooting=(army:typeof scarabs)=>generate11thReminders(army).find(r=>r.id==='11e-shoot')!;
+ expect(shooting(scarabs).summary).not.toContain('engaged enemy Monster');
+ const row=shooting(addSelectionUnit(scarabs,'Immortals'));
+ expect(row).toMatchObject({window:'Shooting',turn:'own'});
+ expect(row.summary).toContain('Blast weapons cannot target it');
+ expect(row.summary).toContain('its unit is engaged with that target');
+});

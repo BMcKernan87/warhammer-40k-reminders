@@ -384,8 +384,12 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
    result.push({...charge,units:chargers,previousSheetEntry:{window:'Charge',units:[]}});
   }
   const withoutGuns=combatFormations.filter(f=>!f.members.some(combatHasGun)).map(f=>f.id);
+  const shoot=result.find(rule=>rule.id==='11e-shoot')!;
+  if(withoutGuns.length<combatFormations.length){
+   // Core 17.03 and its erratum apply when selecting an enemy target in your Shooting phase.
+   shoot.summary+=' An engaged enemy Monster or Vehicle can be targeted. Blast weapons cannot target it. Subtract 1 from ranged Hit rolls against it unless the firing model uses a Close-quarters or Pistol weapon and its unit is engaged with that target.';
+  }
   if(withoutGuns.length){
-   const shoot=result.find(rule=>rule.id==='11e-shoot')!;
    shoot.summary+=' For '+withoutGuns.join(', ')+', if no ranged weapon is available, an otherwise eligible formation may still be selected to shoot. It makes no attacks and resolves the chosen shooting type, including its action restriction.';
   }
   // Core 20.01 excludes Fortifications only from the starting reserve declaration.
