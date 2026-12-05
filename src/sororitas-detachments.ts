@@ -8,7 +8,7 @@ import {sororitasWeaponCount} from './sororitas-loadouts';
 import {SORORITAS_CARDS} from './sororitas-card-profiles.generated';
 import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 import {knightWeaponCount} from './knight-loadouts';
-import {eligibleSororitasUpgrades} from './sororitas-detachment-data';
+import {righteousSkillModels,selectedSororitasUpgrade} from './sororitas-detachment-data';
 import {SORORITAS_RANDOM_SHOTS,SORORITAS_STRATAGEMS} from './sororitas-detachments.generated';
 
 type Turn=NonNullable<GeneratedReminder['turn']>;
@@ -18,7 +18,6 @@ const source='https://wahapedia.ru/wh40k11ed/factions/adepta-sororitas/';
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 const agents=new Map<string,typeof ASSIGNED_AGENT_DATA[number]>(ASSIGNED_AGENT_DATA.map(a=>[a.sheet.unit,a]));
 const sheets=new Map(SORORITAS_ARMY_SHEETS.map(s=>[s.unit,s]));
-const righteousModels=new Set(['Battle Sisters Squad','Celestian Insidiants','Celestian Sacresants','Paragon Warsuits']);
 const updatedStrats=new Set(['000009038003','000009038005','000009034002','000009034007','000009034005','000009034004','000008469003','000008469002','000009030007']);
 const effects:Record<typeof SORORITAS_STRATAGEMS[number]['id'],string>={
  '000009038002':'Just after the formation suffers a mortal wound, its models gain Feel No Pain 5+ against mortal wounds through phase end.',
@@ -93,7 +92,6 @@ export function sororitasDetachmentReminders(army:ArmySelection,roster:readonly 
  const ire=sisters.filter(f=>ranged(f)&&(carriers(f).length>0||splitCarriers(f).length>0));
  const reactions=sisters.filter(f=>has('Hallowed Martyrs')&&praise.includes(f)||has('Bringers of Flame')&&ire.includes(f));
  const reaction=(f:Form)=>has('Hallowed Martyrs')&&praise.includes(f)?'If surviving models shoot using Praise the Fallen after this formation lost models to the attacker’s shooting, ':!carriers(f).length?'If a half of this formation was allocated to an Immolator, only models and equipment actually in that embarked half may disembark and shoot using Blazing Ire; for those models, ':'If this formation disembarks and shoots the attacking enemy using Blazing Ire, ';
- const selected=(s:RosterInstance)=>army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit]??s.enhancement;
  const rows:GeneratedReminder[]=[];
  const emit=(key:string,title:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,units:readonly RosterInstance[],sourceRuleId?:string,reference=source)=>{
   if(units.length)rows.push({id:'11e-sororitas-det-'+key+'-'+window+'-'+turn,title,window,turn,timing,summary,units:[...new Set(units.map(s=>s.id))],source:reference,sourceRuleId,origin:'detachment'});
@@ -120,8 +118,8 @@ export function sororitasDetachmentReminders(army:ArmySelection,roster:readonly 
   card('righteous-pick','Righteous Purpose','Command','own','during','Select up to three Adepta Sororitas formations, including embarked formations, to be Righteous until your next Command phase starts. Their models gain +1″ Move and improve Leadership by 1. Only Battle Sisters Squad, Celestian Insidiants, Celestian Sacresants and Paragon Warsuits models improve their weapons’ Ballistic Skill and Weapon Skill by 1.',sisters,SORORITAS_REVISION.pack);
   card('righteous-move','Righteous Purpose · movement','Movement','own','during','While this formation is Righteous, all its models gain +1″ Move and improve Leadership by 1, until your next Command phase starts.',sisters,SORORITAS_REVISION.pack);
   for(const p of ['Shooting','Fight'] as const){
-   const fs=sisters.filter(f=>f.members.some(s=>righteousModels.has(s.unit))&&(p==='Fight'||weapons(f,p).some(w=>righteousModels.has(w.s.unit)&&!w.abilities.includes('torrent'))));
-   card('righteous-attacks','Righteous Purpose · attacks',p,p==='Fight'?'either':'own','during','While the formation is Righteous, improve the '+(p==='Fight'?'Weapon Skill':'Ballistic Skill')+' of only these models’ equipped weapons by 1: '+memberNames(fs,s=>righteousModels.has(s.unit))+'. Attached Characters’ weapons do not gain this skill bonus.',fs,SORORITAS_REVISION.pack);
+   const fs=sisters.filter(f=>f.members.some(s=>righteousSkillModels.has(s.unit))&&(p==='Fight'||weapons(f,p).some(w=>righteousSkillModels.has(w.s.unit)&&!w.abilities.includes('torrent'))));
+   card('righteous-attacks','Righteous Purpose · attacks',p,p==='Fight'?'either':'own','during','While the formation is Righteous, improve the '+(p==='Fight'?'Weapon Skill':'Ballistic Skill')+' of only these models’ equipped weapons by 1: '+memberNames(fs,s=>righteousSkillModels.has(s.unit))+'. Attached Characters’ weapons do not gain this skill bonus.',fs,SORORITAS_REVISION.pack);
   }
   for(const p of phases)card('righteous-oc','Righteous Purpose · Sacresant control',p,'either','during','While this formation is not Battle-shocked, only its Celestian Sacresants models gain +1 Objective Control. This benefit does not require the formation to be Righteous.',sacresants,SORORITAS_REVISION.pack);
  }
@@ -172,7 +170,7 @@ export function sororitasDetachmentReminders(army:ArmySelection,roster:readonly 
   }
  }
  for(const bearer of active){
-  const pick=selected(bearer),up=pick&&eligibleSororitasUpgrades(army,bearer.unit,bearer.id).find(u=>u.name===pick);
+  const up=selectedSororitasUpgrade(army,bearer);
   if(!up)continue;
   const f=forms.find(f=>f.members.some(s=>s.id===bearer.id));if(!f)continue;
   const unit=[f.root],own=[bearer],leading=f.members.length>1&&bearer.id!==f.root.id;
@@ -201,9 +199,14 @@ export function sororitasDetachmentReminders(army:ArmySelection,roster:readonly 
    case '000009037004':cue('Movement','own','during','Select one enemy within 12″ of the bearer to take a Battle-shock test. If it fails, gain one Miracle die.');break;
    case '000009831004':{
     const self={root:bearer,members:[bearer]},kill='Each time the bearer’s formation destroys an enemy Character model, gain 1CP.';
-    for(const p of ['Shooting','Fight'] as const)if(p==='Fight'||ranged(f))cue(p,p==='Fight'?'either':'own','during',(weapons(self,p).length?'Only the bearer model’s own equipped '+(p==='Shooting'?'ranged':'melee')+' weapons have Precision. ':'')+kill,unit);
-    if(ranged(f))cue('Movement','opponent','end','During this formation’s Fire Overwatch shots: '+(weapons(self,'Shooting').length?'only the bearer model’s own equipped ranged weapons retain Precision. ':'')+kill,unit);
-    if(reactions.includes(f))cue('Shooting','opponent','during',reaction(f)+'retain Eyes of the Oracle only if the bearer is still in the shooting unit. '+(weapons(self,'Shooting').length?'Only the bearer model’s own equipped ranged weapons have Precision. ':'')+kill,unit);
+    function bearerWeapons(phase:Attack){
+     const eligible=weapons(self,phase).filter(w=>!w.abilities.includes('torrent')).map(w=>w.name);
+     return eligible.length?'Only the bearer model’s own equipped '+(phase==='Fight'?'melee':'ranged')+' weapons have Precision ('+eligible.join(', ')+'). ':'';
+    }
+    const guns=bearerWeapons('Shooting');
+    for(const p of ['Shooting','Fight'] as const)if(p==='Fight'||ranged(f))cue(p,p==='Fight'?'either':'own','during',bearerWeapons(p)+kill,unit);
+    if(ranged(f))cue('Movement','opponent','end',guns+kill+' Fire Overwatch can trigger this reward.',unit);
+    if(reactions.includes(f))cue('Shooting','opponent','during',reaction(f)+'retain Eyes of the Oracle only if the bearer is still in the shooting unit. '+guns+kill,unit);
     break;
    }
    case '000008470004':cue('Command','own','end','If the bearer is on the battlefield, re-roll one Miracle die in your pool and keep the new value. If its formation is below Starting Strength, you may re-roll up to three pool dice instead.');break;

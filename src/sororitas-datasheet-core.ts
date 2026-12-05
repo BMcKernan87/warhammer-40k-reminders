@@ -5,6 +5,7 @@ import {SORORITAS_ARMY_SHEETS,sororitasAgentName,sororitasKeywords,sororitasMust
 import {sororitasModelLoadouts,sororitasWeaponCount} from './sororitas-loadouts';
 import {sororitasCargoFormations,sororitasFormations,sororitasSplitCargoFormations} from './sororitas-transports';
 import {sororitasReactionShooting} from './sororitas-reactions';
+import {righteousSkillModels,selectedSororitasUpgrade} from './sororitas-detachment-data';
 import {printCombatProfiles,printFiringDeck,printFormationDeployment,type ProfileStage} from './faction-card-profiles';
 import {equippedWeaponText,firingDeckWeaponText} from './knight-card-rules';
 import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
@@ -30,10 +31,26 @@ function passengerInventory(s:RosterInstance):string[]{
  });
 }
 
-function fullWeapons(s:RosterInstance,card:SororitasCardStats,phase:'Shooting'|'Fight',snap:boolean,count=sororitasWeaponCount):string{
+interface AttackContext {upgrade?:string;quarry:boolean;righteousSkill:boolean;reaction?:boolean}
+function fullWeapons(s:RosterInstance,card:SororitasCardStats,phase:'Shooting'|'Fight',snap:boolean,context:AttackContext,count=sororitasWeaponCount):string{
  return card.weapons.filter(w=>w.phase===phase&&count(s,w.name)>0).map(w=>{
-  const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  const text=equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count);
+  const marked=phase==='Fight'&&context.upgrade==='Mark of Devotion';
+  const attacks=marked?(Number(w.attacks)+1)+' ('+ (Number(w.attacks)+2)+' if Righteous, Mark of Devotion)':w.attacks;
+  const damage=marked?w.damage+' ('+(Number(w.damage)+1)+' if Righteous)':w.damage;
+  const skill=w.skill==='-'?'–':w.skill+'+'+(context.righteousSkill?' ('+(Number(w.skill)-1)+'+ if Righteous)':'');
+  const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+skill+'; ')+'D '+damage;
+  // Core 24.37 bars Torrent from gaining Precision. It also skips the
+  // Hit roll that could otherwise be re-rolled against the Insidiants' quarry.
+  const notes:string[]=[];
+  if(!w.abilities.includes('torrent')){
+   const oracle=context.upgrade==='Eyes of the Oracle',printed=w.abilities.includes('precision');
+   if(oracle&&!printed)notes.push('Eyes of the Oracle grants this bearer’s weapon Precision');
+   if(context.quarry){
+    const effects=[...(!oracle&&!printed?['gain Precision']:[]),...(!snap?['may re-roll the Hit roll']:[])];
+    if(effects.length)notes.push('Against the quarry chosen for Virtue of Intolerance, '+effects.join(' and '));
+   }
+  }
+  const text=equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count,{reaction:context.reaction,conditionalProfile:()=>notes.join('. ')});
   return text.replace(' — ',' — '+stats+'; ');
  }).join(' ');
 }
@@ -59,11 +76,13 @@ export function sororitasProfileReminders(army:ArmySelection,roster:readonly Ros
   const group=groups.find(g=>g.root.id===squad.id),formation=groups.find(g=>g.members.some(s=>s.id===squad.id));
   if(!formation)continue;
   const tags=sororitasKeywords(army,squad),reactions=sororitasReactionShooting(army,squad,roster);
+  const context:AttackContext={upgrade:selectedSororitasUpgrade(army,squad)?.name,quarry:formation.root.unit==='Celestian Insidiants',
+   righteousSkill:!!army.detachments2026?.includes('Champions of Faith')&&righteousSkillModels.has(squad.unit)};
   function emit(title:string,[window,turn,timing,savedTiming=timing]:ProfileStage,summary:string,units=[squad.id]){
    result.push({id:['11e-sororitas-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source:card.source});
   }
   printCombatProfiles(squad,card,tags.has('TITANIC'),sororitasWeaponCount,(title,stage,summary,units)=>{
-   if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')summary=(stage[0]==='Movement'?'When firing Overwatch, use snap shooting. ':'')+fullWeapons(squad,card,title==='Melee weapon profiles'?'Fight':'Shooting',stage[0]==='Movement');
+   if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')summary=(stage[0]==='Movement'?'When firing Overwatch, use snap shooting. ':'')+fullWeapons(squad,card,title==='Melee weapon profiles'?'Fight':'Shooting',stage[0]==='Movement',context);
    emit(title,stage,summary,units);
   });
   if(reactions.length&&card.weapons.some(w=>w.phase==='Shooting'&&sororitasWeaponCount(squad,w.name)>0)){
@@ -71,7 +90,7 @@ export function sororitasProfileReminders(army:ArmySelection,roster:readonly Ros
    const inventory=sororitasModelLoadouts(squad).map(m=>{
     const n=(ordinal.get(m.model)??0)+1;ordinal.set(m.model,n);
     const count=(_s:RosterInstance,name:string)=>m.items.filter(item=>weaponKey(item)===weaponKey(name)).length;
-    return m.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count)||'no ranged weapons.');
+    return m.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,{...context,reaction:true},count)||'no ranged weapons.');
    });
    emit('Reaction shooting · equipped models',['Shooting','opponent','during'],
     'Only through '+reactions.join('; or ')+'. Use the actual surviving models’ equipment. For a split passenger, use only the models allocated to the disembarking half; a listed bearer in the other half grants nothing to these shots. Per-model ranged inventory: '+inventory.join(' '));

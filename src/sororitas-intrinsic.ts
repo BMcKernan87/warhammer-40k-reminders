@@ -162,7 +162,7 @@ export function sororitasIntrinsicReminders(army:ArmySelection,roster:readonly R
    case 'Celestian Insidiants':
     add('Rituale Nullificatus',eachPhase,'Models in this formation have Feel No Pain 4+ against Psychic Attacks and mortal wounds.',formation);
     add('Virtue of Intolerance · Choose quarry',[['Pre-battle','either','during']],'At the start of the battle, choose one enemy unit as this formation’s quarry, even if this formation is embarked in a transport. Record that enemy.',formation);
-    attacks('Virtue of Intolerance','Against this formation’s recorded quarry, its models’ attacks have Precision and may re-roll Hit rolls.','When this formation fires Overwatch at its recorded quarry, its attacks have Precision. Snap shooting cannot re-roll Hit rolls.');
+    attacks('Virtue of Intolerance','Against this formation’s chosen quarry, its attacks with non-Torrent weapons have Precision and may re-roll Hit rolls. Torrent weapons hit automatically and cannot gain Precision.','When this formation fires Overwatch at its chosen quarry, attacks with non-Torrent weapons gain Precision. Snap shooting cannot re-roll Hit rolls.');
     if(fitted('Denuncia oratory'))add('Denuncia Oratory',eachPhase,'While the Denuncia Oratory bearer survives, each time this formation’s quarry is destroyed, you may choose a new enemy unit as its quarry.',formation);break;
    case 'Intranzia Fraye':
     add('Righteous Denunciation',[['Fight','either','start']],'At the start of each Fight phase, every enemy unit within 6″ of Intranzia Fraye takes a Battle-shock test with −1 to the result.');
