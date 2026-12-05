@@ -61,11 +61,17 @@ export interface ReserveTransport {id:string;points:number;compulsory:boolean;pa
 
 /** Minimum passenger and optional-carrier cost in addition to the selected
  * formation and compulsory carriers. Matches distinct occupants across the roster. */
-export function additionalReserveCost(carriers:readonly ReserveTransport[],passengerCosts:ReadonlyMap<string,number>,selected:string):number|null{
- return minimumTransportAssignmentCost(carriers,[...passengerCosts.keys()],(c,id)=>c.passengers.has(id),(c,id)=>{
+export function additionalReserveCost(carriers:readonly ReserveTransport[],passengerCosts:ReadonlyMap<string,number>,selected:string,splitPlacement?:ReadonlyMap<string,boolean>):number|null{
+ const reserved=(c:ReserveTransport)=>c.compulsory||c.id===selected;
+ return minimumTransportAssignmentCost(carriers,[...passengerCosts.keys()],(c,id)=>
+  c.passengers.has(id)&&!(reserved(c)&&splitPlacement?.get(id)===false),(c,id)=>{
+  // A declared pack part has already been priced together with its peer.
+  // A part on the battlefield cannot fill a reserved vehicle. A reserved
+  // part can fill another vehicle only by bringing that vehicle into reserves.
+  if(splitPlacement?.has(id))return splitPlacement.get(id)&&!reserved(c)?c.points:0;
   // If the selected passenger boards a ground transport, the transport must
   // also start in reserves. The selected passenger itself is already paid.
   if(id===selected)return c.compulsory?0:c.points;
-  return c.compulsory||c.id===selected?passengerCosts.get(id)!:0;
+  return reserved(c)?passengerCosts.get(id)!:0;
  });
 }

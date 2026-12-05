@@ -7,7 +7,7 @@ export interface AgentReserveSplit {
 /** Compare legal Immolator partitions with all intact passengers. A formation
  * whose two parts enter reserves has a published price. For just one part,
  * only the costs of attached characters assigned to that part are known. */
-export function agentSplitReserveCost(carriers:ReserveTransport[],passengers:Map<string,number>,modelCosts:ReadonlyMap<string,number|null>,splits:AgentReserveSplit[],selected:string,budget:number){
+export function agentSplitReserveCost(carriers:ReserveTransport[],passengers:Map<string,number>,modelCosts:ReadonlyMap<string,number|null>,splits:AgentReserveSplit[],selected:string,budget:number,splitPlacement?:ReadonlyMap<string,boolean>){
  const byId=new Map(carriers.map(c=>[c.id,c]));
  const groups=new Map<string,AgentReserveSplit[]>();
  for(const split of splits){
@@ -23,7 +23,7 @@ export function agentSplitReserveCost(carriers:ReserveTransport[],passengers:Map
   if(index===bodies.length){
    const others=carriers.filter(c=>!used.has(c.id));
    const intact=new Map([...passengers].filter(([id])=>!splitBodies.has(id)));
-   const extra=additionalReserveCost(others,intact,selected);
+   const extra=additionalReserveCost(others,intact,selected,splitPlacement);
    if(extra!==null){full=Math.min(full,known+extra);partial=Math.min(partial,onePart+extra);}
    return;
   }
@@ -34,16 +34,20 @@ export function agentSplitReserveCost(carriers:ReserveTransport[],passengers:Map
   for(const option of groups.get(body)!){
    if(used.has(option.anchor)||option.companion&&used.has(option.companion))continue;
    const anchor=byId.get(option.anchor)!,companion=option.companion?byId.get(option.companion):undefined;
-   let added=0,part=onePart;
-   if(selected===body)added=anchor.points+(companion?.points??0);
-   else if(selected===anchor.id||selected===companion?.id){
-    const otherCarrier=selected===anchor.id?companion:anchor;
-    added=bodyCost+(otherCarrier?.points??0);
-    const members=selected===anchor.id?option.aboard:option.other;
-    part=known+members.reduce((sum,id)=>sum+price(id),0);
+   const mustReserve=(c:ReserveTransport|undefined)=>!!c&&(c.compulsory||c.id===selected);
+   const moveCost=(c:ReserveTransport|undefined)=>c&&!mustReserve(c)?c.points:0;
+   const anchorReserved=mustReserve(anchor),companionReserved=mustReserve(companion);
+   let added=0,oneGroup=Infinity;
+   if(selected===body)added=moveCost(anchor)+moveCost(companion);
+   else if(anchorReserved||companionReserved){
+    added=bodyCost+moveCost(anchor)+moveCost(companion);
+    if(anchorReserved!==companionReserved){
+     const members=anchorReserved?option.aboard:option.other;
+     oneGroup=members.reduce((sum,id)=>sum+price(id),0);
+    }
    }
    used.add(anchor.id);if(companion)used.add(companion.id);
-   assign(index+1,known+added,part);
+   assign(index+1,known+added,Math.min(known+oneGroup,onePart+Math.min(added,oneGroup)));
    used.delete(anchor.id);if(companion)used.delete(companion.id);
   }
   splitBodies.delete(body);
