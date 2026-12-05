@@ -24,11 +24,16 @@ describe('specialist Ork vehicle datasheets',()=>{
   const found=sheet(army(unit,'Callidus Assassin')).find(r=>r.title.includes(title)&&r.window===phase);
   expect(found).toMatchObject({turn,units:[unit+'#1']});expect(found?.summary).toContain(text);
  });
- it('requires another Speed Freeks unit to enable Lone Operative and keeps the busted target in the Fight phase',()=>{
+ it('requires live Speed Freeks support for Lone Operative in every ranged-attack window and carries Bust ’Em through the turn',()=>{
   expect(sheet(army('Wartrakks','Wartrakks')).some(r=>r.title.includes('Speednob Support'))).toBe(false);
   const output=sheet(army('Wartrakks','Warbikers','Boyz'));
-  expect(output.find(r=>r.title.includes('Speednob Support'))?.summary).toContain('Warbikers#1');
-  expect(output.find(r=>r.title.includes('busted enemy'))?.units).toEqual(['Wartrakks#1','Warbikers#1']);
+  const protection=output.filter(r=>r.title.includes('Speednob Support'));
+  expect(protection.map(r=>[r.window,r.turn])).toEqual([['Shooting','opponent'],['Movement','own'],['Movement','opponent'],['Shooting','own']]);
+  expect(protection.every(r=>r.summary.includes('each Wartrakk model')&&r.summary.includes('Warbikers#1'))).toBe(true);
+  const busted=output.filter(r=>r.title.includes('busted enemy'));
+  expect(busted.map(r=>[r.window,r.turn])).toEqual([['Shooting','own'],['Fight','own']]);
+  expect(busted[0].units).toEqual(['Warbikers#1']);
+  expect(busted[1].units).toEqual(['Wartrakks#1','Warbikers#1']);
  });
  it('emits the Force Field exclusively on the fitted aircraft and identifies loss of Smoke',()=>{
   const a=army('Wazbom Blastajet','Wazbom Blastajet');
