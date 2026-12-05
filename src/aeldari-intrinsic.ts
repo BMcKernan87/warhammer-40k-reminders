@@ -52,7 +52,8 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   const models=aeldariModelLoadouts(squad),fitted=(item:string)=>models.some(m=>m.items.some(i=>key(i)===key(item)))||aeldariWeaponCount(squad,item)>0;
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
-   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,origin:'unit'});
+   const sharedDiscount=title==='Path of Command'||title==='Reborn Mastermind'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
+   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
   }
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary+leaderExpiry,formation);};
   const normalAttack=[fight,...(ranged?[shoot]:[])] as Step[];

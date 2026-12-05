@@ -122,3 +122,29 @@ test('a printed Custodes defense covers return fire and survives reopening on a 
  await expect(all.locator('h3')).toHaveCount(11);
  await expect(all.getByText(title,{exact:true})).toHaveCount(4);
 });
+
+test('a prior Autarch checkmark carries to one shared Path of Command card and its printed bearer list',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Aeldari');
+ await add(page,'Autarch');await add(page,'Autarch Wayleaper');
+ const legacyId='11e-aeldari-native:Autarch Wayleaper#1:Path of Command:Command:either:during';
+ await page.evaluate(({key,legacyId})=>{
+  const saved=JSON.parse(localStorage.getItem(key)!);
+  saved.profiles[0].completed=['sheet:'+JSON.stringify(['Command',legacyId,['Autarch Wayleaper#1']])];
+  localStorage.setItem(key,JSON.stringify(saved));
+ },{key,legacyId});
+ await page.reload();await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Command');
+ const shared=sheet.locator('.check').filter({has:page.getByText('Path of Command',{exact:true})});
+ await expect(shared).toHaveCount(0);
+ await sheet.getByLabel('Show completed reminders').check();
+ await expect(shared).toHaveCount(1);await expect(shared.getByRole('checkbox')).toBeChecked();
+ await expect(shared).toContainText('Autarch#1');await expect(shared).toContainText('Autarch Wayleaper#1');
+ await shared.getByRole('checkbox').uncheck();await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await sheet.getByLabel('Show phase').selectOption('Command');await expect(shared).toHaveCount(1);
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText('Path of Command',{exact:true})).toHaveCount(5);
+});

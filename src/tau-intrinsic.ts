@@ -55,10 +55,10 @@ export function tauIntrinsicReminders(army:ArmySelection,roster:readonly RosterI
  const krootCharacters=native.filter(s=>['KROOT','CHARACTER'].every(k=>tauKeywords(current,s).has(k))).map(s=>s.id);
  const guided=tauGuidedFormations(army,roster).flatMap(g=>g.members.map(s=>s.id));
  const result:GeneratedReminder[]=[];
- function emit(id:string,title:string,steps:readonly Step[],summary:string,units:string[],source:string){
+ function emit(id:string,title:string,steps:readonly Step[],summary:string,units:string[],source:string,sharedDiscount?:GeneratedReminder['sharedDiscount']){
   // Movement defenses apply throughout the phase. Keep their old end-phase
   // completion keys while giving the newly covered turn its own identity.
-  if(units.length)for(const [window,turn,timing,identityTiming=timing] of steps)result.push({id:['11e-tau-native',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary,units:unique(units),source,origin:'unit'});
+  if(units.length)for(const [window,turn,timing,identityTiming=timing] of steps)result.push({id:['11e-tau-native',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary,units:unique(units),source,sharedDiscount,origin:'unit'});
  }
  for(const squad of native){
   const {id,unit}=squad,group=groupOf(squad);if(!group)continue;
@@ -68,7 +68,8 @@ export function tauIntrinsicReminders(army:ArmySelection,roster:readonly RosterI
   const fitted=(name:string)=>tauWeaponCount(squad,name)>0,reactions=tauReactionShooting(army,squad,roster);
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id]){
    const expiry=bodyguardSource&&bodyguardPassives.has(title)?' This bodyguard-sourced benefit lasts only while an original '+unit+' model survives; if the last source dies to an attack, retain it until that attacking unit finishes its attacks.':'';
-   if(recipients.length)emit(id,title,steps,summary+expiry,[id,...recipients],cards.get(unit)!.source);
+   const sharedDiscount=title==='War Leader'?{name:title,bearer:id,formation:group!.root.id,summary:summary+expiry}:undefined;
+   if(recipients.length)emit(id,title,steps,summary+expiry,[id,...recipients],cards.get(unit)!.source,sharedDiscount);
   }
   const source=' The originally attached source model must survive. Its own leading benefit continues after the bodyguard is destroyed; if the source dies to an attack, retain the benefit until that attacking unit finishes.';
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary+source,formation);};

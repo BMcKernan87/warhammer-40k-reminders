@@ -382,7 +382,8 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
           joined?' While joined: '+joined.members.map(m=>m.id).join(', ')+'.':'';
         const chargeReaction=rule.id==='skorpekh-lord'||rule.id==='charge-reroll';
         const ownMove=rule.id==='wraith-form'||rule.id==='praetorian-fallback';
-        const reminder:GeneratedReminder={id,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
+        const sharedDiscount=rule.id==='will'||rule.id==='hex-overwatch'?{name:rule.title,bearer:squad.id,formation:joined?.id??squad.id,summary}:undefined;
+        const reminder:GeneratedReminder={id,sharedDiscount,title:squad.id+' · '+title+(joined&&joined.id!==squad.id?' → '+joined.id:''),
           window,timing:overwatch||reanimationModifiers.has(rule.id)||rule.signal==='phaseEnd'?'end':['monolith','geomancer','lightning','spyder-swarm'].includes(rule.id)?'during':rule.signal==='phaseStart'?'start':'during',
           summary:(overwatch?'End of the opponent’s Movement phase, when using Fire Overwatch. ':'')+summary+candidates,source:necronSource(squad.unit),origin:'unit',
           turn:reanimationModifiers.has(rule.id)?'own':overwatch?'opponent':movementDefence?'either':weapon?(window==='Fight'?'either':'own'):chargeReaction||ownMove||rule.id==='tachyon'?'own':rule.turn,
