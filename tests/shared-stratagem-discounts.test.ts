@@ -59,3 +59,17 @@ it('keeps the Ynnari Archons’ Reborn Mastermind allowance independent of Path 
  expect(discounts.find(r=>r.title==='Reborn Mastermind')?.units).toEqual(['Ynnari Archon#1','Ynnari Archon#2']);
  expect(discounts.find(r=>r.title==='Path of Command')?.units).toEqual(['Autarch#1','Autarch Wayleaper#1']);
 });
+it('offers one free Hexmark Overwatch per turn while retaining the 2+ snap-shot ability of each model',()=>{
+ const movement=grouped11thReminders(army('Necrons','Hexmark Destroyer','Hexmark Destroyer')).find(g=>g.window==='Movement')!.reminders;
+ const free=movement.filter(r=>r.sharedDiscount?.name==='Inescapable Death · free Overwatch');
+ expect(free).toHaveLength(1);
+ expect(free[0]).toMatchObject({timing:'end',turn:'opponent',units:['Hexmark Destroyer#1','Hexmark Destroyer#2'],summary:expect.stringMatching(/Once per turn.*0 CP.*different unit/)});
+ expect(movement.filter(r=>r.title.endsWith(' · Inescapable Death')&&r.summary.includes('unmodified 2+')).map(r=>r.units)).toEqual([['Hexmark Destroyer#1'],['Hexmark Destroyer#2']]);
+});
+it('lists both Lictor reserve choices on a single free ingress and keeps each model’s Feeder Tendrils',()=>{
+ const groups=grouped11thReminders(army('Tyranids','Lictor','Lictor'));
+ const trail=groups.flatMap(g=>g.reminders).filter(r=>r.title==='Pheromone Trail');
+ expect(trail).toHaveLength(1);
+ expect(trail[0]).toMatchObject({window:'Movement',turn:'opponent',timing:'end',units:['Lictor#1','Lictor#2'],summary:expect.stringMatching(/Once per battle round.*Strategic Reserves.*first battle round/)});
+ expect(groups.flatMap(g=>g.reminders).filter(r=>r.title==='Feeder Tendrils')).toHaveLength(2);
+});

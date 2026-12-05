@@ -59,7 +59,7 @@ export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=cards.get(unit)!.source){
    const expiry=bodyguardSource&&unitPassives.has(title)?' The original '+unit+' source must survive; if its last model dies to an attack, this benefit lasts until the attacking unit finishes its attacks.':'';
    if(!recipients.length||auditedDefences.has(title)&&!validDefensiveSource(squad))return;
-   const sharedDiscount=title==='Will of the Hive Mind'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
+   const sharedDiscount=title==='Will of the Hive Mind'||title==='Pheromone Trail'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
    for(const [window,turn,timing,identityTiming=timing] of steps)result.push({id:['11e-tyranid-native',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary:summary+expiry,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
   }
   const source=' The originally attached source must survive; its own leading benefit continues after its Bodyguard is destroyed. If the source dies to an attack, retain the benefit until that attacking unit finishes.';
