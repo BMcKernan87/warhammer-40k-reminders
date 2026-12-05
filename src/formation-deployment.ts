@@ -1,7 +1,8 @@
 import {chapterSplitPlans} from './space-marine-chapters-splits';
+import {chapterReserveCosts} from './chapter-reserve-passengers';
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {spaceMarineMandatoryReservePoints} from './space-marines-muster';
-import {spaceMarineCargoFormations,spaceMarineCarrierCapacity,spaceMarineMinimumPodPassengerPoints} from './space-marines-transports';
+import {spaceMarineCargoFormations,spaceMarineCarrierCapacity,spaceMarineDedicatedSatisfied,spaceMarineMinimumPodPassengerPoints} from './space-marines-transports';
 import {additionalReserveCost,type ReserveTransport} from './transport-matching';
 import {ghostArkPassengers} from './necron-retinues';
 import {dedicatedReservePassengers} from './reserve-transport-occupants';
@@ -26,7 +27,10 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
   if(units.length)out.push({id:prefix+id,title,window,timing,turn:window==='Movement'||window==='End of your turn'?'own':window==='Shooting'||window==='End of opponent turn'?'opponent':'either',summary,units,source,origin:'army'});
  }
  const reserveEligible=formations.filter(f=>!keywords(f.body.unit).includes('FORTIFICATION')).map(f=>f.id);
- const arrivals=[...new Set([...reserveEligible,...conditionalReserveUnits])];
+ const packs=army.faction==='Space Wolves'?chapterSplitPlans(army).filter(p=>p.valid):[];
+ const packById=new Map(packs.map(p=>[p.rootId,p]));
+ const deployedUnits=reserveEligible.flatMap(id=>packById.get(id)?.parts.map(p=>p.root.id)??[id]);
+ const arrivals=[...new Set([...deployedUnits,...conditionalReserveUnits])];
  const reserveBeforeBattle=conditionalReserveUnits.length>0&&!!army.units['C’tan Shard of the Deceiver'];
  const reserveLimit=BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].points/2;
  const entries=rosterCost2026(army).entries;
@@ -41,7 +45,6 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const compulsory=isSpaceMarineFaction(army.faction)?spaceMarineMandatoryReservePoints(army,entries):army.faction==='Orks'?orkMandatoryReservePoints(army,entries):seeding?.compulsoryPoints??mandatoryAircraft.reduce((points,f)=>points+cost(f),0);
  const available=Math.max(0,reserveLimit-compulsory);
  const marine=isSpaceMarineFaction(army.faction);
- const split=marine&&chapterSplitPlans(army).some(p=>p.valid);
  const roster=formations.flatMap(f=>f.members);
  const assigned=marine||['Adeptus Custodes','Grey Knights','Adeptus Mechanicus','Astra Militarum','Imperial Agents','Imperial Knights'].includes(army.faction);
  const agency=assigned?agentTransports(army):undefined;
@@ -54,7 +57,7 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const withheld:string[]=[];
  const kommandos=army.faction==='Orks'&&dedicated.length?orkSplitCargo(army,dedicated[0].body,roster):[];
  const splitPassengers=new Set(kommandos.map(g=>g.root.id));
- const ownCarriers=dedicated.length>0&&!split&&formations.every(f=>!keywords(f.body.unit).includes('DEDICATED TRANSPORT')||dedicated.includes(f)||seeding?.podIds.has(f.id))
+ const ownCarriers=(dedicated.length>0||packs.length>0)&&formations.every(f=>!keywords(f.body.unit).includes('DEDICATED TRANSPORT')||dedicated.includes(f)||seeding?.podIds.has(f.id))
   &&formations.every(f=>f.members.every(m=>prices.get(m.id)!=null));
  function occupants(f:ArmyFormation):string[]{
   const known=nativeCargo.get(f.id);
@@ -69,12 +72,31 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
  const reserveSplits=[...(agency?.reserveSplits??[]),...native.reserveSplits];
  const splitBodies=new Set(reserveSplits.map(s=>s.body));
  const passengers=new Map(formations.filter(f=>splitBodies.has(f.id)||transports.some(c=>c.passengers.has(f.id))).map(f=>[f.id,cost(f)]));
+ // Split part prices are resolved jointly. The matcher only needs their IDs.
+ for(const pack of packs)for(const part of pack.parts)passengers.set(part.root.id,0);
  const minimumPodPassengers=marine?spaceMarineMinimumPodPassengerPoints(army,undefined,entries):null;
  const affordablePods=minimumPodPassengers==null||compulsory+minimumPodPassengers<=reserveLimit;
  const uncertain:string[]=[],alliedSplitChoices:string[]=[];
- const minimumCargo=ownCarriers&&!splitPassengers.size?additionalReserveCost(transports,passengers,''):null;
+ const packChoices:string[]=[];
+ const minimumCargo=ownCarriers&&!packs.length&&!splitPassengers.size?additionalReserveCost(transports,passengers,''):null;
+ function packReserveChoice(id:string,base:number){
+  const budget=reserveLimit-compulsory-base;
+  const result=chapterReserveCosts(packs,transports,prices,id,budget,(placement,left)=>{
+   const extra=additionalReserveCost(transports,passengers,id,placement);
+   return reserveSplits.length&&(extra===null||extra>left)
+    ?agentSplitReserveCost(transports,passengers,prices,reserveSplits,id,left,placement):{extra,partial:null};
+  });
+  if(result.extra!==null&&result.extra<=budget)startingReserves.push(id);
+  else if(result.partial!==null&&result.partial<=budget)packChoices.push(id);
+  else if(result.extra!==null)withheld.push(id+' ('+(compulsory+base+result.extra)+' points)');
+ }
  for(const f of candidates){
   if(!affordablePods)continue;
+  if(packs.length&&ownCarriers){
+   packReserveChoice(f.id,cost(f));
+   for(const part of packById.get(f.id)?.parts??[])packReserveChoice(part.root.id,0);
+   continue;
+  }
   const seededCargo=seeding?seeding.additionalCargo(f.id):0;
   if(seededCargo==null)continue;
   const remaining=reserveLimit-compulsory-cost(f)-seededCargo;
@@ -103,19 +125,23 @@ export function formationDeploymentReminders(army:ArmySelection,formations:ArmyF
    ' The minimum starting reserve cost with occupied pods is '+(compulsory+seeding.minimumCargo)+' points. Count your actual cargo before adding other reserves.';
  }
  const aircraftAllowance=compulsory&&!seeding?.podIds.size?(isSpaceMarineFaction(army.faction)?' Compulsory Aircraft and Drop Pods themselves cost '+compulsory+' points; '+available+' points remain for their passengers and other reserves.':' After compulsory Aircraft, '+available+' points remain.'):'';
- const canSplit=split||!!splitBodies.size||army.faction==='Orks'&&formations.some(f=>f.body.unit==='Kommandos');
+ const canSplit=packs.length>0||!!splitBodies.size||army.faction==='Orks'&&formations.some(f=>f.body.unit==='Kommandos');
  const splitReserves=canSplit?' A declared split creates separate units. Count the original roster cost once when all its parts start in reserves. The current sources do not specify how to allocate that cost when only one part starts in reserves, so no exact partial-unit reserve cost is displayed.':'';
  const podAllowance=minimumPodPassengers?' At least '+minimumPodPassengers+' points of passengers must begin aboard Drop Pods while the other Dedicated Transports are occupied, making the minimum starting reserve cost '+(compulsory+minimumPodPassengers)+' points. Declare the actual passengers before deployment and count their full costs.':'';
  const cargoNote=withheld.length?' With every Dedicated Transport occupied, these choices exceed the starting allowance: '+withheld.join(', ')+'.':'';
  const conditionalCargo=uncertain.length?' These Trukks exceed the allowance with fully priced cargo, but may fit with one Kommando part aboard: '+uncertain.join(', ')+'. The points for that part need a ruling.':'';
  const alliedNote=alliedSplitChoices.length?' These vehicles exceed the allowance with fully priced cargo. They may fit with one part of a Sisters squad aboard or, for a native split, only one part of a legally split unit aboard. Confirm the cost of that part, including its attached models, before reserving '+alliedSplitChoices.join(', ')+'.':'';
- const declaration='Declare whole formations in Strategic Reserves before deployment. The starting allowance is '+reserveLimit+' points, including units embarked in reserved transports. This cap ends when the battle starts.'+aircraftAllowance+podAllowance+seedingAllowance+splitReserves+cargoNote+conditionalCargo+alliedNote;
+ const packNote=packChoices.length?' These choices depend on the unresolved points of an individual split part: '+packChoices.join(', ')+'. Include the full price of every attached unit assigned to the reserved part.':'';
+ const packLegend=packs.some(p=>startingReserves.includes(p.rootId))?' A listed pack without a group number includes both of its declared groups.':'';
+ const missingCargo=packs.length&&dedicated.length&&!startingReserves.length&&!packChoices.length&&(!spaceMarineDedicatedSatisfied(army,roster)||agency?.dedicatedSatisfied===false)
+  ?' The roster cannot fill every Dedicated Transport with a distinct eligible passenger group.':'';
+ const declaration='Declare whole formations in Strategic Reserves before deployment. The starting allowance is '+reserveLimit+' points, including units embarked in reserved transports. This cap ends when the battle starts.'+aircraftAllowance+podAllowance+seedingAllowance+splitReserves+packLegend+cargoNote+conditionalCargo+alliedNote+packNote+missingCargo;
  if(startingReserves.length)add('reserve-declaration','Declare Strategic Reserves','Pre-battle','start',declaration+(ownCarriers?' Each listed formation fits individually. Count the combined cost of your final declarations.':''),startingReserves);
- else if(dedicated.length||mandatoryAircraft.length||seeding?.podIds.size)out.push({id:prefix+'reserve-declaration',title:'Declare Strategic Reserves',window:'Pre-battle',timing:'start',turn:'either',summary:declaration+(uncertain.length||alliedSplitChoices.length?' No fully priced choice fits with all compulsory passengers aboard.':' No additional formation can be declared within that allowance with all compulsory passengers aboard.'),units:[],source,origin:'army'});
+ else if(packs.length||dedicated.length||mandatoryAircraft.length||seeding?.podIds.size)out.push({id:prefix+'reserve-declaration',title:'Declare Strategic Reserves',window:'Pre-battle',timing:'start',turn:'either',summary:declaration+(uncertain.length||alliedSplitChoices.length||packChoices.length?' No fully priced choice fits with all compulsory passengers aboard.':' No additional formation can be declared within that allowance with all compulsory passengers aboard.'),units:[],source,origin:'army'});
  add('reserve-arrival','Strategic Reserves · ingress','Movement','during',
   'In your Move Units step, select a unit in Strategic Reserves to arrive, normally from round two. Set it up wholly within 6″ of a battlefield edge and more than 8″ horizontally from enemies. Until round three, stay outside the enemy deployment zone. Apply any specific alternative placement or first-turn ability. An arriving unit normally cannot move again until the Charge phase. Embarked units arrive aboard their transport.'+(conditionalReserveUnits.length?' Each listed Starstele can return separately if a specific rule placed it in reserves after deployment.':''),arrivals);
  add('reserve-deadline','Strategic Reserves · round three deadline','End of battle round','end',
-  'At the end of battle round three, destroy reserves that have never made an ingress move. Exempt repositioned units and passengers aboard a transport that made ingress.'+(reserveBeforeBattle?' A Starstele placed in reserves before battle by Grand Illusion must meet this deadline.':''),reserveBeforeBattle?arrivals:reserveEligible);
+  'At the end of battle round three, destroy reserves that have never made an ingress move. Exempt repositioned units and passengers aboard a transport that made ingress.'+(reserveBeforeBattle?' A Starstele placed in reserves before battle by Grand Illusion must meet this deadline.':''),reserveBeforeBattle?arrivals:deployedUnits);
  for(const window of ['End of your turn','End of opponent turn'] as const){
   add('final-reserves-'+window,'Strategic Reserves · final turn',window,'end',
    'Only if this is the final player turn of the battle, destroy any units still in Strategic Reserves. Their destruction does not trigger rules for destroyed units.',arrivals);

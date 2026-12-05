@@ -6,6 +6,7 @@ import {setKnightGear} from '../src/knight-loadouts';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 import {rosterCost2026} from '../src/datasheets-2026';
 import {spaceMarineMinimumReservePoints} from '../src/space-marines-muster';
+import {generate11thReminders} from '../src/reminders-11th';
 import {spaceMarineCargoFormations,spaceMarineDedicatedSatisfied,spaceMarineMinimumPodPassengerPoints,spaceMarineTransportReminders} from '../src/space-marines-transports';
 
 const id=(unit:string,n=1)=>unit+'#'+n;
@@ -16,6 +17,54 @@ function build(units:string[],faction:Faction='Space Wolves'){
  return army;
 }
 const split=(army:ArmySelection)=>setKnightGear(army,id('Grey Hunters'),'Battle formation','Split unit');
+const reserve=(army:ArmySelection)=>generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves')!;
+
+it('withholds all starting choices when a declared pack cannot fill three vehicles, then restores them with another passenger',()=>{
+ const army=split(build(['Grey Hunters','Drop Pod','Rhino','Rhino','Ballistus Dreadnought']));
+ const card=reserve(army);
+ expect(card.units).toEqual([]);
+ expect(card.summary).toContain('cannot fill every Dedicated Transport');
+ const fixed=reserve(addSelectionUnit(army,'Scout Squad'));
+ expect(fixed.units).toContain('Ballistus Dreadnought#1');
+ expect(fixed.units).toContain('Rhino#2');
+ expect(fixed.summary).not.toContain('cannot fill every Dedicated Transport');
+});
+
+it('counts the two pack parts once in compulsory Pods when qualifying other formations at the reserve boundary',()=>{
+ const army={...split(build(['Grey Hunters','Drop Pod','Drop Pod','Land Raider','Ballistus Dreadnought'])),battleSize2026:'Incursion' as const};
+ const card=reserve(army);
+ expect(card.units).toEqual(['Grey Hunters#1','Ballistus Dreadnought#1']);
+ const landRaider=rosterCost2026(army).entries.find(e=>e.unit==='Land Raider')!.points!;
+ expect(card.summary).toContain('Land Raider#1 ('+(300+landRaider)+' points)');
+ expect(card.summary).not.toContain('depend on the unresolved points');
+ expect(reserve({...army,battleSize2026:'Strike Force'}).units).toContain('Land Raider#1');
+ const later=generate11thReminders(army).filter(r=>/reserve-arrival|reserve-deadline|final-reserves/.test(r.id));
+ expect(later).toHaveLength(4);
+ for(const r of later){
+  expect(r.units).toEqual(expect.arrayContaining(['Grey Hunters#1 · Group 1','Grey Hunters#1 · Group 2']));
+  expect(r.units).not.toContain('Grey Hunters#1');
+ }
+});
+
+it('counts a pack’s assigned priest and enhancement before displaying an unresolved single-part option',()=>{
+ let army=build(['Grey Hunters','Wolf Priest','Drop Pod','Drop Pod','Drop Pod','Impulsor','Scout Squad','Intercessor Squad']);
+ army=setInstanceModelCount(setInstanceModelCount(army,id('Scout Squad'),10),id('Intercessor Squad'),10);
+ army=selectUpgrade2026(setInstanceAttachment(army,id('Wolf Priest'),id('Grey Hunters')),id('Wolf Priest'),'Howlmaw');
+ army=setKnightGear(split(army),id('Grey Hunters'),'Leader group','Group 2');
+ const card=reserve({...army,battleSize2026:'Incursion'});
+ expect(card.units).toEqual([]);
+ expect(card.summary).toContain('Grey Hunters#1 · Group 1');
+ expect(card.summary).not.toContain('Grey Hunters#1 · Group 2');
+ expect(card.summary).not.toMatch(/90 points per (group|part)|half costs/);
+ expect(reserve(army).units).toContain('Grey Hunters#1');
+});
+
+it('keeps allied seats separate from the pack and can combine an allied Immolator split with a native pack split',()=>{
+ const units=['Grey Hunters','Drop Pod','Rhino','Sisters of Battle Immolator','Imperial Rhino','Sisters of Battle Squad'];
+ const army=split(build(units));
+ expect(reserve(army).units).toEqual(expect.arrayContaining(['Grey Hunters#1','Rhino#1','Imperial Rhino#1','Sisters of Battle Immolator#1']));
+ expect(reserve(split(build(units.slice(0,-1)))).units).toEqual([]);
+});
 
 it('counts a split Grey Hunter unit exactly once when two Pods require both parts',()=>{
  const army=split(build(['Grey Hunters','Drop Pod','Drop Pod']));
