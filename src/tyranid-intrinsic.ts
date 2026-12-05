@@ -210,7 +210,10 @@ export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     if(unit==='Norn Emissary')add('Unnatural Resilience',eachPhase,'This Norn Emissary has Feel No Pain 4+ specifically against mortal wounds. Use the best applicable Feel No Pain roll; do not roll several Feel No Pain abilities for one lost wound.');
     else{
      add('Harpoon Barbs',[['Movement','opponent','during']],'Once per turn, when an enemy unit engaged with this Norn Assimilator is selected to Fall Back, roll a D6. On 2+, that unit suffers D6 mortal wounds. This does not by itself stop its Fall Back move.');
-     if(tyranidWeaponCount(squad,'Toxinjector harpoon'))add('Harpooned',[['Charge','own','during']],'When this Norn declares a charge, if an enemy Monster or Vehicle within 12″ was hit by its toxinjector harpoon this turn, it may gain +2 to Charge rolls until phase end. If it uses this ability, its charge must finish engaged with that marked Monster or Vehicle.');
+     if(tyranidWeaponCount(squad,'Toxinjector harpoon')){
+      add('Harpooned',[['Charge','own','during']],'When this Norn declares a charge, if an enemy Monster or Vehicle within 12″ was hit by its toxinjector harpoon this turn, it may gain +2 to Charge rolls until phase end. If it uses this ability, its charge must finish engaged with that marked Monster or Vehicle.');
+      add('Harpooned',[['Charge','opponent','end']],'If this unengaged Norn uses Heroic Intervention and a Monster or Vehicle within 12″ was hit by this Norn’s harpoon in this enemy turn, it may add 2 to its Charge roll. It must finish engaged with that enemy. Leap to Defend requires the target to have charged this phase. Into the Fray restricts targets to 6″ and caps the roll at 6 after the bonus.');
+     }
     }break;
    case 'Hyperadapted Raveners':
     attack('Alpha Invader','Weapons equipped by this entire formation have Sustained Hits 1, including while the Hyperadapted Raveners are unattached. Torrent attacks and snap shots cannot trigger it.',undefined,true);

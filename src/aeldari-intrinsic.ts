@@ -7,6 +7,7 @@ import {aeldariMusterUnits} from './aeldari-muster-data';
 import {aeldariKeywords} from './aeldari-keywords';
 import {aeldariFormations,aeldariCargoFormations} from './aeldari-transports';
 import {aeldariHasUpgrade} from './aeldari-upgrades';
+import {otherFirePrisms} from './aeldari-weapons';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
 type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
@@ -188,10 +189,17 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     if(cargo.length)add('Fire Support',[shoot],'After this Falcon shoots in your Shooting phase, choose one enemy hit by its attacks. Until turn end, friendly models that actually disembarked from this Falcon this turn may re-roll Wound rolls for attacks against that enemy. Merely being able to embark does not qualify; use only the actual disembarked models.',cargo);
     break;
    }
-   case 'Fire Prism':
-    add('Crystal Matrix',[shoot,snap],'Each time this Fire Prism is selected to shoot, it may re-roll one Hit roll and one Wound roll while resolving those attacks. During snap shooting, its fixed Hit rolls cannot be re-rolled, but the one Wound re-roll remains.');
-    if(fitted('Prism cannon'))add('Linked Fire',[shoot,snap],'When selecting targets for this Fire Prism’s prism cannon, you may measure range and visibility from another friendly Fire Prism model visible to this bearer. If doing so, that weapon has Attacks 1. This does not change where the attacking model is, grant another Prism’s weapons or transfer any of its abilities.',selected.filter(s=>s.unit==='Fire Prism').map(s=>s.id));
+   case 'Fire Prism':{
+    add('Crystal Matrix',[shoot],'When this Fire Prism shoots, it may re-roll one Hit roll and one Wound roll across its attacks.');
+    add('Crystal Matrix',[snap],'When this Fire Prism fires Overwatch, it may re-roll one Wound roll across its attacks. Snap shooting prohibits Hit re-rolls.');
+    const peers=otherFirePrisms(squad,selected);
+    if(fitted('Prism cannon')&&peers.length){
+     const effect='Only when using focused lances, select another friendly Fire Prism visible to this bearer ('+peers.join(' or ')+'). Measure the weapon’s range and visibility from that model and use A 1. Direct fire uses A 2.';
+     add('Linked Fire',[shoot],effect,peers);
+     add('Linked Fire',[snap],effect+' Fire Overwatch still requires an eligible target within 24″ of the firing unit.',peers);
+    }
     break;
+   }
    case 'Night Spinner':
     add('Monofilament Web',[shoot],'After this Night Spinner shoots in your Shooting phase, each enemy hit by its actual doomweaver is pinned until the start of your next turn: −2″ Move and −2 to Charge rolls. Hits from its other weapons do not pin.');
     break;
@@ -368,7 +376,11 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   if(source.unit==='Farseer Skyrunner')add('Misfortune · chosen enemy',defence,'If Misfortune already selected an enemy, subtract 1 from Wound rolls for that enemy’s attacks until the start of your next Command phase, even if the Farseer Skyrunner is destroyed.');
   if(source.unit==='Spiritseer')add('Spirit Mark · chosen targets',[shoot,fight],'If Spirit Mark already chose a friendly non-Titanic Wraith Construct formation and an enemy, that friendly formation’s weapons have Sustained Hits 1 against that enemy until the start of your next Movement phase. That granted effect keeps its duration if the Spiritseer dies. Snap shooting cannot score Critical Hits.',nonTitanConstructs);
   if(source.unit==='Vypers')add('Harassment Fire · suppressed enemy',defence,'If this formation already suppressed an enemy, that enemy has −1 to its attack Hit rolls until the start of your next turn, even if the Vypers are destroyed. Fixed snap-shot Hit rolls remain unchanged.');
-  if(source.unit==='Night Spinner')add('Monofilament Web · pinned enemy',[['Movement','either','during'],['Charge','either','during']],'Enemies already hit by this Night Spinner’s doomweaver in your Shooting phase remain pinned until the start of your next turn: −2″ Move and −2 to Charge rolls. This duration survives destruction of the Night Spinner.');
+  if(source.unit==='Night Spinner'){
+   const pin='If the doomweaver hit that enemy in your Shooting phase, it remains pinned until the start of your next turn, even if this Night Spinner is destroyed. ';
+   add('Monofilament Web · pinned enemy',[['Movement','opponent','during']],pin+'Reduce its Move characteristic by 2″.',[source.id]);
+   add('Monofilament Web · pinned enemy',[['Charge','either','during']],pin+'Subtract 2 from that enemy’s Charge rolls, including a Heroic Intervention in your Charge phase.',[source.id]);
+  }
   if(source.unit==='Shadow Weaver Platform')add('Monofilament Snare · snared enemy',eachPhase,'If this platform already snared an enemy, until the start of your next turn each time that enemy makes a Normal, Advance or Fall Back move, roll one D6 per model in it; each 1 inflicts 1 mortal wound. The effect persists if the platform is destroyed.');
   if(source.unit==='War Walkers')add('Crystalline Targeting · chosen enemy',[shoot],'If this formation already selected an enemy after shooting this phase, friendly Aeldari attacks against it improve AP by 1 until phase end. One enemy can be selected only once per turn. The effect remains after the War Walkers are destroyed.',aeldariIds);
   if(source.unit==='Shroud Runners')add('Target Acquisition · chosen enemy',[shoot],'An enemy already selected after a long-rifle hit cannot have the Benefit of Cover until phase end, even if these Shroud Runners are destroyed.');
@@ -379,7 +391,9 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   if(source.unit==='Stonesinger')add('Elemental Ensnarement · ensnared enemy',[['Movement','either','during']],'An enemy already ensnared by this Stonesinger has −2″ Move and cannot be pinned until the start of your next turn, even if the Stonesinger dies. Being unable to be pinned prevents combining the two movement penalties.');
   if(source.unit==='Storm Guardians'||source.unit==='Ynnari Kabalite Warriors')add('Persistent objective control',endPhase,'An objective already made persistent by '+(source.unit==='Storm Guardians'?'Stormblades':'Sadistic Raiders')+' remains yours until the opponent’s Level of Control becomes greater at the end of a phase. This continues after the source moves away or is destroyed.');
   if(source.unit==='Falcon'){
-   const cargo=aeldariCargoFormations(army,source,roster).flatMap(g=>g.members.map(s=>s.id));
+   // The transport must have existed when its passengers disembarked. It
+   // need not survive for the already selected enemy to remain marked.
+   const cargo=aeldariCargoFormations(army,source,alive?roster:[...roster,source]).flatMap(g=>g.members.map(s=>s.id));
    add('Fire Support · disembarked models',[shoot,['Fight','own','during']],'If this Falcon already chose an enemy after shooting this turn, friendly models that actually disembarked from this Falcon this turn re-roll Wound rolls for attacks against that enemy until turn end. The effect remains if the Falcon dies. Only actual disembarked models qualify.',cargo);
   }
   if(source.unit==='Fuegan'&&!alive)add('Unquenchable Resolve',endPhase,'If this is the first phase in which Fuegan was destroyed, roll D6 at phase end. On 2+, return him with full wounds as close as possible to where he died and unengaged. Rejoin his original attached formation if possible under the core return rules. His removal does not erase this first-destruction trigger.',[source.id]);

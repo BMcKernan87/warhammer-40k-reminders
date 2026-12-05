@@ -65,8 +65,11 @@ it('restores normal reaction passives while preserving own-Shooting locks and ph
  const reaction=(title:string)=>get(a,title).filter(r=>r.window==='Shooting'&&r.turn==='opponent');
  expect(reaction('Control Edict')[0].summary).toContain('Analytic Reprisals');expect(reaction('Broad-spectrum Targeting Augurs')).toHaveLength(1);expect(reaction('Invocation of Machine Vengeance')).toHaveLength(1);
  expect(reaction('Ride the Thermals')).toEqual([]);expect(reaction('Dread Snipers')).toEqual([]);
+ a=equip(a,'Skitarii Rangers','Skitarii Ranger 1 ·',['Transuranic arquebus']);
  const gun=profile(a,'Reaction shooting · equipped models').find(r=>r.units?.includes(id('Skitarii Rangers')))!;
  expect(gun.summary).toContain('actual surviving models');expect(gun.summary).toContain('Skitarii Ranger 1 —');expect(gun.summary).not.toContain('10 ×');
+ expect(gun.summary).toContain('Transuranic arquebus');expect(gun.summary).toContain('Precision');expect(gun.summary).not.toContain('Heavy (+1 to Hit');
+ expect(profile(a,'Ranged weapon profiles').find(r=>r.turn==='own'&&r.units?.includes(id('Skitarii Rangers')))!.summary).toContain('Heavy (+1 to Hit');
  expect(profile(a,'Reaction shooting · equipped models').some(r=>r.units?.includes(id('Sydonian Skatros')))).toBe(false);
  expect(profile({...a,detachments2026:[]},'Reaction shooting · equipped models')).toEqual([]);
 });

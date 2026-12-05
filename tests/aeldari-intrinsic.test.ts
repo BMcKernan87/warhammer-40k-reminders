@@ -40,10 +40,54 @@ function fixture(unit:string){
  if(unit==='The Visarch')a=join(join(a,'The Visarch','Guardian Defenders'),'Yvraine','Guardian Defenders');
  if(['D-cannon Platform','Shadow Weaver Platform','Vibro Cannon Platform'].includes(unit))a={...a,instances:a.instances!.map(s=>s.unit===unit?{...s,retinueTo:id('Guardian Defenders')}:s)};
  if(unit==='Corsair Voidscarred')a=size(a,unit,10);
+ if(unit==='Fire Prism')a={...a,units:{...a.units,'Fire Prism':2},instances:[...a.instances!,{...a.instances!.find(s=>s.unit===unit)!,id:'Fire Prism#2'}]};
  return a;
 }
 
+it('permits Linked Fire only from another surviving Prism and only on its focused lances',()=>{
+ const solo=army(['Fire Prism','Falcon']),pair=army(['Fire Prism','Fire Prism','Falcon']);
+ expect(rule(solo,'Linked Fire')).toEqual([]);
+ const armed=(a:ArmySelection,roster=a.instances)=>aeldariWeaponReminders(a,roster).filter(r=>r.title==='Fire Prism#1 · Ranged weapon profiles');
+ for(const row of armed(solo))expect(row.summary).not.toContain('Linked Fire');
+ const choices=rule(pair,'Linked Fire');
+ expect(choices).toHaveLength(4);
+ for(const r of choices){
+  expect(r.units).toHaveLength(2);
+  expect(r.summary).toContain('Only when using focused lances');
+  expect(r.summary).toContain(r.units![1]);
+  expect(r.summary).not.toContain('Falcon');
+ }
+ for(const row of armed(pair)){
+  const profiles=row.summary.split(/(?=\d+ × )/);
+  expect(profiles.filter(p=>p.includes('Linked Fire'))).toHaveLength(1);
+  expect(profiles.find(p=>p.includes('Linked Fire'))).toMatch(/focused lances.*A 2 \(A 1.*Fire Prism#2/);
+ }
+ const remaining=pair.instances!.filter(s=>s.id!=='Fire Prism#2');
+ expect(rule(pair,'Linked Fire',remaining)).toEqual([]);
+ expect(armed(pair,remaining).every(r=>!r.summary.includes('Linked Fire'))).toBe(true);
+ const matrix=rule(solo,'Crystal Matrix');
+ expect(matrix.find(r=>r.window==='Movement')?.summary).toMatch(/one Wound roll.*prohibits Hit re-rolls/);
+ expect(matrix.find(r=>r.window==='Shooting')?.summary).toContain('one Hit roll and one Wound roll');
+});
+
 describe('Aeldari current source inventory and executable coverage',()=>{
+ it('retains a destroyed Falcon’s mark only for surviving eligible disembarked models',()=>{
+  const a=army(['Falcon','Dire Avengers','Fire Prism']);
+  const survivors=without(a,'Falcon');
+  const rows=rule(a,'Fire Support · disembarked models',survivors);
+  expect(rows.map(r=>[r.window,r.turn])).toEqual([['Shooting','own'],['Fight','own']]);
+  expect(rows.every(r=>r.units?.join()==='Falcon#1,Dire Avengers#1'&&r.summary.includes('actually disembarked'))).toBe(true);
+  expect(rule(a,'Fire Support',survivors)).toEqual([]);
+  expect(rule(a,'Fire Support · disembarked models',without(a,'Falcon','Dire Avengers'))).toEqual([]);
+ });
+ it('keeps a doomweaver pin after losing the Spinner and ends it before the next friendly Movement phase',()=>{
+  const a=army(['Night Spinner']);
+  const rows=rule(a,'Monofilament Web · pinned enemy',[]);
+  expect(rows.map(r=>[r.window,r.turn])).toEqual([['Movement','opponent'],['Charge','either']]);
+  expect(rows.every(r=>r.units?.join()==='Night Spinner#1')).toBe(true);
+  expect(rows[0].summary).toContain('Move characteristic by 2″');
+  expect(rows[1].summary).toContain('Heroic Intervention');
+ });
  it('reconciles all 76 cards, 159 named rules and 364 complete weapon profiles',()=>{
   expect(AELDARI_SHEETS).toHaveLength(76);
   expect(Object.keys(AELDARI_INTRINSIC_INVENTORY).sort()).toEqual(AELDARI_SHEETS.map(s=>s.unit).sort());

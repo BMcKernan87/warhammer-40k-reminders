@@ -18,10 +18,10 @@ const key=(name:string)=>name.split(/\s+[–—-]\s+/)[0].toLowerCase().replace(
 const core=(s:RosterInstance):readonly string[]=>MECHANICUS_CARDS[s.unit]?.core??ASSIGNED_AGENT_DATA.find(a=>a.sheet.unit===mechanicusAgentName(s.unit))?.core??[];
 const passengerCards={...MECHANICUS_CARDS,...Object.fromEntries(ASSIGNED_AGENT_DATA.filter(a=>a.sheet.keywords.some(k=>k==='INQUISITOR')).map(a=>[a.sheet.unit,{weapons:a.weapons.map(w=>({name:w.name,phase:w.type==='Melee'?'Fight' as const:'Shooting' as const,abilities:w.abilities.split(/,\s*/).filter(Boolean)}))}]))};
 const models=(s:RosterInstance)=>MECHANICUS_CARDS[s.unit]?mechanicusModelLoadouts(s):[{model:s.unit,items:knightEquippedItems({...s,unit:mechanicusAgentName(s.unit)??s.unit})}];
-function fullWeapons(s:RosterInstance,card:MechanicusCardStats,phase:'Shooting'|'Fight',snap:boolean,count=mechanicusWeaponCount):string{
+function fullWeapons(s:RosterInstance,card:MechanicusCardStats,phase:'Shooting'|'Fight',snap:boolean,count=mechanicusWeaponCount,reaction=false):string{
  return card.weapons.filter(w=>w.phase===phase&&count(s,w.name)>0).map(w=>{
   const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  return equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count).replace(' — ',' — '+stats+'; ');
+  return equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count,{reaction}).replace(' — ',' — '+stats+'; ');
  }).join(' ');
 }
 export function mechanicusFormationHasDeepStrike(members:readonly RosterInstance[]):boolean{return members.length>0&&members.every(s=>core(s).includes('Deep Strike'));}
@@ -56,7 +56,7 @@ export function mechanicusProfileReminders(army:ArmySelection,roster:readonly Ro
    const inventory=mechanicusModelLoadouts(squad).map(model=>{
     const n=(ordinal.get(model.model)??0)+1;ordinal.set(model.model,n);
     const count=(_s:RosterInstance,name:string)=>model.items.filter(item=>key(item)===key(name)).length;
-    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count)||'no ranged weapons.');
+    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count,true)||'no ranged weapons.');
    });
    emit('Reaction shooting · equipped models',['Shooting','opponent','during'],'Only through '+reactions.join('; or ')+'. Use only the actual surviving models’ equipment; casualties do not shoot. Per-model ranged inventory: '+inventory.join(' '));
    if(card.damage)emit('Damaged · reaction shooting',['Shooting','opponent','during'],'While making those permitted normal reaction shots, if this model has 1–'+card.damage.threshold+' wounds remaining, subtract 1 from its Hit rolls.');

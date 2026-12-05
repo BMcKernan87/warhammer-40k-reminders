@@ -162,3 +162,26 @@ test('Murdertalon Raiders can attach only their Pact bearer to Warp Talons and k
  await expect(printCard(page,title).filter({hasText:'leads '+body})).toHaveCount(1);
  await verifyPrint(page,info);
 });
+
+test('Cypher’s saved pistols retain critical hits during Guns Blazing and show Assault only in the owner’s phase',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Chaos Space Marines');
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Cypher');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Shooting');
+ await sheet.getByLabel('Show turn').selectOption('opponent');
+ const title='Cypher#1 · Reaction shooting · equipped models';
+ const reaction=phaseCard(page,title);
+ await expect(reaction).toContainText('only that enemy');
+ await expect(reaction).toContainText('Sustained Hits 1');
+ await expect(reaction).not.toContainText('Assault (after an Advance');
+ await expect(reaction).not.toContainText('can use close-quarters shooting');
+ await sheet.getByLabel('Show turn').selectOption('own');
+ await expect(phaseCard(page,'Cypher#1 · Ranged weapon profiles')).toContainText('Assault (after an Advance');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title)).toContainText('each non-Monster, non-Vehicle model chooses');
+ await expect(printCard(page,title)).not.toContainText('can use close-quarters shooting');
+});

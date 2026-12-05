@@ -15,7 +15,9 @@ const core=(s:RosterInstance):readonly string[]=>TYRANID_CARDS[s.unit]?.core??[]
 function fullWeapons(s:RosterInstance,card:TyranidCardStats,phase:'Shooting'|'Fight',snap:boolean):string{
  return card.weapons.filter(w=>w.phase===phase&&tyranidWeaponCount(s,w.name)>0).map(w=>{
   const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  return equippedWeaponText(s,{...card,weapons:[w]},phase,snap,tyranidWeaponCount).replace(' — ',' — '+stats+'; ');
+  let text=equippedWeaponText(s,{...card,weapons:[w]},phase,snap,tyranidWeaponCount);
+  if(w.abilities.includes('harpooned'))text=text.replace('Harpooned','Harpooned (if this weapon hits an enemy Monster or Vehicle, this Norn can use its charge bonus against that enemy within 12″ this turn'+(snap?', including a later Heroic Intervention':'')+')');
+  return text.replace(' — ',' — '+stats+'; ');
  }).join(' ');
 }
 export function tyranidFormationHasDeepStrike(army:ArmySelection,members:readonly RosterInstance[]):boolean{return members.length>0&&members.every(s=>tyranidHasDeepStrike(army,s));}

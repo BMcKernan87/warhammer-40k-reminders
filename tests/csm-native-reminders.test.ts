@@ -317,6 +317,10 @@ it('prints Cypher’s normal return fire with his actual guns, no fabricated pen
  const a=army(['Cypher','Chaos Rhino','Legionaries']);
  expect(csmReactionShooting(a,a.instances![0])).toHaveLength(1);expect(csmReactionShooting(a,a.instances![1])).toEqual([]);
  const row=profile(a,'Reaction shooting · equipped models')[0];expect(row).toMatchObject({window:'Shooting',turn:'opponent'});expect(row.summary).toContain('no intrinsic Ballistic Skill penalty');expect(row.summary).toContain('BS 2+');expect(row.summary).toContain('only that enemy');
+ expect(row.summary).toContain('Sustained Hits 1');expect(row.summary).toContain('each non-Monster, non-Vehicle model chooses');
+ expect(row.summary).not.toMatch(/Assault \(after an Advance|can use close-quarters shooting/);
+ const own=profile(a,'Ranged weapon profiles').find(r=>r.turn==='own'&&r.units?.includes(id('Cypher')))!.summary;
+ expect(own).toContain('Assault (after an Advance');expect(own).toContain('can use close-quarters shooting');
  expect(profile(a,'Firing Deck 2')).toHaveLength(1);expect(profile(a,'Firing Deck 2')[0]).toMatchObject({window:'Shooting',turn:'own'});
  const live=a.instances!.filter(s=>s.unit!=='Cypher');expect(profile(a,'Reaction shooting · equipped models',live)).toEqual([]);
 });

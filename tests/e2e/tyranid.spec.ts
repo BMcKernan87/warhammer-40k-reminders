@@ -3,6 +3,28 @@ import {verifyPrint} from './printed-phases';
 
 const escaped=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const field=(page:Page,kind:string,unit:string,n=1)=>page.getByLabel(kind+' '+unit+'#'+n,{exact:true});
+
+test('Norn Assimilator Overwatch can set up a same-turn Heroic Intervention',async({page},info)=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Tyranids');
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Norn Assimilator');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show turn').selectOption('opponent');
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ await expect(sheet.locator('.check').filter({has:page.getByText('Norn Assimilator#1 · Ranged weapon profiles',{exact:true})})).toContainText('later Heroic Intervention');
+ await sheet.getByLabel('Show phase').selectOption('Charge');
+ const target=sheet.locator('.check').filter({has:page.getByText('Harpooned',{exact:true})});
+ await expect(target).toHaveCount(1);
+ await expect(target).toContainText('this enemy turn');
+ await expect(target).toContainText('caps the roll at 6 after the bonus');
+ await page.emulateMedia({media:'print'});
+ const print=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(print.getByText('Harpooned',{exact:true})).toHaveCount(2);
+ await verifyPrint(page,info);
+});
 const key=(items:readonly string[])=>items.map(s=>s.toLowerCase()).sort().join('|');
 function optionItems(label:string):string[]{
  if(label==='None')return [];

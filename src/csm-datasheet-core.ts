@@ -20,12 +20,12 @@ const core=(s:RosterInstance):readonly string[]=>csmArmyCard(s)?.core??[];
 const defences:readonly ProfileStage[]=[['Shooting','opponent','during'],['Movement','own','during','end'],['Movement','opponent','during'],['Shooting','own','during'],['Fight','either','during']];
 const selectedLink=(army:ArmySelection,squad:RosterInstance)=>csmSelectedUpgrade(army,squad)==='Soul Link'&&eligibleCsmUpgrades(army,squad.unit,squad.id).some(u=>u.name==='Soul Link');
 
-function fullWeapons(squad:RosterInstance,card:KnightCardStats,phase:'Shooting'|'Fight',snap:boolean,count=csmArmyWeaponCount):string{
+function fullWeapons(squad:RosterInstance,card:KnightCardStats,phase:'Shooting'|'Fight',snap:boolean,count=csmArmyWeaponCount,reaction=false):string{
  const detailed=CSM_CARDS[squad.unit]?.weapons??CSM_CULT_WEAPONS[squad.unit];
- if(!detailed)return equippedWeaponText(squad,card,phase,snap,count);
+ if(!detailed)return equippedWeaponText(squad,card,phase,snap,count,{reaction});
  return detailed.filter(w=>w.phase===phase&&count(squad,w.name)>0).map(w=>{
   const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  const text=equippedWeaponText(squad,{...card,weapons:[w]},phase,snap,count).replace(' — ',' — '+stats+'; ');
+  const text=equippedWeaponText(squad,{...card,weapons:[w]},phase,snap,count,{reaction}).replace(' — ',' — '+stats+'; ');
   return text;
  }).join(' ');
 }
@@ -69,7 +69,7 @@ export function csmProfileReminders(army:ArmySelection,roster:readonly RosterIns
    const inventory=csmArmyModelLoadouts(squad).map(model=>{
     const n=(ordinal.get(model.model)??0)+1;ordinal.set(model.model,n);
     const count=(_s:RosterInstance,name:string)=>model.items.filter(item=>key(item)===key(name)).length;
-    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count)||'no ranged weapons.');
+    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count,true)||'no ranged weapons.');
    });
    emit('Reaction shooting · equipped models',['Shooting','opponent','during'],'Only through '+reactions.join('; or ')+'. Use only the actual surviving models’ equipment; casualties do not shoot. Per-model ranged inventory: '+inventory.join(' '));
    if(card.damage)emit('Damaged · reaction shooting',['Shooting','opponent','during'],'While making permitted normal reaction shots, if this model has 1–'+card.damage.threshold+' wounds remaining, subtract 1 from its Hit rolls.');
