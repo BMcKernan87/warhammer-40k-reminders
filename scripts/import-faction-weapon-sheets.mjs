@@ -3,6 +3,7 @@ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,write
 import {tmpdir} from 'node:os';
 import {basename,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {matchesGeneratedWeapons} from './compare-generated-weapons.mjs';
 import {loadExport,runSourceImport} from './import-wahapedia-11e.mjs';
 
 // All imports use one revision of the CSV export and the same two secondary
@@ -66,7 +67,8 @@ try{
  // app or export is never partially replaced by a failed pass.
  const files=readdirSync(staged);
  if(output==='--check'){
-  const different=files.filter(name=>!readFileSync(join(staged,name)).equals(readFileSync(join(root,'src',name))));
+  const revision=tables.Last_update[0].last_update;
+  const different=files.filter(name=>!matchesGeneratedWeapons(readFileSync(join(root,'src',name),'utf8'),readFileSync(join(staged,name),'utf8'),revision));
   if(different.length)throw Error('Current faction sources differ from the application: '+different.join(', '));
   execFileSync(process.execPath,[join(root,'scripts/check-faction-weapon-sheets.mjs'),csv],{cwd:root,stdio:'inherit'});
   execFileSync(process.execPath,[join(root,'scripts/check-faction-defence-sheets.mjs'),csv],{cwd:root,stdio:'inherit'});
@@ -74,7 +76,7 @@ try{
   execFileSync(process.execPath,[join(root,'scripts/check-roster-model-profiles.mjs'),csv],{cwd:root,stdio:'inherit'});
   execFileSync(process.execPath,[join(root,'scripts/check-native-profile-abilities.mjs'),csv],{cwd:root,stdio:'inherit'});
   execFileSync(process.execPath,[join(root,'scripts/check-equipped-defensive-rules.mjs'),csv],{cwd:root,stdio:'inherit'});
-  console.log(files.length+' generated files reproduced from the same revision.');
+  console.log(files.length+' generated files matched export '+revision+' / '+hashes.Datasheets_wargear+'.');
  }else{
   mkdirSync(destination);
   try{
