@@ -181,7 +181,16 @@ export function csmDetachmentReminders(army:ArmySelection,roster:readonly Roster
   normalFire('focus-fire','Focus of Hatred','Only HERETIC ASTARTES models excluding DAMNED re-roll Hit rolls against the current focus of hatred. Other models in their formation do not gain the benefit.',targets.filter(f=>weapons(f,'Shooting','HERETIC ASTARTES','DAMNED').some(w=>!w.abilities.includes('torrent'))),'000008959',true);
   card('focus-fight','Focus of Hatred','Fight','either','during','Only HERETIC ASTARTES models excluding DAMNED re-roll Hit rolls against the current focus of hatred.',targets.filter(f=>weapons(f,'Fight','HERETIC ASTARTES','DAMNED').length),'000008959');
  }
- if(has('Deceptors'))card('misdirection','Masters of Misdirection','Pre-battle','either','during','During Declare Battle Formations, choose up to two Legionaries and two Cultist Mob units in Incursion, or three of each in Strike Force. Those chosen units and their attached non-Epic Character units have Infiltrators for this battle. This is an optional declaration; it does not grant Infiltrators to every eligible formation.',csm.filter(f=>named(f,'Legionaries','Cultist Mob')),'000008963');
+ if(has('Deceptors')){
+  const maximum=army.battleSize2026==='Incursion'?2:3;
+  const choices=csm.filter(f=>named(f,'Legionaries','Cultist Mob'));
+  const pools=['Legionaries','Cultist Mob'].flatMap(unit=>{
+   const eligible=choices.filter(f=>named(f,unit));
+   const limit=Math.min(eligible.length,maximum);
+   return limit?['up to '+limit+' '+unit+' '+(limit===1?'unit':'units')+' ('+names(eligible)+')']:[];
+  });
+  card('misdirection','Masters of Misdirection','Pre-battle','either','during','During Declare Battle Formations, select '+pools.join(' and ')+'. The units you choose and their attached non-Epic Character units gain Infiltrators for the battle. Each model in a formation needs Infiltrators to deploy using it.',choices,'000008963');
+ }
  if(has('Renegade Raiders')){
   card('raiders-assault','Raiders and Reavers · Assault','Movement','own','during','HERETIC ASTARTES models’ ranged weapons have Assault and may be fired after Advancing.',csm.filter(f=>ranged(f)&&movable(f)),'000008967');
   normalFire('raiders-fire','Raiders and Reavers','HERETIC ASTARTES models’ ranged weapons have Assault. Their attacks improve AP by 1 against enemies within range of an objective marker.',csm,'000008967');
@@ -240,7 +249,10 @@ export function csmDetachmentReminders(army:ArmySelection,roster:readonly Roster
   card('doctrine','Twisted Doctrine','Movement','own','during','When this non-Battle-shocked formation is selected to move or is set up in your Movement phase, it may use a Twisted Doctrine. First take a Battle-shock test, then choose shoot and charge after Falling Back, or charge after Advancing, until turn end. The chosen permission still applies if that test fails.',csm.filter(movable),'000010693');
   for(const p of ['Shooting','Charge'] as const)card('doctrine-active','Twisted Doctrine · chosen permission',p,'own','during','If this formation used a Twisted Doctrine in your Movement phase, apply its chosen permission until turn end: shoot and charge after Falling Back, or charge after Advancing. The original Battle-shock test’s failure does not cancel that permission.',csm.filter(p==='Shooting'?ranged:movable),'000010693');
  }
- if(has('Warpstrike Champions'))card('portals','Warp Portals','End of opponent turn','opponent','end','Select up to one eligible unengaged Terminator, Obliterators or Mutilators formation in Incursion, or two in Strike Force, and place them in Strategic Reserves.',warpstrike,'000010738');
+ if(has('Warpstrike Champions')){
+  const limit=Math.min(warpstrike.length,army.battleSize2026==='Incursion'?1:2);
+  card('portals','Warp Portals','End of opponent turn','opponent','end','At the end of the opponent’s turn, place up to '+limit+' listed '+(limit===1?'formation':'formations')+' in Strategic Reserves. Select only unengaged Heretic Astartes Terminators, Obliterators or Mutilators on the battlefield.',warpstrike,'000010738');
+ }
  if(has('Cult of the Arkifane')){
   card('soul-forge-keywords','Soul Forge Boons','Pre-battle','either','during','Heretic Astartes Vehicles gain Daemon. Heretic Astartes Vehicles, Lord Discordant on Helstalker and Vashtorr gain Soul Forge. Cybinfernal Font also grants Soul Forge to every model in its actual formation only while its bearer remains; Mark of the Soul Forges grants no keyword.',csm.filter(f=>kw(f,'VEHICLE')||kw(f,'SOUL FORGE')),'000010742');
   safeDefence('soul-forge-save','Soul Forge Boons · 5+ invulnerable save','Models in this Soul Forge formation have a 5+ invulnerable save. If Soul Forge comes only from Cybinfernal Font, surviving Bodyguards lose the grant when that bearer is removed.',soulForge,'000010742');

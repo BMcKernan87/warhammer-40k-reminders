@@ -10,6 +10,8 @@ const roleKey=name=>key(name).replace(/^.*(swordbrother|neophyte|initiate|headta
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try{
  const [catalog,roster,prices,equipment,marines]=await Promise.all(['catalog','roster-instances','datasheets-2026','knight-loadouts','space-marines-loadouts'].map(name=>app.ssrLoadModule('/src/'+name+'.ts')));
+ const {BATTLE_SIZES_2026}=await app.ssrLoadModule('/src/edition-2026.ts');
+ const maxArmyPoints=Math.max(...Object.values(BATTLE_SIZES_2026).map(size=>size.points));
  const {equippedItems}=await app.ssrLoadModule('/src/knight-gear-options.ts');
  const {itemKey}=await app.ssrLoadModule('/src/list-import-models.ts');
  const factions=new Map(Object.keys(catalog.CATALOG).map(f=>[key(f),f]));
@@ -38,7 +40,13 @@ try{
    if(!faction)throw Error('Missing faction for '+manual.slug);
    const unit=catalog.CATALOG[faction].units.find(name=>key(name)===key(aliases[published.name]??published.name));
    if(!unit){
-    if(['titan-legions','chaos-titan-legions'].includes(manual.slug)){outsideCatalog.push(published.name);continue;}
+    if(['titan-legions','chaos-titan-legions'].includes(manual.slug)){
+     const points=published.pricing.flatMap(tier=>tier.costs.map(row=>row.points));
+     if(points.length&&points.every(price=>Number.isInteger(price)&&price>maxArmyPoints)){
+      outsideCatalog.push(published.name+' ('+Math.min(...points)+' pts)');
+      continue;
+     }
+    }
     throw Error('Missing '+manual.slug+' unit '+published.name);
    }
    const paid=published.wargear??[],exercised=new Set(),tested=new Set();
@@ -105,7 +113,7 @@ try{
    if(absent.length)throw Error(manual.slug+' '+unit+' unverified equipment '+absent.map(p=>p.item).join(', '));
   }
   total+=checked;
-  console.log(manual.slug,'v'+manual.version,checked+' prices matched',outsideCatalog.length?'outside the builder: '+outsideCatalog.join(', '):'');
+  console.log(manual.slug,'v'+manual.version,checked+' prices matched',outsideCatalog.length?'above every supported battle size: '+outsideCatalog.join(', '):'');
  });
  console.log(total+' published unit, named composition and add-on prices matched through the roster calculator. '+gearConfigurations+' distinct size and paid equipment combinations matched.');
 }finally{await app.close();}
