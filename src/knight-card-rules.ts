@@ -26,10 +26,9 @@ function keywordTitle(value:string):string{
 function profileText(profile:WeaponProfile,stats:KnightCardStats,snap:boolean,reaction=false):string[]{
   return profile.abilities.flatMap(value=>{
     const title=keywordTitle(value);
-    if(reaction&&['Heavy','Assault','Indirect Fire'].includes(title))return [];
     if(title==='Reverberating Summons')return []; // Resolver needs friendly Plaguebearers and the equipped bell.
     if(title==='Conversion')return snap||!stats.conversion?[]:['Conversion (at more than '+stats.conversion+'″, '+(stats.conversionRequiresHit===false?'an unmodified':'a successful unmodified')+' 4+ to Hit is critical)'];
-    const effect=weaponAbilityText(title,snap||(reaction&&(title==='Pistol'||title==='Close-Quarters')));
+    const effect=weaponAbilityText(title,snap,reaction);
     return effect?[effect]:[];
   });
 }

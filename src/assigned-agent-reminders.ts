@@ -1,7 +1,5 @@
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {spaceMarineAgentName} from './space-marines-data';
-import {spaceMarineMusterUnits} from './space-marines-muster-data';
-import {spaceMarineKeywords} from './space-marines-keywords';
 import {spaceMarineCargoFormations} from './space-marines-transports';
 import {mechanicusCargoFormations} from './mechanicus-transports';
 import {sororitasCargoFormations,sororitasSplitCargoFormations} from './sororitas-transports';
@@ -9,16 +7,14 @@ import {astraCargoFormations} from './astra-transports';
 import {eligibleCustodesPassengers} from './custodes-transports';
 import {greyKnightsCargoFormations} from './grey-knights-transports';
 import {agentTransports} from './agent-transports';
+import {traderRedeployments} from './trader-redeployment';
 import {chapterSplitPlans} from './space-marine-chapters-splits';
-import {mechanicusMusterUnits} from './mechanicus-army-data';
-import {mechanicusKeywords} from './mechanicus-keywords';
 import {mechanicusReactionShooting} from './mechanicus-reactions';
 import {sororitasReactionShooting} from './sororitas-reactions';
-import {sororitasAgentName,sororitasMusterUnits,sororitasKeywords} from './sororitas-army-data';
-import {astraAgentName,astraMilitarumKeywords,astraMusterUnits} from './astra-muster-data';
+import {sororitasAgentName} from './sororitas-army-data';
+import {astraAgentName} from './astra-muster-data';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {IMPERIAL_KNIGHT_SHEETS,knightMusterUnits} from './imperial-knights-data';
 import {knightWeaponCount,knightLoadoutFor} from './knight-loadouts';
 import {rosterCost2026} from './datasheets-2026';
 import {ASSIGNED_AGENT_SHEETS,assignedAgentHost} from './assigned-agent-data';
@@ -31,10 +27,10 @@ import {ASSIGNED_AGENT_DATA} from './knight-assigned-agents.generated';
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 const attacks=['Movement','Shooting','Fight'] as const;
 const titleCase=(s:string)=>s.replace(/\b[a-z]/g,l=>l.toUpperCase());
-function weaponEffect(raw:string,snap:boolean){
+function weaponEffect(raw:string,snap:boolean,reaction:boolean){
  if(raw==='psychic assassin')return 'Psychic Assassin sets the animus speculum to 6 attacks against a Psyker unit';
  if(raw.startsWith('blast '))return 'Blast '+raw.slice(6)+' adds '+raw.slice(6)+' attacks per five models in the target';
- return weaponAbilityText(titleCase(raw),snap);
+ return weaponAbilityText(titleCase(raw),snap,reaction);
 }
 
 function hostCarriesFormation(army:ArmySelection,carrier:RosterInstance,root:string,roster:readonly RosterInstance[]):boolean{
@@ -74,14 +70,16 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    const scope=part?(units.includes(part.originalRootId)?' The affected unit is '+part.root.id+' ('+part.models+' actual models); the other declared part does not receive this unit-scoped effect.':' The source model is assigned to '+part.root.id+'.'):'';
    result.push({id:'11e-agent-'+squad.id+'-'+key+'-'+window,origin:'unit',units,title:squad.id+' · '+title+(part?' · '+part.root.id:''),source,window,turn,timing,summary:summary+scope});
   };
+  const equipped=(melee:boolean,snap:boolean,reaction=false)=>data.weapons.filter(w=>w.type===(melee?'Melee':'Ranged')&&(!configurable||hasGear(w.name))).map(w=>{
+   const effects=w.abilities.split(',').map(k=>k.trim()).filter(Boolean).map(k=>weaponEffect(k,snap,reaction)).filter(Boolean);
+   const count=configurable?knightWeaponCount(squad,w.name)+' × ':'';
+   const tox=unit==='Inquisitor Kroyle'&&w.name.toLowerCase()==='jindarii tox-cycler'?' Apply any Strength and Damage increases earned in earlier friendly Shooting phases, to a maximum Damage of 6.':'';
+   return count+w.name+' — '+[...effects,w.statline].join(', ')+tox;
+  }).join('. ');
   for(const phase of attacks){
    const snap=phase==='Movement',melee=phase==='Fight';
-   const weapons=data.weapons.filter(w=>w.type===(melee?'Melee':'Ranged')&&(!configurable||hasGear(w.name))).map(w=>{
-    const effects=w.abilities.split(',').map(k=>k.trim()).filter(Boolean).map(k=>weaponEffect(k,snap)).filter(Boolean);
-    const count=configurable?knightWeaponCount(squad,w.name)+' × ':'';
-    return count+w.name+' — '+[...effects,w.statline].join(', ');
-   });
-   if(weapons.length)emit('weapons',snap?'Snap shooting':melee?'Melee weapons':'Ranged weapons',phase,(snap?'When this agent snap shoots: ':'')+weapons.join('. '),snap?'opponent':melee?'either':'own');
+   const weapons=equipped(melee,snap);
+   if(weapons)emit('weapons',snap?'Snap shooting':melee?'Melee weapons':'Ranged weapons',phase,(snap?'When this agent snap shoots: ':'')+weapons,snap?'opponent':melee?'either':'own');
    if(data.invulnerable!=='-')emit('save',data.invulnerable+'+ invulnerable save',phase,'Models on this datasheet may use their '+data.invulnerable+'+ invulnerable save.'+(unit==='Subductor Squad'?' The Cyber-mastiff is excluded.':''));
   }
   for(const phase of ['Movement','Shooting'] as const){
@@ -105,12 +103,14 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
    if(squad.id===traders[0]?.id){
     const led=traders.flatMap(t=>{const b=knightJoinedBodyguard(army,t);return b?[t.id,b.id]:[];});
     if(led.length)emit('deals','Backroom Deals','Pre-battle','When declaring formations, select one Rogue Trader Entourage that is leading. Its entire formation gains Infiltrators and can deploy more than 8″ horizontally from the enemy deployment zone and all enemies.','either','during',led);
-    const eligible=isSpaceMarineFaction(army.faction)?spaceMarineMusterUnits(army):army.faction==='Adeptus Mechanicus'?mechanicusMusterUnits(army):army.faction==='Adepta Sororitas'?sororitasMusterUnits(army):guard?astraMusterUnits(army):native?ASSIGNED_AGENT_SHEETS.map(s=>s.unit):knightMusterUnits(army);
-    const battleline=roster.filter(s=>{
-     const keys=isSpaceMarineFaction(army.faction)?[...spaceMarineKeywords(army,s)]:army.faction==='Adeptus Mechanicus'?[...mechanicusKeywords(army,s)]:army.faction==='Adepta Sororitas'?[...sororitasKeywords(army,s)]:guard?[...astraMilitarumKeywords(army,s)]:[...IMPERIAL_KNIGHT_SHEETS,...ASSIGNED_AGENT_SHEETS].find(row=>row.unit===s.unit)?.keywords;
-     return eligible.includes(s.unit)&&keys?.includes('IMPERIUM')&&(keys.includes('BATTLELINE')||(keys.includes('ARMIGER')&&army.detachments2026?.includes('Spearhead-at-arms')));
-    });
-    if(battleline.length)emit('warrant','Warrant of Trade','Pre-battle','After both armies deploy, redeploy up to D3 friendly Imperium Battleline units. They may enter Strategic Reserves even beyond its normal allowance. Eligible units: '+battleline.map(s=>s.id).join(', ')+'.','either','during',[squad.id,...battleline.map(s=>s.id)]);
+    const recipients=traderRedeployments(army,roster);
+    if(recipients.length){
+     const names=recipients.map(group=>{
+      const attached=group.members.filter(s=>s.attachedTo).map(s=>s.id);
+      return group.root.id+(attached.length?' (with '+attached.join(', ')+')':'');
+     });
+     emit('warrant','Warrant of Trade','Pre-battle','After both armies deploy, redeploy up to D3 friendly Imperium Battleline units. Each attached formation counts as one unit. They may enter Strategic Reserves even beyond its normal allowance. Eligible units: '+names.join('; ')+'.','either','during',[...new Set([squad.id,...recipients.map(g=>g.root.id)])]);
+    }
    }
    emit('serum','Healing Serum','Command','While the Rejuvenat Adept is alive, if its unit is below Starting Strength, return up to D3 destroyed non-Character models to that unit.','own','start',formation);
   }
@@ -285,18 +285,15 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
     emit('shieldbreaker','Shieldbreaker',phase,useLimit+' when declaring exitus rifle targets, choose a shieldbreaker round. Until phase end, add 1 to that rifle’s Wound rolls and every successful wound is critical.');
    }
   }
-  if(army.faction==='Adeptus Mechanicus'){
-   const reactions=mechanicusReactionShooting(army,squad,roster);
-   if(reactions.length){
-    const ids=new Set(['weapons','no-mercy','xenos','psyoculum'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
-    for(const row of result.filter(r=>ids.has(r.id)&&r.turn==='own'))result.push({...row,id:row.id+'-mechanicus-reaction',turn:'opponent',summary:'Only when making normal reaction shots through '+reactions.join('; or ')+': '+row.summary});
-   }
-  }
-  if(army.faction==='Adepta Sororitas'){
-   const reactions=sororitasReactionShooting(army,squad,roster);
-   if(reactions.length){
-    const ids=new Set(['weapons','no-mercy','xenos','psyoculum'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
-    for(const row of result.filter(r=>ids.has(r.id)&&r.turn==='own'))result.push({...row,id:row.id+'-sororitas-reaction',turn:'opponent',summary:'Only when making normal reaction shots through '+reactions.join('; or ')+': '+row.summary});
+  const reactions=army.faction==='Adeptus Mechanicus'?mechanicusReactionShooting(army,squad,roster):
+   army.faction==='Adepta Sororitas'?sororitasReactionShooting(army,squad,roster):[];
+  if(reactions.length){
+   const host=army.faction==='Adeptus Mechanicus'?'mechanicus':'sororitas';
+   const ids=new Set(['weapons','no-mercy','xenos','psyoculum'].map(key=>'11e-agent-'+squad.id+'-'+key+'-Shooting'));
+   const weaponId='11e-agent-'+squad.id+'-weapons-Shooting';
+   for(const row of result.filter(r=>ids.has(r.id)&&r.turn==='own')){
+    const summary=row.id===weaponId?equipped(false,false,true):row.summary;
+    result.push({...row,id:row.id+'-'+host+'-reaction',turn:'opponent',summary:'Only when making normal reaction shots through '+reactions.join('; or ')+': '+summary});
    }
   }
  }

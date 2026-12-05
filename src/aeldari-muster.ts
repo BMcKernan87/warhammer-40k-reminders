@@ -3,7 +3,7 @@ import type {RosterFinding} from './roster-findings';
 import type {GeneratedReminder} from './generated-reminders';
 import {AELDARI_SHEETS} from './aeldari-data';
 import {aeldariKeywords,aeldariHasDetachment,aeldariHarlequinHost} from './aeldari-keywords';
-import {aeldariMusterUnits} from './aeldari-muster-data';
+import {aeldariMusterUnits,travellingPlayersCharacter} from './aeldari-muster-data';
 import {aeldariDedicatedSatisfied} from './aeldari-transports';
 import {BATTLE_SIZES_2026} from './edition-2026';
 import {rosterCost2026} from './datasheets-2026';
@@ -11,14 +11,13 @@ import {knightJoinedBodyguard} from './leader-eligibility';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
 const sheets=new Map(AELDARI_SHEETS.map(s=>[s.unit,s]));
-const players=new Set(['Death Jester','Shadowseer','Troupe Master']);
 const ynnead=new Set(['Yvraine','The Visarch','The Yncarne']);
 const source='https://assets.warhammer-community.com/eng_14-10_wh40k_-faction_pack_aeldari-seqmcs1mu0-g8gzewikcm.pdf';
 export function aeldariUnitLimit(army:ArmySelection,unit:string):number{
  if(!aeldariMusterUnits(army).includes(unit))return 0;
  const tags=aeldariKeywords(army,{id:'',unit});
  if(tags.has('EPIC HERO')||unit==='Solitaire')return 1;
- if(players.has(unit))return aeldariHarlequinHost(army)?3:1;
+ if(travellingPlayersCharacter(unit))return aeldariHarlequinHost(army)?3:1;
  return BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].unitLimit*(tags.has('BATTLELINE')||tags.has('DEDICATED TRANSPORT')?2:1);
 }
 export function aeldariWarlordCandidates(army:ArmySelection):RosterInstance[]{
@@ -43,7 +42,7 @@ export function aeldariMusterFindings(army:ArmySelection):RosterFinding[]{
  for(const [unit,count] of Object.entries(army.units)){
   const limit=aeldariUnitLimit(army,unit);
   if(!limit)findings.push({code:'aeldari-ineligible',severity:'error',unit,message:unit+' requires Devoted of Ynnead to include its Ynnari faction datasheet in an Asuryani army.'});
-  else if(count>limit)findings.push({code:'rule-of-three',severity:'error',unit,message:unit+' exceeds its '+limit+'-copy limit.'+(players.has(unit)?' Ghosts of the Webway or Serpent’s Brood permits up to three of each Travelling Players character.':'')});
+  else if(count>limit)findings.push({code:'rule-of-three',severity:'error',unit,message:unit+' exceeds its '+limit+'-copy limit.'+(travellingPlayersCharacter(unit)?' Ghosts of the Webway or Serpent’s Brood permits up to three of each Travelling Players character.':'')});
  }
  for(const squad of roster){
   const support=sheets.get(squad.unit)?.attachmentRole==='support';

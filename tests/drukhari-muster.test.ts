@@ -235,3 +235,19 @@ it('keeps actual optional Corsair Psyker keywords tied to the equipped model',()
  for(const model of models.filter(m=>m!==psychic))expect(drukhariKeywords(a,unit,model.model)).not.toContain('PSYKER');
  expect(isDrukhariHarlequin('Corsair Voidscarred')).toBe(false);
 });
+
+it.each(['Realspace Raiders','Reaper’s Wager'])('applies each Travelling Players datasheet limit to %s and preserves excess saved copies for correction',detachment=>{
+ const selected=['Death Jester','Shadowseer','Troupe Master'];
+ const legal=build(['Archon',...selected,'Troupe','Troupe'],[detachment]);
+ for(const name of selected)expect(drukhariUnitLimit(legal,name)).toBe(1);
+ expect(drukhariUnitLimit(legal,'Troupe')).toBeGreaterThan(1);
+ const affected=(army:ArmySelection)=>rosterFindings(army).filter(f=>f.code==='rule-of-three').map(f=>f.unit);
+ expect(affected(legal)).toEqual([]);
+ expect(drukhariAlliedReminders(legal)[0].summary).toContain('Death Jester, Shadowseer, Troupe Master');
+ const older=selected.reduce((army,name)=>addSelectionUnit(army,name),legal);
+ expect(validateSelection(older)).toBe(true);
+ expect(affected(older)).toEqual(selected);
+ const corrected=removeRosterInstance(older,id('Death Jester',2));
+ expect(affected(corrected)).toEqual(['Shadowseer','Troupe Master']);
+ expect(squad(corrected,'Death Jester').id).toBe('Death Jester#1');
+});

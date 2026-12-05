@@ -2,6 +2,7 @@ import type {ArmySelection} from './catalog';
 import type {RosterFinding} from './roster-findings';
 import type {GeneratedReminder} from './generated-reminders';
 import {DRUKHARI_NATIVE_SHEETS,DRUKHARI_SHEETS} from './drukhari-data';
+import {travellingPlayersCharacter} from './aeldari-muster-data';
 import {drukhariKeywords} from './drukhari-keywords';
 import {drukhariAllyAllowance,drukhariMusterUnits,drukhariUsesReapersWager,isDrukhariAlly,isDrukhariHarlequin} from './drukhari-muster-data';
 import {drukhariDedicatedSatisfied} from './drukhari-transports';
@@ -16,7 +17,7 @@ const source='https://assets.warhammer-community.com/eng_wh40k_faction_pack_druk
 export function drukhariUnitLimit(army:ArmySelection,unit:string):number{
  if(!drukhariMusterUnits(army).includes(unit))return 0;
  const tags=drukhariKeywords(army,{id:'',unit});
- if(tags.has('EPIC HERO')||unit==='Solitaire')return 1;
+ if(tags.has('EPIC HERO')||unit==='Solitaire'||travellingPlayersCharacter(unit))return 1;
  return BATTLE_SIZES_2026[army.battleSize2026??'Strike Force'].unitLimit*(tags.has('BATTLELINE')||tags.has('DEDICATED TRANSPORT')?2:1);
 }
 export function drukhariWarlordCandidates(army:ArmySelection):RosterInstance[]{
@@ -37,7 +38,7 @@ export function drukhariMusterFindings(army:ArmySelection):RosterFinding[]{
  for(const [unit,count] of Object.entries(army.units)){
   const limit=drukhariUnitLimit(army,unit);
   if(!limit)findings.push({code:'drukhari-ineligible',severity:'error',unit,message:unit+' is unavailable for this Drukhari army. Reaper’s Wager replaces Corsairs and Travelling Players and only permits Harlequin allies.'});
-  else if(count>limit)findings.push({code:'rule-of-three',severity:'error',unit,message:unit+' exceeds its '+limit+'-copy limit.'});
+  else if(count>limit)findings.push({code:'rule-of-three',severity:'error',unit,message:unit+' exceeds its '+limit+'-copy limit.'+(travellingPlayersCharacter(unit)?' Its Travelling Players datasheet rule also applies in Reaper’s Wager.':'')});
  }
  for(const squad of roster){
   const support=sheets.get(squad.unit)?.attachmentRole==='support';
@@ -57,6 +58,8 @@ export function drukhariMusterFindings(army:ArmySelection):RosterFinding[]{
 export function drukhariAlliedReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Drukhari')return [];
  const units=roster.filter(s=>isDrukhariAlly(s.unit)&&drukhariMusterUnits(army).includes(s.unit));if(!units.length)return [];
+ const restricted=[...new Set(units.map(s=>s.unit).filter(travellingPlayersCharacter))];
+ const copies=restricted.length?' You can include at most one of each selected Travelling Players character ('+restricted.join(', ')+').':'';
  const points=rosterCost2026(army).entries.filter(e=>isDrukhariAlly(e.unit)).reduce((n,e)=>n+(e.points??0),0),wager=drukhariUsesReapersWager(army);
- return [{id:'11e-drukhari-allied-allowance',title:wager?'Reaper’s Wager · Harlequin allies':'Corsairs and Travelling Players',window:'Pre-battle',turn:'either',timing:'during',origin:'army',units:units.map(s=>s.id),source,summary:(wager?'Reaper’s Wager replaces Corsairs and Travelling Players. Only Harlequin allies are permitted; the two allowances do not stack.':'The Harlequins and Anhrathe allies share one combined points allowance.')+' Selected allies cost '+points+' of '+drukhariAllyAllowance(army)+' points. None can be Warlord. '+(wager?'Eligible Harlequin Characters may receive the Reaper’s Wager enhancements permitted by their actual datasheets.':'Allies cannot receive enhancements.')+' Allied models retain their actual faction keywords; they do not gain Drukhari, Power from Pain or Aeldari army rules merely by joining this army.'}];
+ return [{id:'11e-drukhari-allied-allowance',title:wager?'Reaper’s Wager · Harlequin allies':'Corsairs and Travelling Players',window:'Pre-battle',turn:'either',timing:'during',origin:'army',units:units.map(s=>s.id),source,summary:(wager?'Reaper’s Wager replaces Corsairs and Travelling Players. Only Harlequin allies are permitted; the two allowances do not stack.':'The Harlequins and Anhrathe allies share one combined points allowance.')+' Selected allies cost '+points+' of '+drukhariAllyAllowance(army)+' points. None can be Warlord. '+(wager?'Eligible Harlequin Characters may receive the Reaper’s Wager enhancements permitted by their actual datasheets.':'Allies cannot receive enhancements.')+copies+' Allied models retain their actual faction keywords; they do not gain Drukhari, Power from Pain or Aeldari army rules merely by joining this army.'}];
 }

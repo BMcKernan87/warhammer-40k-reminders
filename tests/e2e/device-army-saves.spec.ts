@@ -148,3 +148,25 @@ test('a prior Autarch checkmark carries to one shared Path of Command card and i
  const printed=page.getByRole('region',{name:'Printable army reminders'});
  await expect(printed.getByText('Path of Command',{exact:true})).toHaveCount(5);
 });
+
+test('the completed-reminder filter fits on one line and works on small phones',async({page})=>{
+ await page.goto('./');
+ await add(page,'Overlord');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const filter=page.getByLabel('Show completed reminders');
+ for(const width of [390,320]){
+  await page.setViewportSize({width,height:844});
+  const layout=await filter.evaluate(input=>{
+   const label=input.closest('label')!;
+   const text=Array.from(label.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.trim())!;
+   const range=document.createRange();
+   range.selectNodeContents(text);
+   return {lines:range.getClientRects().length,checkWidth:input.getBoundingClientRect().width,right:label.getBoundingClientRect().right};
+  });
+  expect(layout.lines).toBe(1);
+  expect(layout.checkWidth).toBeLessThan(32);
+  expect(layout.right).toBeLessThanOrEqual(width);
+ }
+ await page.getByText('Show completed reminders',{exact:true}).click();
+ await expect(filter).toBeChecked();
+});

@@ -10,7 +10,8 @@ const devastatingTargets:Readonly<Record<string,string>>={
   'Devastating Wounds: Psyker':'against a Psyker, ',
 };
 export const precisionAllocationText='At the start of the Allocation Order step, the attacking player may select one allocation group containing a visible enemy Character. At least one attacking model must see that Character. Use that group until these Precision attacks are resolved or the group is destroyed.';
-export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
+export function weaponAbilityText(keyword:string,snap:boolean,reaction=false):string|undefined{
+  if(reaction&&['Heavy','Assault','Indirect Fire'].includes(keyword))return undefined;
   if(Object.hasOwn(devastatingTargets,keyword))return 'Devastating Wounds ('+devastatingTargets[keyword]+'on a critical wound, end this attack without a saving throw. Inflict the weapon’s Damage as mortal wounds on one model after resolving normal damage from the other attacks. Excess mortal wounds from that critical wound are lost)';
   if(keyword==='Lethal Hits: Non-Monster/vehicle')return snap?undefined:'Lethal Hits (against targets with neither Monster nor Vehicle, critical hits can wound automatically)';
   if(keyword==='Sustained Hits 2: Monster/vehicle')return snap?undefined:'Sustained Hits 2 (against a Monster or Vehicle, each critical hit scores two extra hits)';
@@ -31,7 +32,7 @@ export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
   switch(keyword){
     case 'Overcharge': return 'Overcharge (subtract 2 from the bearer’s Hazardous test for this weapon profile)';
     case 'One Shot': return 'One Shot (each weapon may attack once per battle, including after its bearer is returned)';
-    case 'Close-Quarters': return closeQuartersText('Close-Quarters',snap);
+    case 'Close-Quarters': return closeQuartersText('Close-Quarters',snap||reaction);
     case 'Hazardous': return 'Hazardous (after resolving all of the unit’s attacks, roll together one hazard die per selected Hazardous weapon. Each 1–2 inflicts 1 mortal wound on the unit, or 3 if every model is a Monster or Vehicle. Allocate these as normal mortal wounds; they are not restricted to the weapon bearers)';
     case 'Lance': return 'Lance (+1 to Wound if the attacking unit charged this turn)';
     case 'Heavy': return snap?undefined:'Heavy (+1 to Hit in your Shooting phase if unengaged, no models moved more than 3″ this turn, and the unit was not set up this turn)';
@@ -42,7 +43,7 @@ export function weaponAbilityText(keyword:string,snap:boolean):string|undefined{
     case 'Psychic': return snap?'Psychic (these attacks are psychic attacks for rules that affect them)':'Psychic (these are psychic attacks; you may ignore any or all modifiers to their Ballistic Skill or Weapon Skill and Hit roll)';
     case 'Extra Attacks': return 'Extra Attacks (select all of the model’s Extra Attacks weapons and one of its other melee weapons if available)';
     case 'Ignores Cover': return 'Ignores Cover (deny the target the Benefit of Cover)';
-    case 'Pistol': return closeQuartersText('Pistol',snap);
+    case 'Pistol': return closeQuartersText('Pistol',snap||reaction);
     case 'Precision': return 'Precision ('+precisionAllocationText+')';
     case 'Torrent': return 'Torrent (hits automatically)';
     case 'Twin-Linked': return 'Twin-Linked (may re-roll the Wound roll)';
