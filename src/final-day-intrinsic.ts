@@ -1,5 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import {finalDayHasRangedWeapon} from './final-day-loadouts';
 import {gscAlliedMusterUnits,gscAllyFaction} from './gsc-allies';
 import {GSC_ALLIED_CORE,GSC_ALLIED_SHEETS} from './gsc-allies-data.generated';
@@ -37,8 +38,7 @@ export function finalDayIntrinsicReminders(army:ArmySelection,roster:readonly Ro
  emit('deep-strike','Deep Strike · Rapid Ingress','Movement','opponent','end','From battle round two, a unit using Rapid Ingress may use its Deep Strike placement more than 8″ horizontally from all enemies.',deep,core);
  emit('infiltrators','Infiltrators','Pre-battle','either','during','During deployment, set up every model more than 8″ horizontally from both the enemy deployment zone and all enemy units.',allHave('Infiltrators'),core);
  emit('fights-first','Fights First','Fight','either','during','If eligible, fight in the Fights First alternation, starting with the player whose turn it is. The ability requires every surviving model to have it.',allHave('Fights First'),core);
- for(const [window,turn] of [['Shooting','opponent'],['Movement','own']] as const){
-  const timing=window==='Movement'?'end':'during';
+ for(const [window,turn,timing] of incomingRangedWindows){
   emit('stealth','Stealth',window,turn,timing,'The unit receives the Benefit of Cover against ranged attacks, including Fire Overwatch, while all its models have Stealth.',allHave('Stealth'),core);
   emit('lone-operative','Lone Operative',window,turn,timing,'Enemy models further than 12″ cannot see this unit or target it with Indirect Fire. The range is measured from the attacking model.',allHave('Lone Operative'),core);
  }
@@ -61,8 +61,8 @@ export function finalDayIntrinsicReminders(army:ArmySelection,roster:readonly Ro
   }
   const save=unit==='Von Ryan’s Leapers'?'6+':['Deathleaper','Neurolictor','Winged Hive Tyrant'].includes(unit)?'4+':undefined;
   if(save){
-   for(const [window,turn] of [['Shooting','opponent'],['Fight','either'],['Movement','own']] as const){
-    add('Invulnerable save',window,turn,window==='Movement'?'end':'during','When allocating an attack to this model, it may use a '+save+' invulnerable save instead of its armour save.');
+   for(const [window,turn,timing] of incomingAttackWindows){
+    add('Invulnerable save',window,turn,timing,'When allocating an attack to this model, it may use a '+save+' invulnerable save instead of its armour save.');
    }
   }
   if(GSC_ALLIED_CORE[unit]?.some(a=>a.startsWith('Deadly Demise'))){
@@ -121,6 +121,9 @@ export function finalDayIntrinsicReminders(army:ArmySelection,roster:readonly Ro
    if(gunners.length)add('Psychological Saboteur','Movement','opponent','end','When firing Overwatch, '+wound.charAt(0).toLowerCase()+wound.slice(1)+' Eligible shooting formations: '+gunners.join(', ')+'.',[id,...gunners]);
    const hit='While a Battle-shocked enemy is within 12″ of the Neurolictor, subtract 1 from that enemy’s Hit rolls, including attacks against non-Tyranids.';
    add('Psychological Saboteur','Shooting','opponent','during',hit);
+   for(const [window,turn] of [['Shooting','own'],['Movement','opponent'],['Movement','own']] as const){
+    add('Psychological Saboteur · enemy accuracy',window,turn,'during',hit+' Apply this to permitted normal shooting. Snap shooting keeps its fixed Hit roll.');
+   }
    add('Psychological Saboteur','Fight','either','during',hit+' '+wound,[id,...roots]);
   }
   if(unit==='Hyperadapted Raveners'){

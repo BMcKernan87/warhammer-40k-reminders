@@ -8,6 +8,7 @@ import {selectDeathGuardWarlord} from '../src/death-guard-muster';
 import {setKnightGear} from '../src/knight-loadouts';
 import {individualArmy,setInstanceAttachment,setInstanceModelCount} from '../src/roster-instances';
 import {rosterFindings} from '../src/roster-findings';
+import {grouped11thReminders} from '../src/reminders-11th';
 import {selectUpgrade2026} from '../src/upgrades-2026';
 const id=(s:string)=>s+'#1',horde='Poxwalkers (Numberless Horde reinforcements)';
 function army(names:string[],det='Virulent Vectorium',size:ArmySelection['battleSize2026']='Strike Force'){
@@ -98,4 +99,42 @@ it('scopes model/phase limits, mandatory equipment and defensive reminders on un
  expect(get(a,'Enfeebling Miasma')[0].summary).toContain('Monster or Vehicle');
  expect(get(a,'Death Guard Defenders')[0].units).toContain(id('Plague Marines'));
  expect(get(a,'Fevered Strategist')[0].summary).toContain('Once per battle round');
+});
+
+it('applies Deathshroud protection to the leading model, even for Command and Charge mortal wounds',()=>{
+ const empty=army(['Deathshroud Terminators']);
+ expect(get(empty,'Silent Bodyguard')).toEqual([]);
+ const a=join(army(['Deathshroud Terminators','Typhus','Plague Marines']),'Typhus','Deathshroud Terminators');
+ const cards=get(a,'Silent Bodyguard');
+ expect(cards.filter(r=>r.window==='Command'||r.window==='Charge').map(r=>[r.window,r.turn])).toEqual([['Command','either'],['Charge','either']]);
+ expect(cards.every(r=>r.summary.includes('mortal wound')&&r.units?.includes('Typhus#1')&&!r.units?.includes('Plague Marines#1'))).toBe(true);
+ expect(cards.filter(r=>r.window==='Movement').every(r=>r.timing==='during'&&r.id.endsWith(':end'))).toBe(true);
+});
+it('keeps the chosen rotted target and actual Reprisal weapons on the roster sheet through the enemy turn',()=>{
+ let a=army(['Great Unclean One','Plagueburst Crawler','Plague Marines','Daemon Prince of Nurgle'],'Tallyband Summoners');
+ const followups=(list:ArmySelection)=>get(list,'Nurgle’s Rot · rotted target');
+ expect(followups(a).map(r=>[r.window,r.turn])).toEqual([['Shooting','own'],['Fight','either'],['Movement','opponent']]);
+ a=addSelectionUnit(a,'Mortarion');
+ const reprisal=get(a,'Inflamed Reprisal')[0];
+ expect(reprisal.summary).toContain('Plagueburst mortar');
+ expect(reprisal.summary).toMatch(/Lethal Hits|Rapid Fire/);
+ expect(reprisal.summary).not.toMatch(/Indirect Fire \(|Heavy \(|after an Advance|use close-quarters shooting/i);
+ expect(followups(a).find(r=>r.window==='Shooting'&&r.turn==='opponent')?.units).toContain('Plagueburst Crawler#1');
+ expect(followups({...a,detachments2026:['Virulent Vectorium']})).toEqual([]);
+ const ranged=get(a,'Miasma of Pestilence');
+ expect(ranged.map(r=>[r.window,r.turn])).toEqual([['Shooting','opponent'],['Movement','own'],['Movement','opponent'],['Shooting','own']]);
+ expect(ranged.every(r=>r.units?.includes('Plague Marines#1')&&!r.units?.includes('Great Unclean One#1'))).toBe(true);
+});
+it('lists the purchased Plaguecaster’s extended affliction on later phases and removes it if the enhancement is unequipped',()=>{
+ let a=army(['Malignant Plaguecaster','Malignant Plaguecaster','Plague Marines','Foetid Bloat-drone with Heavy Blight Launcher'],'Champions of Contagion');
+ const cards=(list:ArmySelection)=>grouped11thReminders(list).flatMap(g=>g.reminders).filter(r=>['11e-dg-gift-fight','11e-dg-gift-command','11e-dg-gift-overwatch'].includes(r.id));
+ expect(cards(a).every(r=>!r.summary.includes('enfeebled by'))).toBe(true);
+ a=selectUpgrade2026(a,'Malignant Plaguecaster#2','Visions of Virulence');
+ for(const card of cards(a)){
+  expect(card.summary).toMatch(/Plague Marines#1.*next turn starts/);
+  expect(card.summary).toMatch(/Explosive Blight.*Heavy Blight Launcher#1.*next turn starts/);
+  expect(card.summary).toMatch(/enfeebled by Malignant Plaguecaster#2.*end of your opponent’s next turn/);
+  expect(card.summary).not.toContain('Malignant Plaguecaster#1');
+ }
+ expect(cards(selectUpgrade2026(a,'Malignant Plaguecaster#2',null)).every(r=>!r.summary.includes('enfeebled by'))).toBe(true);
 });

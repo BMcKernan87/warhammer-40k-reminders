@@ -28,7 +28,8 @@ it('keeps both outgoing and incoming plague effects on the Movement sheet for Ov
  const marines=row('Plague Marines'),lord=row('Lord of Poxes',{attachedTo:marines.id});
  const a=army(['Virulent Vectorium'],marines,lord,row('War Dog Brigand'));
  const card=rule(a,'overwatch');
- expect(card).toMatchObject({window:'Movement',turn:'either',timing:'end',units:[marines.id]});
+ expect(card).toMatchObject({window:'Movement',turn:'either',timing:'during',units:[marines.id]});
+ expect(card?.summary).toContain('permitted normal shooting and Overwatch');
  expect(card?.summary).toMatch(/−1 Toughness.*either player’s Movement phase.*Rattlejoint Ague.*Save characteristic.*Skullsquirm Blight.*enemy’s Overwatch.*Benefit of Cover/);
  expect(card?.units).not.toContain('War Dog Brigand#1');
  expect(rule(army(['Virulent Vectorium'],row('War Dog Brigand')),'overwatch')).toBeUndefined();

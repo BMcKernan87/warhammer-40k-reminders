@@ -7,6 +7,7 @@ import {resolvedDeathGuardWarlord} from './death-guard-muster';
 import {deathGuardFormations} from './death-guard-transports';
 import {deathGuardHasRangedWeapon,deathGuardWeaponCount} from './death-guard-loadouts';
 import {deathGuardContagionRange,deathGuardPlagueText} from './death-guard-contagion';
+import {incomingRangedWindows} from './faction-card-profiles';
 import {DG_CARDS} from './dg-profiles.generated';
 import {DG_RANDOM_SHOTS,DG_STRATAGEMS} from './death-guard-detachments.generated';
 import {currentDeathGuardDetachment,eligibleDeathGuardUpgrades} from './death-guard-detachment-data';
@@ -159,8 +160,10 @@ export function deathGuardDetachmentReminders(army:ArmySelection,roster:readonly
   // These passive effects are not phase-locked. Snap shooting keeps wound
   // modifiers/rerolls and defences, unlike its fixed Hit roll and no Critical Hits.
   const defend=(summary:string,units:readonly RosterInstance[]=unit)=>{
-   cue('Shooting','opponent','during',summary,units);
-   cue('Movement','own','end','Against enemy Overwatch: '+summary,units);
+   for(const [window,turn,timing] of incomingRangedWindows){
+    const trigger=window==='Movement'&&turn==='own'?'Against enemy Overwatch or other permitted ranged attacks, ':window==='Shooting'&&turn==='own'?'Against permitted enemy return fire, ':'';
+    cue(window,turn,timing,trigger?trigger+summary.charAt(0).toLowerCase()+summary.slice(1):summary,units);
+   }
   };
   const ranged=(summary:string,recipients:readonly Form[]=[form],scope='')=>{
    const armed=recipients.filter(f=>f.ranged);
