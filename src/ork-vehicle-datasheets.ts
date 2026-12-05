@@ -4,6 +4,7 @@ import {knightWeaponCount} from './knight-loadouts';
 import {orkKeywords} from './ork-data';
 import {orkHasRangedWeapon} from './ork-loadouts';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {incomingRangedWindows} from './faction-card-profiles';
 
 const types=new Set(['Dakkajet','Burna-bommer','Blitza-bommer','Wazbom Blastajet','Warbuggies','Wartrakks','Gunwagon','Deffkoptas','Battlewagon','Deff Dread','Killa Kans','Mek Gunz']);
 const guns={
@@ -41,9 +42,11 @@ export function orkVehicleDatasheetReminders(army:ArmySelection,roster:readonly 
     emit('drive-by','Drive-by Skorchin’','Movement','own','during','Choose a visible enemy within 6″ of this unit, excluding Monsters and Vehicles. That enemy cannot be targeted with Fire Overwatch until this turn ends.');break;
    case 'Wartrakks':{
     const nearby=speed.filter(m=>m.unit!=='Wartrakks');
-    if(nearby.length)emit('speednob','Speednob Support','Shooting','opponent','during','The Wartrakks have Lone Operative while each model is within 3″ of another friendly Speed Freeks unit, excluding other Wartrakks. Possible supporting units include '+nearby.map(m=>m.id).join(', ')+'.');
+    if(nearby.length)for(const [window,turn,timing] of incomingRangedWindows)emit('speednob-'+turn,'Speednob Support',window,turn,timing,'This Wartrakks unit has Lone Operative only while each Wartrakk model is within 3″ of at least one friendly Speed Freeks unit, excluding Wartrakks. Enemies outside 12″ cannot see or target it with indirect fire. Possible supporting units: '+nearby.map(m=>m.id).join(', ')+'.');
     emit('bust-em','Bust ’Em','Shooting','own','during','After the Wartrakks shoot, mark one enemy they hit as busted until end of turn. Friendly Speed Freeks attacks gain Lethal Hits against it.');
-    emit('busted-target','Bust ’Em · busted enemy','Fight','own','during','Friendly Speed Freeks melee attacks gain Lethal Hits against the enemy this Wartrakk unit busted in your Shooting phase, through turn end.',speed);break;
+    const laterShots=speed.filter(m=>m.id!==s.id&&orkHasRangedWeapon(m));
+    if(laterShots.length)emit('busted-target-shooting','Bust ’Em · busted enemy','Shooting','own','during','After this Wartrakks unit shoots and busts an enemy, ranged attacks from these other friendly Speed Freeks units gain Lethal Hits against that enemy for the rest of the phase: '+laterShots.map(m=>m.id).join(', ')+'.',laterShots);
+    emit('busted-target-fight','Bust ’Em · busted enemy','Fight','own','during','Friendly Speed Freeks melee attacks gain Lethal Hits against the enemy this Wartrakks unit busted in your Shooting phase, through turn end.',speed);break;
    }
    case 'Gunwagon':
     emit('arsenal','Mobile Arsenal','Shooting','own','during','When the Gunwagon shoots in this phase, re-roll its ranged Hit rolls of 1.');break;
