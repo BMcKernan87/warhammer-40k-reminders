@@ -336,6 +336,20 @@ it('keeps current weapon-specific healing and charge riders tied to their named 
  expect(get(a,'Harpooned')[0].summary).toMatch(/Monster or Vehicle within 12″.*this turn.*\+2.*finish engaged/);
  expect(get(a,'Parasitic Infection')[0].summary).toMatch(/barbed ovipositor.*new D3-model Ripper.*Other melee weapons do not/);
 });
+it('carries a hit by the actual Norn harpoon into each legal charge window of that same turn',()=>{
+ const a=army(['Norn Assimilator','Norn Emissary']);
+ const rows=get(a,'Harpooned');
+ expect(rows.map(r=>[r.window,r.turn,r.timing])).toEqual([['Charge','own','during'],['Charge','opponent','end']]);
+ expect(rows.every(r=>r.units?.join()==='Norn Assimilator#1')).toBe(true);
+ expect(rows[1].summary).toMatch(/within 12″.*this enemy turn.*add 2.*finish engaged/);
+ expect(rows[1].summary).toMatch(/Leap to Defend.*charged this phase.*Into the Fray.*caps the roll at 6 after the bonus/);
+ const guns=profile(a,'Ranged weapon profiles');
+ for(const r of guns.filter(r=>r.units?.includes('Norn Assimilator#1'))){
+  expect(r.summary).toMatch(/Toxinjector [Hh]arpoon.*Harpooned \(if this weapon hits an enemy Monster or Vehicle/);
+  expect(r.summary.includes('later Heroic Intervention')).toBe(r.turn==='opponent');
+ }
+ expect(guns.filter(r=>r.units?.includes('Norn Emissary#1')).every(r=>!r.summary.includes('Harpooned'))).toBe(true);
+});
 it('does not grant a shared Hypersensory discount twice or mistake unit abilities for leading-only rules',()=>{
  const a=army(['Hyperadapted Raveners','Tyranid Prime with Lash Whip','Winged Tyranid Prime']);
  expect(get(a,'Alpha Invader').filter(r=>r.window==='Fight')).toHaveLength(1);

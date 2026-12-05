@@ -86,7 +86,7 @@ it('preserves the actual Purifier attack count, pin duration and teleport charge
  expect(get({...a,detachments2026:['Immaterial Interdiction']},'Personal Teleporters')[0].summary).toContain('cannot also use Personal Teleporters');
 });
 it('keeps normal Unending Fidelity attacks distinct from snap shooting and ties weapon profiles to each destroyed physical model',()=>{
- let a=army(['Castellan Crowe','Purifier Squad','Brother-captain','Brotherhood Terminator Squad','Nemesis Dreadknight']);
+ let a=army(['Castellan Crowe','Purifier Squad','Brother-captain','Brotherhood Terminator Squad','Nemesis Dreadknight','Brotherhood Techmarine']);
  a=join(a,'Castellan Crowe','Purifier Squad');a=join(a,'Brother-captain','Brotherhood Terminator Squad');
  a=setInstanceModelCount(a,id('Brotherhood Terminator Squad'),5);
  a=swap(a,'Brotherhood Terminator Squad','Terminator 1 ·',["Ancient's banner",'Psycannon']);
@@ -100,6 +100,9 @@ it('keeps normal Unending Fidelity attacks distinct from snap shooting and ties 
  expect(get(a,'Foresight').some(r=>r.window==='Movement')).toBe(false);
  const weapons=generate11thReminders(a).filter(r=>r.title.endsWith('Unending Fidelity · equipped models'));
  expect(weapons.some(r=>r.units?.includes(id('Nemesis Dreadknight')))).toBe(false);
+ const techmarine=weapons.find(r=>r.units?.includes(id('Brotherhood Techmarine')))!.summary;
+ expect(techmarine).toContain('Grav-pistol');expect(techmarine).toContain('Anti-Vehicle 2+');
+ expect(techmarine).toContain('each non-Monster, non-Vehicle model chooses');expect(techmarine).not.toContain('can use close-quarters shooting');
  const terminatorWeapons=weapons.find(r=>r.units?.includes(id('Brotherhood Terminator Squad')))!;
  expect(terminatorWeapons.summary).toContain('Terminator 1 — 1 × Psycannon');
  expect(terminatorWeapons.summary).toContain('Terminator 2 — no ranged weapons');

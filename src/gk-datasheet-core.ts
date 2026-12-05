@@ -46,7 +46,7 @@ export function gkProfileReminders(army:ArmySelection,roster:readonly RosterInst
     const n=(ordinal.get(model.model)??0)+1;ordinal.set(model.model,n);
     const count=(_s:RosterInstance,name:string)=>model.items.filter(item=>key(item)===key(name)).length;
     const weapons=card.weapons.filter(w=>w.phase==='Shooting'&&count(squad,w.name)>0);
-    const text=weapons.map(w=>equippedWeaponText(squad,{...card,weapons:[w]},'Shooting',false,count)||count(squad,w.name)+' × '+w.name+'.').join(' ');
+    const text=weapons.map(w=>equippedWeaponText(squad,{...card,weapons:[w]},'Shooting',false,count,{reaction:true})||count(squad,w.name)+' × '+w.name+'.').join(' ');
     return model.model+' '+n+' — '+(text||'no ranged weapons.');
    });
    if(card.weapons.some(w=>w.phase==='Shooting'&&greyKnightsWeaponCount(squad,w.name)>0))emit('Unending Fidelity · equipped models',['Shooting','opponent','during'],

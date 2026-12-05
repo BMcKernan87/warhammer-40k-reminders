@@ -71,8 +71,12 @@ it('retains wound, damage, AP and Precision effects in snap shooting but rejects
 it('prints normal Kroot Packmates return fire only when an actual friendly Kroot Infantry formation exists',()=>{
  let a=army(['Krootox Riders','Commander Shadowsun']);expect(get(a,'Kroot Packmates')).toEqual([]);expect(profile(a,'Reaction shooting · equipped models')).toEqual([]);
  a=army(['Krootox Riders','Kroot Carnivores','Commander Shadowsun']);
+ a=equip(a,'Krootox Riders','',['Close combat weapon','Krootox fists','Tanglecannon']);
  const row=get(a,'Kroot Packmates')[0];expect(row).toMatchObject({window:'Shooting',turn:'opponent'});expect(row.summary).toContain('one Krootox Riders unit');expect(row.summary).toContain('normal shooting, not snap');expect(row.summary).toContain('Hidden Hunters');
  const guns=profile(a,'Reaction shooting · equipped models')[0];expect(guns.summary).toContain('actual surviving models');expect(guns.summary).toContain('BS ');expect(guns.summary).toContain('Krootox Rider 1');
+ expect(guns.summary).toContain('Tanglecannon');expect(guns.summary).toContain('Blast');expect(guns.summary).not.toContain('Heavy (+1 to Hit');
+ const own=profile(a,'Ranged weapon profiles').find(r=>r.turn==='own'&&r.units?.includes(id('Krootox Riders')))!.summary;
+ expect(own).toContain('Heavy (+1 to Hit');expect(own).not.toContain('Repeater cannon');
  expect(get(a,'Hero of the Empire').find(r=>r.turn==='opponent')?.units).toContain(id('Krootox Riders'));
  const active=a.instances!.filter(s=>s.unit!=='Kroot Carnivores');expect(tauReactionShooting(a,active[0],active)).toEqual([]);
 });

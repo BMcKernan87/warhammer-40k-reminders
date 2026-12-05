@@ -23,12 +23,20 @@ export function aeldariFullWeaponProfiles(army:ArmySelection,squad:RosterInstanc
  return (card?.weapons??[]).filter(w=>count(squad,w.name)>0).map(w=>({...w,count:count(squad,w.name)}));
 }
 
-export function aeldariWeaponText(army:ArmySelection,squad:RosterInstance,phase:'Shooting'|'Fight',snap=false,model?:string|PhysicalModel):string{
+export function otherFirePrisms(squad:RosterInstance,roster:readonly RosterInstance[]){
+ return roster.filter(other=>other.unit==='Fire Prism'&&other.id!==squad.id).map(other=>other.id);
+}
+
+export function aeldariWeaponText(army:ArmySelection,squad:RosterInstance,phase:'Shooting'|'Fight',snap=false,model?:string|PhysicalModel,roster?:readonly RosterInstance[]):string{
  const card=aeldariCard(squad);if(!card)return '';
  const count=countFor(squad,model);
  return aeldariFullWeaponProfiles(army,squad,model).filter(w=>w.phase===phase).map(w=>{
-  const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  let text=equippedWeaponText(squad,{...card,weapons:[w]},phase,snap,count).replace(' — ',' — '+stats+'; ');
+  const linked=w.abilities.includes('linked fire');
+  const peers=linked?otherFirePrisms(squad,roster??expandRoster(army)):[];
+  const attacks=w.attacks+(peers.length?' (A 1 when using Linked Fire through a visible '+peers.join(' or ')+')':'');
+  const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
+  const profile=linked?{...w,abilities:w.abilities.filter(a=>a!=='linked fire')}:w;
+  let text=equippedWeaponText(squad,{...card,weapons:[profile]},phase,snap,count).replace(' — ',' — '+stats+'; ');
   text=text.replace(/Anti-Non-Monster\/vehicle 3\+ \([^)]*\)/g,'Anti: non-Monster/Vehicle 3+ (an unmodified Wound roll of 3+ scores a critical wound against a target with neither Monster nor Vehicle)');
   return text;
  }).join(' ');
@@ -41,7 +49,7 @@ export function aeldariWeaponReminders(army:ArmySelection,roster:readonly Roster
   const card=aeldariCard(squad);if(!card||!legal.has(squad.unit))continue;
   for(const [window,turn,phase,snap] of [['Shooting','own','Shooting',false],['Movement','opponent','Shooting',true],['Fight','either','Fight',false]] as const){
    if(snap&&aeldariKeywords(army,squad,undefined,roster).has('TITANIC'))continue;
-   const text=aeldariWeaponText(army,squad,phase,snap);if(!text)continue;
+   const text=aeldariWeaponText(army,squad,phase,snap,undefined,roster);if(!text)continue;
    result.push({id:['11e-aeldari-weapons',squad.id,window,turn].join(':'),title:squad.id+' · '+(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'),window,turn,timing:snap?'end':'during',
     summary:(snap?'Only when firing permitted Overwatch: use snap shooting with its fixed Hit rolls. ':phase==='Fight'?'Each model selects one melee weapon, plus any weapons with Extra Attacks. ':'')+text,
     source:card.source,origin:'unit',units:[squad.id]});

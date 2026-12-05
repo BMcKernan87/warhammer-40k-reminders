@@ -22,6 +22,37 @@ async function gearChoice(page:Page,change:AeldariAcceptanceGear){
 }
 function phaseCard(page:Page,title:string){return page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..').locator('.check').filter({has:page.getByText(title,{exact:true})});}
 function printCard(page:Page,title:string){return page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true}).locator('..');}
+
+test('adding a second Fire Prism unlocks the focused-lance option in saved and printed shooting',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Aeldari');
+ await page.getByRole('checkbox',{name:/^Warhost —/}).check();
+ async function addPrism(){
+  await page.getByLabel('Select unit',{exact:true}).selectOption('Fire Prism');
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ const play=page.getByRole('button',{name:'Play reminders',exact:true});
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await addPrism();
+ await play.click();
+ await sheet.getByLabel('Show phase').selectOption('Shooting');
+ await expect(phaseCard(page,'Linked Fire')).toHaveCount(0);
+ const profile='Fire Prism#1 · Ranged weapon profiles';
+ await expect(phaseCard(page,profile)).not.toContainText('Linked Fire');
+ await page.reload();
+ await addPrism();
+ await page.reload();
+ await play.click();
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ await sheet.getByLabel('Show turn').selectOption('opponent');
+ await expect(phaseCard(page,'Linked Fire')).toHaveCount(2);
+ await expect(phaseCard(page,profile)).toContainText('A 2 (A 1 when using Linked Fire through a visible Fire Prism#2)');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,profile).filter({hasText:'Your turn'})).toContainText('using Linked Fire through a visible Fire Prism#2');
+ await expect(printCard(page,'Linked Fire')).toHaveCount(4);
+ await verifyPrint(page,info);
+});
 async function total(page:Page,plan:AeldariAcceptanceArmy){
  await expect(page.getByText('Recorded 11th-edition total: '+plan.points+' points',{exact:true})).toBeVisible();
  const findings=page.getByRole('region',{name:'Roster validation findings'});
