@@ -14,3 +14,6 @@ export function aeldariMusterUnits(army:ArmySelection):string[]{
  const devoted=aeldariHasDetachment(army,'Devoted of Ynnead');
  return AELDARI_NATIVE_SHEETS.filter(s=>!isAeldariYnnari(s.unit)||devoted).map(s=>s.unit);
 }
+
+// Travelling Players on the three individual datasheets applies in allied armies too.
+export const travellingPlayersCharacter=(unit:string)=>['Death Jester','Shadowseer','Troupe Master'].includes(unit);

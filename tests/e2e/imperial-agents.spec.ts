@@ -49,3 +49,30 @@ test('a pasted Eversor shows its mandatory paid ability, reopens, and prints its
  await expect(page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true})).toHaveCount(1);
  await verifyPrint(page,info);
 });
+
+test('a Rogue Trader redeploys Custodes Prosecutors only in Null Maiden Vigil across save, digital and print',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Adeptus Custodes');
+ for(const name of ['Rogue Trader Entourage','Custodian Guard Sodality','Prosecutor Squad','Custodian Wardens']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(name);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ const title='Rogue Trader Entourage#1 · Warrant of Trade';
+ const sheet=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ const row=sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row).toContainText('Custodian Guard Sodality#1');
+ await expect(row).not.toContainText('Prosecutor Squad');
+ await page.getByRole('button',{name:'Edit army'}).click();
+ await page.getByRole('checkbox',{name:/Null Maiden Vigil/}).check();
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row).toContainText('Prosecutor Squad#1');
+ await expect(row).not.toContainText('Custodian Wardens');
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true}).locator('..');
+ await expect(printed).toContainText('Prosecutor Squad#1');
+ await expect(printed).not.toContainText('Custodian Wardens');
+});

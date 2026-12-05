@@ -193,3 +193,25 @@ test('keeps the purchased Periapt when a second legal detachment offers a differ
  await expect(printCard(page,'Exacting Cruelty')).toBeVisible();
  await verifyPrint(page,info);
 });
+
+test('Reaper’s Wager permits one of each Travelling Players character in the builder and saved printed sheet',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Drukhari');
+ await page.getByRole('checkbox',{name:/Reaper’s Wager/}).check();
+ const picker=page.getByLabel('Select unit',{exact:true});
+ for(const name of ['Archon','Death Jester','Shadowseer','Troupe Master']){
+  await picker.selectOption(name);
+  if(name!=='Archon')await expect(page.getByLabel('Unit quantity').locator('option')).toHaveText(['1']);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await page.reload();
+ for(const name of ['Death Jester','Shadowseer','Troupe Master'])await expect(picker.locator('option').filter({hasText:name})).toBeDisabled();
+ await expect(picker.getByRole('option',{name:'Troupe',exact:true})).toBeEnabled();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ const title='Reaper’s Wager · Harlequin allies';
+ const restriction='one of each selected Travelling Players character (Death Jester, Shadowseer, Troupe Master)';
+ await expect(phaseCard(page,title)).toContainText(restriction);
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title)).toContainText(restriction);
+});
