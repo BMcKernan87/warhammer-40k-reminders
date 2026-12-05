@@ -129,7 +129,7 @@ function referenceText(rule:TriggerRule,squad:RosterInstance,roster:RosterInstan
   if(rule.id==='doomsday-still')return 'Your Movement phase: if this model remains stationary, its doomsday cannon gains Devastating Wounds until turn end.';
   if(rule.id==='timesplinter-mantle')text='This formation has Stealth (Benefit of Cover against ranged attacks if every model has Stealth); incoming melee attacks suffer −1 to Hit.';
   if(rule.id==='cover')return 'During ranged attack allocation, a friendly or enemy model that this Starstele prevents from being fully visible to every model in the attacking unit has the Benefit of Cover against that attack, unless the weapon ignores cover.';
-  if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1. The aura starts at 3″; both effects apply when their respective conditions occur.';
+  if(rule.id==='szeras')text='While the friendly Battleline unit is within the aura, improve the AP of its outgoing attacks by 1 and worsen AP of incoming attacks by 1 (to a maximum of AP 0). Measure both effects using the current aura range: 3″ initially, plus 3″ for each earlier Fight phase in which Szeras destroyed one or more models, up to 12″.';
   if(rule.id==='atomic')text='Increase the range of Mechanical Augmentation by 3″ for the rest of the battle, up to 12″.';
   if(rule.id==='orb')text+=' Across your army, you can resurrect at most one unit each turn. A given unit can benefit from an Orb only once that turn.';
   if(rule.id==='tachyon'){
@@ -167,6 +167,9 @@ const unitEffects=new Set([
 ]);
 
 // Roster eligibility is known; range, remaining models and other battlefield conditions remain in the text.
+function isBattlelineFormation(formation:Formation):boolean{
+  return formation.members.some(member=>necronKeywords.BATTLELINE.has(member.unit));
+}
 function datasheetTargets(ruleId:string,bearer:RosterInstance,formations:Formation[],army:ArmySelection):string[]|undefined{
   const withMember=(test:(s:RosterInstance)=>boolean)=>formations.filter(f=>f.members.some(test)).map(f=>f.id);
   if(nearbyArmyEffects.has(ruleId))return formations.map(f=>f.id);
@@ -181,8 +184,11 @@ function datasheetTargets(ruleId:string,bearer:RosterInstance,formations:Formati
       return withMember(s=>s.unit==='Necron Warriors');
     case 'spyder-swarm':
       return withMember(s=>s.unit==='Canoptek Scarab Swarms'&&(s.models??1)>0);
+    case 'atomic':
+      if(!formations.some(isBattlelineFormation))return [];
+      break;
     case 'szeras':
-      return withMember(s=>necronKeywords.BATTLELINE.has(s.unit));
+      return formations.filter(isBattlelineFormation).map(f=>f.id);
     case 'macro-mandible':
       return withMember(s=>necronKeywords.CANOPTEK.has(s.unit));
     case 'fabricator':
@@ -235,6 +241,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
   const ids=new Set<string>();
   const battleRoster=necronBattleRoster(army,roster);
   const formations=necronBattleFormations(army,roster);
+  const illuminor=battleRoster.find(s=>s.unit==='Illuminor Szeras');
   const vengeful=new Set(vengefulStarsRecipients(army,formations));
   const liveUpgrades=new Map<string,string>();
   for(const member of battleRoster){
@@ -294,6 +301,7 @@ export function necronDatasheetReminders2026(army:ArmySelection,roster:RosterIns
       ||army.detachments2026?.includes('Cursed Legion')&&['Murdermind','Destroyer Ankh'].includes(liveUpgrades.get(m.id)??''));
     const starUnit=!!formation&&!formation.members.some(excludedStarUnit);
     const grants:WeaponGrants={assault,toolsOfDominion,unitUpgrades,bearerUpgrade:liveUpgrades.get(squad.id),
+      augmentationSource:formation&&isBattlelineFormation(formation)?illuminor?.id:undefined,
       strafe:skyshroud&&formation?.members.some(m=>necronKeywords.MOUNTED.has(m.unit)),
       tombIngress:skyshroud&&formation?.members.some(m=>m.unit==='Tomb Blades'),
       cosmicStorm:armoury&&(squad.unit==='Obelisk'||squad.unit==='Tesseract Vault'),
