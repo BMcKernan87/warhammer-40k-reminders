@@ -206,10 +206,15 @@ export function tauIntrinsicReminders(army:ArmySelection,roster:readonly RosterI
     add('Aggressive Deployment',[shoot],'After this Manta shoots in your Shooting phase, choose one enemy it hit. Until this phase ends, actual models that disembarked from this Manta this turn may re-roll Wound rolls for attacks against that enemy. Use only that transport’s real disembarked passengers.',cargo);
     add('Air Caste Colossus',eachPhase,'Each time this Manta is targeted with a Stratagem, spend three times that Stratagem’s stated CP cost. Apply this to the Manta itself, not separately to embarked passenger units.');break;
    }
-   case 'Kroot Farstalkers':
+   case 'Kroot Farstalkers':{
+    const skinner=fitted('Dvorgite skinner');
     add('Bounty Hunters',[['Pre-battle','either','start']],'At the start of the battle, select one enemy unit as this particular Farstalker formation’s bounty.',formation);
-    attacks('Bounty Hunters','Attacks by models in this formation against its selected bounty have Lethal Hits and Precision. Check the particular enemy unit selected for this squad.','Snap shots against this formation’s selected bounty retain Precision. They cannot score Critical Hits, so Lethal Hits provides no benefit during snap shooting.');
-    if(fitted('Pech’ra'))ranged('Pech’ra','While the actual Pech’ra bearer survives, ranged weapons equipped by all models in this formation have Ignores Cover.','While the Pech’ra bearer survives, this formation’s ranged snap shots have Ignores Cover.');break;
+    const bounty='Against this formation’s chosen enemy, its attacks gain Precision and Lethal Hits.';
+    const exception=skinner?' The Dvorgite skinner hits automatically and cannot gain Precision or trigger Lethal Hits.':'';
+    add('Bounty Hunters',[fight],bounty,formation);
+    ranged('Bounty Hunters',bounty+exception,'Snap shots against this formation’s selected bounty retain Precision. They cannot score Critical Hits, so Lethal Hits provides no benefit during snap shooting.'+exception);
+    if(fitted('Pech’ra'))ranged('Pech’ra','While the Pech’ra bearer ('+gearBearer('Pech’ra')+') survives, ranged weapons equipped by all models in this formation have Ignores Cover.','While the Pech’ra bearer ('+gearBearer('Pech’ra')+') survives, this formation’s ranged snap shots have Ignores Cover.');break;
+   }
    case 'Crisis Sunforge Battlesuits':
     ranged('Sunforge','Re-roll Wound rolls and Damage rolls for ranged attacks made by this formation against Monster or Vehicle units. Both re-rolls apply; do not substitute an older choice of one.','Re-roll Wound rolls and Damage rolls for this formation’s ranged snap shots against Monster or Vehicle units.');break;
    case 'Crisis Fireknife Battlesuits':

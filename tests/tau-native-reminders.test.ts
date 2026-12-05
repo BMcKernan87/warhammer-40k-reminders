@@ -171,3 +171,30 @@ it('prints complete physical weapon profiles and all incoming native save and St
  const rows=tauProfileReminders(a);expect(new Set(rows.map(r=>r.id)).size).toBe(rows.length);expect(tauIntrinsicReminders({...a,faction:'Necrons'})).toEqual([]);
  expect(tauFormationScoutRange(a,tauFormations(a).find(g=>g.root.id===id('The Twin Lance'))!.members)).toBe(8);
 });
+
+it('follows the Farstalker bounty and the physical Pech’ra bearer through shooting, Overwatch, melee and a surviving Shaper',()=>{
+ const body='Kroot Farstalkers',leader='Kroot Trail Shaper';
+ let a=join(army([body,leader,'Krootox Riders']),leader,body);
+ a=equip(a,body,'Kroot Farstalker 1 ·',['Farstalker firearm','Pech’ra']);
+ a=equip(a,body,'Kroot Farstalker 2 ·',['Dvorgite skinner']);
+ const text=(unit:string,window:string,roster?:RosterInstance[])=>profile(a,window==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',roster)
+  .find(r=>r.units?.includes(id(unit))&&r.window===window)!.summary;
+ const gun=(summary:string,weapon:string)=>summary.split(/(?=\d+ × )/).find(s=>s.includes(' × '+weapon+' —'))!;
+ for(const window of ['Shooting','Movement']){
+  const weapons=text(body,window);
+  expect(gun(weapons,'Dvorgite skinner')).toContain('Torrent');expect(gun(weapons,'Dvorgite skinner')).not.toMatch(/bounty|Precision|Lethal Hits/);
+  expect(gun(weapons,'Farstalker firearm')).toContain('only against the bounty selected by Kroot Farstalkers#1');
+  expect(gun(weapons,'Farstalker firearm')).toContain('Ignores Cover while the Pech’ra bearer');
+  expect(text(leader,window)).toContain('only against the bounty selected by Kroot Farstalkers#1');
+  expect(text('Krootox Riders',window)).not.toMatch(/bounty|Pech’ra bearer/);
+ }
+ expect(text(leader,'Shooting')).toContain('Precision and Lethal Hits');expect(text(leader,'Movement')).not.toContain('Lethal Hits');
+ expect(text(leader,'Fight')).toContain('against the bounty');expect(text(leader,'Fight')).not.toContain('Pech’ra');
+ expect(get(a,'Pech’ra')[0].summary).toContain('Kroot Farstalker 1');
+ expect(get(a,'Bounty Hunters').find(r=>r.window==='Shooting')!.summary).toContain('Dvorgite skinner');
+ const survivors=a.instances!.filter(s=>s.unit!==body);
+ expect(text(leader,'Shooting',survivors)).not.toMatch(/bounty|Pech’ra/);
+ a=join(army([body,leader]),leader,body);
+ expect(text(leader,'Shooting')).toContain('against the bounty');expect(text(leader,'Shooting')).not.toContain('Pech’ra');
+ expect(get(a,'Bounty Hunters').some(r=>r.summary.includes('Dvorgite skinner'))).toBe(false);
+});

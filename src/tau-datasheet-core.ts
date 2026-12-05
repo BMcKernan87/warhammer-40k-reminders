@@ -13,10 +13,18 @@ import {expandRoster,type RosterInstance} from './roster-instances';
 
 const key=(name:string)=>name.split(/\s+[–—-]\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g,'');
 const core=(s:RosterInstance):readonly string[]=>TAU_CARDS[s.unit]?.core??[];
-function fullWeapons(s:RosterInstance,card:TauCardStats,phase:'Shooting'|'Fight',snap:boolean,count=tauWeaponCount,reaction=false):string{
+function fullWeapons(s:RosterInstance,card:TauCardStats,phase:'Shooting'|'Fight',snap:boolean,
+ {count=tauWeaponCount,reaction=false,farstalkers}:{count?:typeof tauWeaponCount;reaction?:boolean;farstalkers?:RosterInstance}={}):string{
+ const pechra=phase==='Shooting'&&farstalkers&&tauWeaponCount(farstalkers,'Pech’ra')>0;
  return card.weapons.filter(w=>w.phase===phase&&count(s,w.name)>0).map(w=>{
   const stats=(phase==='Shooting'?w.range+'″; ':'')+'A '+w.attacks+'; '+(snap?'':(phase==='Shooting'?'BS ':'WS ')+w.skill+(w.skill==='-'?'':'+')+'; ')+'D '+w.damage;
-  return equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count,{reaction}).replace(' — ',' — '+stats+'; ');
+  const effects:string[]=[];
+  if(farstalkers&&!w.abilities.includes('torrent')){
+   const granted=snap?'Precision':'Precision and Lethal Hits';
+   effects.push(granted+' only against the bounty selected by '+farstalkers.id+' while a model from that original unit survives');
+  }
+  if(pechra&&!w.abilities.includes('ignores cover'))effects.push('Ignores Cover while the Pech’ra bearer in '+farstalkers.id+' survives');
+  return equippedWeaponText(s,{...card,weapons:[w]},phase,snap,count,{reaction,conditionalProfile:()=>effects.join(', ')}).replace(' — ',' — '+stats+'; ');
  }).join(' ');
 }
 export function tauFormationHasDeepStrike(members:readonly RosterInstance[]):boolean{return members.length>0&&members.every(s=>core(s).includes('Deep Strike'));}
@@ -35,17 +43,18 @@ export function tauProfileReminders(army:ArmySelection,roster:readonly RosterIns
  for(const squad of native){
   const card=TAU_CARDS[squad.unit],group=groups.find(g=>g.root.id===squad.id),formation=groups.find(g=>g.members.some(s=>s.id===squad.id));if(!formation)continue;
   const tags=tauKeywords(current,squad),reactions=tauReactionShooting(army,squad,roster);
+  const farstalkers=formation.members.find(s=>s.unit==='Kroot Farstalkers');
   function emit(title:string,[window,turn,timing,savedTiming=timing]:ProfileStage,summary:string,units=[squad.id]){
    result.push({id:['11e-tau-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source:card.source});
   }
   printCombatProfiles(squad,card,tags.has('TITANIC'),tauWeaponCount,(title,stage,summary,units)=>{
-   if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')summary=(stage[0]==='Movement'?'When firing Overwatch, use snap shooting. ':'')+fullWeapons(squad,card,title==='Melee weapon profiles'?'Fight':'Shooting',stage[0]==='Movement');
+   if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')summary=(stage[0]==='Movement'?'When firing Overwatch, use snap shooting. ':'')+fullWeapons(squad,card,title==='Melee weapon profiles'?'Fight':'Shooting',stage[0]==='Movement',{farstalkers});
    emit(title,stage,summary,units);
   });
   if(['Strike Team','Breacher Team'].includes(squad.unit)){
    const turret=(s:RosterInstance,name:string)=>key(name)==='supportturret'?1:0;
    for(const stage of [['Shooting','own','during'],['Movement','opponent','end']] as const){
-    emit('DS8 Support Turret · conditional profile',stage,'Only if this unit Remained Stationary in your preceding Movement phase and its original Shas’ui survives: that Shas’ui is equipped with one support turret until the start of your next turn. '+fullWeapons(squad,card,'Shooting',stage[0]==='Movement',turret)+' This token is not a model and does not provide an extra Firing Deck passenger.');
+    emit('DS8 Support Turret · conditional profile',stage,'Only if this unit Remained Stationary in your preceding Movement phase and its original Shas’ui survives: that Shas’ui is equipped with one support turret until the start of your next turn. '+fullWeapons(squad,card,'Shooting',stage[0]==='Movement',{count:turret})+' This token is not a model and does not provide an extra Firing Deck passenger.');
    }
   }
   if(reactions.length&&card.weapons.some(w=>w.phase==='Shooting'&&tauWeaponCount(squad,w.name)>0)){
@@ -53,7 +62,7 @@ export function tauProfileReminders(army:ArmySelection,roster:readonly RosterIns
    const inventory=tauModelLoadouts(squad).map(model=>{
     const n=(ordinal.get(model.model)??0)+1;ordinal.set(model.model,n);
     const count=(_s:RosterInstance,name:string)=>model.items.filter(item=>key(item)===key(name)).length;
-    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,count,true)||'no ranged weapons.');
+    return model.model+' '+n+' — '+(fullWeapons(squad,card,'Shooting',false,{count,reaction:true,farstalkers})||'no ranged weapons.');
    });
    emit('Reaction shooting · equipped models',['Shooting','opponent','during'],'Only through '+reactions.join('; or ')+'. Use only the actual surviving models’ equipment; casualties do not shoot. Per-model ranged inventory: '+inventory.join(' '));
    if(card.damage)emit('Damaged · reaction shooting',['Shooting','opponent','during'],'While making those permitted normal reaction shots, if this model has 1–'+card.damage.threshold+' wounds remaining, subtract 1 from its Hit rolls.');

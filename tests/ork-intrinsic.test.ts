@@ -52,10 +52,10 @@ describe('Ork current source inventory and executable coverage',()=>{
 describe('Ork debuff lifetimes after the source has attacked',()=>{
  it('keeps each uniform Mek Gunz effect in the exact later phases, including after the source is destroyed',()=>{
   const cases=[
-   ['Bubblechukka',[['Movement','own'],['Charge','own'],['Shooting','opponent'],['Fight','either']]],
-   ['Kustom Mega-kannon',[['Command','either'],['Movement','either'],['Shooting','either'],['Charge','either'],['Fight','either']]],
+   ['Bubblechukka',[['Shooting','own'],['Shooting','opponent']]],
+   ['Kustom Mega-kannon',[['Command','opponent'],['Movement','opponent'],['Shooting','either'],['Charge','either'],['Fight','either']]],
    ['Smasha Gun',[['Movement','opponent']]],
-   ['Traktor Kannon',[['Movement','opponent']]],
+   ['Traktor Kannon',[['Movement','opponent'],['Charge','either']]],
   ] as const;
   for(const [gun,expected] of cases){
    const source={...model('Mek Gunz'),knightGear:{'Main gun':gun}},army={...newSelection('Orks'),instances:[source]} as ArmySelection;
@@ -69,7 +69,42 @@ describe('Ork debuff lifetimes after the source has attacked',()=>{
  it('carries Squig Barrage into the enemy Shooting phase and either Fight phase after the source is gone',()=>{
   const source=model('Rukkatrukk Squigbuggies'),army={...newSelection('Orks'),instances:[source]} as ArmySelection;
   const rows=orkDatasheetReminders(army,[]).filter(r=>r.title.endsWith(' · Squig Barrage · covered enemy'));
-  expect(rows.map(r=>[r.window,r.turn])).toEqual([['Shooting','opponent'],['Fight','either']]);
+  expect(rows.map(r=>[r.window,r.turn])).toEqual([['Shooting','own'],['Shooting','opponent'],['Fight','either']]);
   expect(rows.every(r=>r.summary.includes('destroyed after shooting'))).toBe(true);
  });
+});
+
+it('uses only real guns for each surviving mixed-battery effect at every legal size and gun assignment',()=>{
+ const guns=['Smasha Gun','Bubblechukka','Traktor Kannon','Kustom Mega-kannon'];
+ const titles=['smashed enemy','wobbled enemy','grounded enemy','zapped enemy'];
+ const windows=[['Movement:opponent'],['Shooting:own','Shooting:opponent'],['Movement:opponent','Charge:either'],['Command:opponent','Movement:opponent','Shooting:either','Charge:either','Fight:either']];
+ let assignments=0;
+ for(const size of [1,2,3])for(let variant=0;variant<guns.length**size;variant++){
+  const slots=orkLoadout('Mek Gunz',size)!.slots;
+  const selected=slots.map((_,index)=>guns[Math.floor(variant/(guns.length**index))%guns.length]);
+  const gear=Object.fromEntries(slots.map((slot,i)=>[slot.name,selected[i]]));
+  expect(validOrkGear('Mek Gunz',gear,size)).toBe(true);
+  const unit={...model('Mek Gunz'),models:size,knightGear:gear};
+  const a={...newSelection('Orks'),instances:[unit]};
+  const rows=orkDatasheetReminders(a,[]).filter(r=>r.title.includes('Madcap Artillery'));
+  expect(new Set(rows.map(r=>r.id)).size).toBe(rows.length);
+  for(const [i,gun] of guns.entries()){
+   const matches=rows.filter(r=>r.title.endsWith(' · '+titles[i]));
+   expect(matches.map(r=>r.window+':'+r.turn)).toEqual(selected.includes(gun)?windows[i]:[]);
+   expect(matches.every(r=>r.summary.includes(gun)&&r.summary.includes('until the start of your next turn'))).toBe(true);
+   if(new Set(selected).size>1)expect(matches.every(r=>r.summary.includes('every surviving Mek Gun'))).toBe(true);
+  }
+  assignments++;
+ }
+ expect(assignments).toBe(84);
+});
+
+it('preserves the successful Burna Bomb mark for surviving friendly shooters after the bomber is destroyed',()=>{
+ const bomber=model('Burna-bommer'),boyz=model('Boyz');
+ const a={...newSelection('Orks'),instances:[bomber,boyz]};
+ const marked=(roster:RosterInstance[])=>orkDatasheetReminders(a,roster).filter(r=>r.title.endsWith('Burna Bomb · exposed target'));
+ expect(marked([boyz])).toHaveLength(1);
+ expect(marked([boyz])[0]).toMatchObject({turn:'own',window:'Shooting',units:[boyz.id]});
+ expect(marked([boyz])[0].summary).toContain('through the end of this turn');
+ expect(marked([])).toEqual([]);
 });

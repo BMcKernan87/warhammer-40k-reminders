@@ -163,4 +163,13 @@ test('an imported Ork list retains legal mob sizes, model wargear and matching p
   const mekProfiles = panel.locator('.check').filter({has: page.getByText('Mek Gunz#1 · Ranged weapon profiles', {exact: true})});
   await expect(mekProfiles).toContainText('Bubblechukka');
   await expect(mekProfiles).toContainText('Traktor Kannon');
+  await page.getByLabel('Show phase').selectOption('Charge');
+  const grounded='Mek Gunz#1 · Madcap Artillery · grounded enemy';
+  const groundedCard=panel.locator('.check').filter({has:page.getByText(grounded,{exact:true})});
+  await expect(groundedCard).toContainText('every surviving Mek Gun equipped with Traktor Kannon');
+  await expect(groundedCard).toContainText('Heroic Intervention');
+  await page.emulateMedia({media:'print'});
+  const print=page.getByRole('region',{name:'Printable army reminders'});
+  await expect(print.getByText(grounded,{exact:true})).toHaveCount(2);
+  await expect(print.getByText('Mek Gunz#1 · Madcap Artillery · zapped enemy',{exact:true})).toHaveCount(0);
 });

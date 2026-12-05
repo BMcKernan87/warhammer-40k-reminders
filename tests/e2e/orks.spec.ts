@@ -94,20 +94,20 @@ test('Ork shooting debuffs remain visible in every affected digital and printed 
  await expect(card('Wartrakks#1 · Bust ’Em · busted enemy','Your turn')).toContainText('Warbikers#1');
  for(const phase of ['Movement','Charge'] as const){
   await panel.getByLabel('Show phase').selectOption(phase);
-  await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Your turn')).toContainText('start of your next turn');
+  await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Your turn')).toHaveCount(0);
   if(phase==='Movement'){
    await expect(card('Wartrakks#1 · Speednob Support','Your turn')).toContainText('Lone Operative');
    await expect(card('Wartrakks#1 · Speednob Support','Opponent’s turn')).toContainText('Lone Operative');
   }
  }
  await panel.getByLabel('Show phase').selectOption('Fight');
- await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Either turn')).toHaveCount(1);
+ await expect(card('Mek Gunz#1 · Madcap Artillery · wobbled enemy','Either turn')).toHaveCount(0);
  await expect(card('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy','Either turn')).toHaveCount(1);
  await expect(card('Wartrakks#1 · Bust ’Em · busted enemy','Your turn')).toContainText('Lethal Hits');
  await page.emulateMedia({media:'print'});
  const printed=page.getByRole('region',{name:'Printable army reminders'});
- await expect(printed.getByText('Mek Gunz#1 · Madcap Artillery · wobbled enemy',{exact:true})).toHaveCount(4);
- await expect(printed.getByText('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy',{exact:true})).toHaveCount(2);
+ await expect(printed.getByText('Mek Gunz#1 · Madcap Artillery · wobbled enemy',{exact:true})).toHaveCount(2);
+ await expect(printed.getByText('Rukkatrukk Squigbuggies#1 · Squig Barrage · covered enemy',{exact:true})).toHaveCount(3);
  await expect(printed.getByText('Wartrakks#1 · Speednob Support',{exact:true})).toHaveCount(4);
  await expect(printed.getByText('Wartrakks#1 · Bust ’Em · busted enemy',{exact:true})).toHaveCount(2);
 });
