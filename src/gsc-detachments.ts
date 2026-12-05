@@ -1,6 +1,7 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {gscAllyFaction,gscAllyHasRangedWeapon,gscAlliedKeywords,gscAlliedMusterUnits} from './gsc-allies';
+import {gscAmbushCandidates} from './gsc-cult-ambush';
 import {GSC_SHEETS,gscKeywords} from './gsc-data';
 import {currentGscDetachment,eligibleGscUpgrades,gscNameKey} from './gsc-detachment-data';
 import {GSC_NATIVE_RULES,GSC_STRATAGEMS} from './gsc-detachments.generated';
@@ -83,10 +84,12 @@ export function gscDetachmentReminders(army:ArmySelection,roster:readonly Roster
  const has=(f:Form,k:string)=>f.members.some(s=>tagged(s,k));
  const cult=formations.filter(f=>family(f.root)==='Cult'),nids=formations.filter(f=>family(f.root)==='Tyranids'),guard=formations.filter(f=>family(f.root)==='Astra Militarum');
  const chars=participating.filter(s=>family(s)==='Cult'&&tagged(s,'CHARACTER'));
- const ambushers=cult.filter(f=>trait(f.root)?.ambush);
+ const ambushIds=new Set(gscAmbushCandidates(army,participating).map(s=>s.id));
+ const ambushers=cult.filter(f=>ambushIds.has(f.root.id));
+ const returningGuard=guard.filter(f=>ambushIds.has(f.root.id));
  const synapse=nids.filter(f=>has(f,'SYNAPSE'));
  const donors=cult.filter(f=>!has(f,'PURESTRAIN GENESTEALERS')&&!has(f,'PATRIARCH'));
- const markers=ambushers.length>0||detachments.has('Brood Brothers Auxilia')&&guard.some(f=>has(f,'REGIMENT')&&has(f,'INFANTRY')&&!has(f,'ARTILLERY')&&!has(f,'CHARACTER'));
+ const markers=ambushers.length>0||returningGuard.length>0;
  const cargo=cult.filter(f=>has(f,'TRANSPORT')).flatMap(carrier=>gscCargoFormations(army,carrier.root,participating).map(({body})=>({carrier,passenger:findForm(body)})));
  const modelCount=(f:Form)=>f.members.reduce((n,s)=>n+(s.models??GSC_SHEETS.find(sheet=>sheet.unit===s.unit)?.sizes[0]??1),0);
  const isSwarm=(f:Form)=>f.members.some(swarm);
@@ -140,14 +143,18 @@ export function gscDetachmentReminders(army:ArmySelection,roster:readonly Roster
     case '000009076003':targets=chars;break;
     case '000009076002':case '000009080002':
      if(!markers)continue;
-     accepted=ambushers.length?ambushers:guard;break;
+     accepted=[...ambushers,...returningGuard];break;
     case '000009085002':if(!markers)continue;break;
     case '000009085006':
      if(!accepted.some(f=>cult.includes(f))||!accepted.some(f=>guard.includes(f)))continue;break;
     case '000009085005':if(!cult.length)continue;break;
     case '000009085004':if(!cult.length)text='After this Guard unit shoots, pick one enemy it hit. That enemy cannot use Fire Overwatch until the end of the turn.';break;
     case '000009085007':accepted=accepted.filter(f=>!has(f,'MONSTER')&&!has(f,'VEHICLE'));break;
-    case '000009085003':accepted=accepted.filter(f=>guard.includes(f)&&!has(f,'ARTILLERY')&&!has(f,'CHARACTER'));break;
+    case '000009085003':{
+     accepted=accepted.filter(f=>returningGuard.includes(f));
+     const led=accepted.filter(f=>has(f,'CHARACTER')).map(f=>f.root.id);
+     if(led.length)text+=' '+led.join(', ')+' qualifies only if it has lost its Character keyword before destruction. Exclude Character and Artillery units.';
+    }break;
     case '000009828005':case '000009828004':case '000009828003':if(!nids.length||!cult.length)continue;break;
     case '000009828002':
      if(nids.length)text+=' If a friendly Tyranids unit is within 6″ of the enemy, you may re-roll any Wound roll instead.';break;
@@ -156,10 +163,10 @@ export function gscDetachmentReminders(army:ArmySelection,roster:readonly Roster
      accepted=accepted.filter(f=>hasHero(f)&&(strat.id!=='000010901003'||phase==='Fight'||f.members.some(s=>heroes.has(s.unit)&&ranged(s))));break;
     case '000009068002':if(accepted.length<2)continue;break;
     case '000009068004':
-     accepted=accepted.filter(f=>f.members.every(s=>trait(s)?.deepStrike)||trait(f.root)?.ambush);
-     if(accepted.some(f=>trait(f.root)?.ambush))text+=' The Cult Ambush FAQ also permits this when returning from Cult Ambush without a marker.';
+     accepted=accepted.filter(f=>f.members.every(s=>trait(s)?.deepStrike)||ambushers.includes(f));
+     if(accepted.some(f=>ambushers.includes(f)))text+=' The Cult Ambush FAQ also permits this when returning from Cult Ambush without a marker.';
      break;
-    case '000009068005':case '000009072006':accepted=accepted.filter(f=>trait(f.root)?.ambush);break;
+    case '000009068005':case '000009072006':accepted=accepted.filter(f=>ambushers.includes(f));break;
     case '000009072002':
      if(chars.length<2||!cult.some(isSwarm))continue;
      targets=chars;
