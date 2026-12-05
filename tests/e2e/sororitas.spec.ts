@@ -39,6 +39,49 @@ const field=(page:Page,kind:string,unit:string,n=1)=>page.getByLabel(kind+' '+un
 const gear=(page:Page,unit:string,owner:string,n=1)=>page.getByLabel(new RegExp('^'+escaped(owner)+'.*for '+escaped(unit+'#'+n)+'$'));
 function phaseCard(page:Page,title:string){return page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..').locator('.check').filter({has:page.getByText(title,{exact:true})});}
 function printCard(page:Page,title:string){return page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true}).locator('..');}
+
+test('a saved Canoness and her Insidiants print the weapon rules for their own models and quarry',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Adepta Sororitas');
+ await page.getByLabel('2026 battle size').selectOption('Incursion');
+ await page.getByRole('checkbox',{name:/Champions of Faith/}).check();
+ for(const unit of ['Celestian Insidiants','Canoness']){
+  await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+ }
+ await field(page,'Attach squad','Canoness').selectOption('Celestian Insidiants#1');
+ const kit=page.getByLabel(/for Canoness#1$/).filter({has:page.locator('option').filter({hasText:'Brazier of holy fire'})});
+ const loadout=await kit.locator('option').filter({hasText:/bolt pistol/i}).filter({hasText:/Brazier of holy fire/i}).evaluate(option=>(option as HTMLOptionElement).value);
+ await kit.selectOption(loadout);
+ const upgrade=field(page,'11th upgrade for squad','Canoness');
+ await upgrade.selectOption('Eyes of the Oracle');
+ await page.reload();
+ await expect(upgrade).toHaveValue('Eyes of the Oracle');
+ await expect(kit).toHaveValue(loadout);
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ const bearer='Canoness#1 · Ranged weapon profiles',guard='Celestian Insidiants#1 · Ranged weapon profiles';
+ const [pistol,brazier]=(await phaseCard(page,bearer).innerText()).split('1 × Brazier of holy fire');
+ expect(pistol).toContain('Eyes of the Oracle grants this bearer’s weapon Precision');
+ expect(brazier).toContain('Torrent (hits automatically)');
+ expect(brazier).not.toMatch(/Oracle|Virtue of Intolerance|if Righteous/);
+ await expect(phaseCard(page,guard)).toContainText('BS 3+ (2+ if Righteous)');
+ await expect(phaseCard(page,guard)).toContainText('may re-roll the Hit roll');
+ await page.getByLabel('Show phase').selectOption('Movement');
+ await expect(phaseCard(page,guard)).toContainText('quarry chosen for Virtue of Intolerance, gain Precision');
+ await expect(phaseCard(page,guard)).not.toContainText('may re-roll the Hit roll');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,bearer).filter({hasText:'Your turn'})).toContainText('Eyes of the Oracle grants this bearer’s weapon Precision');
+ await verifyPrint(page,info);
+ await page.emulateMedia({media:'screen'});
+ await page.reload();
+ await upgrade.selectOption('Mark of Devotion');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await page.getByLabel('Show phase').selectOption('Fight');
+ await expect(phaseCard(page,'Canoness#1 · Melee weapon profiles')).toContainText('A 6 (7 if Righteous, Mark of Devotion)');
+ await expect(phaseCard(page,'Celestian Insidiants#1 · Melee weapon profiles')).not.toContainText('Mark of Devotion');
+});
 async function total(page:Page,points:number){
  await expect(page.getByText('Recorded 11th-edition total: '+points+' points',{exact:true})).toBeVisible();
  await expect(page.getByRole('region',{name:'Roster validation findings'}).getByText('ERROR',{exact:true})).toHaveCount(0);

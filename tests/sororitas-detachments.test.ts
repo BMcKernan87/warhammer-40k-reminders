@@ -224,8 +224,10 @@ describe('Sororitas current source-backed detachments',()=>{
   for(const row of rules.filter(r=>r.window!=='Fight'))expect(row.summary).not.toContain('Precision');
   expect(rules.find(r=>r.window==='Fight')?.summary).toContain('Only the bearer model’s own equipped melee weapons have Precision');
   const armed=gun(a,jump,'Ministorum hand flamer');
-  expect(by(armed,'000009831004').find(r=>r.window==='Shooting')?.summary).toContain('Only the bearer model’s own equipped ranged weapons have Precision');
-  expect(by(armed,'000009831004').find(r=>r.window==='Movement')?.summary).toContain('only the bearer model’s own equipped ranged weapons retain Precision');
+  for(const r of by(armed,'000009831004').filter(r=>r.window!=='Fight')){
+   expect(r.summary).not.toContain('Precision');
+   expect(r.summary).toContain('formation destroys an enemy Character model, gain 1CP');
+  }
   expect(by(edit(a,jump,{attachedTo:undefined}),'000009831004').map(r=>r.window)).toEqual(['Fight']);
   const reaction=by({...a,detachments2026:[champions,martyrs]},'000009831004').find(r=>r.window==='Shooting'&&r.turn==='opponent');
   expect(reaction?.summary).toMatch(/Praise the Fallen.*bearer is still in the shooting unit.*formation destroys an enemy Character model, gain 1CP/);

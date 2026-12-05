@@ -8,12 +8,62 @@ import {setKnightGear} from '../src/knight-loadouts';
 import {SORORITAS_SHEETS} from '../src/sororitas-data.generated';
 import {sororitasProfileReminders} from '../src/sororitas-datasheet-core';
 import {sororitasReactionShooting} from '../src/sororitas-reactions';
+import {selectUpgrade2026} from '../src/upgrades-2026';
 
 const id=(name:string)=>name+'#1';
 function army(names:string[],detachments:string[]=[]){let a=individualArmy({...newSelection('Adepta Sororitas'),detachments2026:detachments});for(const name of names)a=addSelectionUnit(a,name);return a;}
 const join=(a:ArmySelection,leader:string,body:string)=>setInstanceAttachment(a,id(leader),id(body));
 const get=(a:ArmySelection,title:string)=>generate11thReminders(a).filter(r=>r.id.startsWith('11e-sororitas-native:')&&r.title===title);
 const profiles=(a:ArmySelection,title:string)=>sororitasProfileReminders(a).filter(r=>r.title.endsWith(' · '+title));
+
+it('resolves Oracle, the Insidiants’ quarry and Righteous Purpose on each actually equipped weapon',()=>{
+ const canoness='Canoness',pack='Celestian Insidiants';
+ let a=join(army([canoness,pack],['Champions of Faith']),canoness,pack);
+ a=equip(a,canoness,'',['Bolt Pistol','Brazier of holy fire','Hallowed chainsword']);
+ a=selectUpgrade2026(a,id(canoness),'Eyes of the Oracle');
+ const rows=generate11thReminders(a),title=(u:string)=>id(u)+' · Ranged weapon profiles';
+ const text=(u:string,w:string)=>rows.find(r=>r.title===title(u)&&r.window===w)!.summary;
+ for(const window of ['Shooting','Movement']){
+  const [pistol,brazier]=text(canoness,window).split('1 × Brazier of holy fire');
+  expect(pistol).toContain('Eyes of the Oracle grants this bearer’s weapon Precision');
+  expect(brazier).toContain('Torrent (hits automatically)');
+  expect(brazier).not.toMatch(/Oracle|quarry|if Righteous/);
+  expect(pistol).not.toContain('if Righteous');
+  expect(text(pack,window)).toContain('quarry chosen for Virtue of Intolerance, gain Precision');
+  expect(text(pack,window)).not.toContain('Eyes of the Oracle');
+ }
+ expect(text(pack,'Shooting')).toContain('BS 3+ (2+ if Righteous)');
+ expect(text(pack,'Shooting')).toContain('may re-roll the Hit roll');
+ expect(text(pack,'Movement')).not.toMatch(/BS 3|may re-roll the Hit roll/);
+ const moved=generate11thReminders({...a,detachments2026:['Army of Faith']});
+ expect(moved.filter(r=>r.title===title(canoness)||r.title===title(pack)).map(r=>r.summary).join(' ')).not.toMatch(/Eyes of the Oracle|if Righteous/);
+});
+
+it('prices Mark of Devotion on only the selected bearer and shows its alternate Righteous attack and damage values',()=>{
+ const canoness='Canoness',body='Battle Sisters Squad';
+ const a=selectUpgrade2026(join(army([canoness,body],['Champions of Faith']),canoness,body),id(canoness),'Mark of Devotion');
+ const rows=profiles(a,'Melee weapon profiles');
+ const bearer=rows.find(r=>r.units?.includes(id(canoness)))!.summary;
+ expect(bearer).toContain('A 6 (7 if Righteous, Mark of Devotion)');
+ expect(bearer).toContain('D 1 (2 if Righteous)');
+ expect(bearer).not.toMatch(/WS [\d]+\+ \(.*?if Righteous/);
+ const other=rows.find(r=>r.units?.includes(id(body)))!.summary;
+ expect(other).toMatch(/WS \d\+ \(\d\+ if Righteous\)/);
+ expect(other).not.toContain('Mark of Devotion');
+});
+
+it('keeps quarry rerolls on eligible normal return fire and removes own-phase shooting types from those profiles',()=>{
+ const pack='Celestian Insidiants',retributors='Retributor Squad';
+ const a=army([pack,retributors],['Hallowed Martyrs']);
+ const paused=profiles(a,'Reaction shooting · equipped models');
+ const insidiants=paused.find(r=>r.units?.includes(id(pack)))!;
+ expect(insidiants).toMatchObject({window:'Shooting',turn:'opponent'});
+ expect(insidiants.summary).toContain('quarry chosen for Virtue of Intolerance, gain Precision and may re-roll the Hit roll');
+ expect(insidiants.summary).not.toContain('it can use close-quarters shooting');
+ const heavy=paused.find(r=>r.units?.includes(id(retributors)))!;
+ expect(heavy.summary).not.toContain('Heavy (+1 to Hit');
+ expect(profiles(a,'Ranged weapon profiles').find(r=>r.units?.includes(id(retributors))&&r.window==='Shooting')?.summary).toContain('Heavy (+1 to Hit');
+});
 function equip(a:ArmySelection,unit:string,prefix:string,items:string[]){
  const s=a.instances!.find(s=>s.unit===unit)!,key=(items:readonly string[])=>items.map(i=>i.toLowerCase()).sort().join('|');
  const slot=sororitasLoadout(unit,s.models)!.slots.find(f=>f.name.startsWith(prefix)&&f.choices.some(c=>key(c.items)===key(items)))!;
