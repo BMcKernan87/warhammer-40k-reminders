@@ -5,7 +5,7 @@ test('a saved Warriors formation prints the actual Orb and other Reanimation amo
  test.setTimeout(75000);
  await page.goto('./');
  await page.getByRole('checkbox',{name:/Awakened Dynasty/}).check();
- for(const unit of ['Necron Warriors','Overlord with translocation shroud','Canoptek Reanimator','Ghost Ark']){
+ for(const unit of ['Necron Warriors','Overlord with translocation shroud','Canoptek Reanimator','Ghost Ark','Illuminor Szeras']){
   await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
   await page.getByRole('button',{name:'Add',exact:true}).click();
  }
@@ -26,6 +26,8 @@ test('a saved Warriors formation prints the actual Orb and other Reanimation amo
  await expect(print.getByText('Canoptek Reanimator#1 · Nanoscarab Reanimation Beam',{exact:true})).toHaveCount(1);
  const command=print.locator('section').filter({has:page.getByRole('heading',{name:'Command',exact:true})});
  await expect(command).toContainText('heal 2D3 wounds');
+ const shooting=print.locator('section').filter({has:page.getByRole('heading',{name:'Shooting',exact:true})});
+ await expect(shooting).toContainText('current Mechanical Augmentation range, improve printed AP 0 to AP -1');
  await verifyPrint(page,info);
 });
 
