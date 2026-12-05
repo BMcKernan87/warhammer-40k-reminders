@@ -1,3 +1,4 @@
+import {combineSharedDiscounts} from './shared-stratagem-discounts';
 import {chapterDetachmentReminders,chapterUpgradeReminders} from './space-marine-chapters-detachments';
 import {chapterSplitReminders,chapterBattleFormations,chapterPartRoster,chapterPartWeapons} from './space-marine-chapters-splits';
 import {chapterIntrinsicReminders} from './space-marine-chapters-intrinsic';
@@ -558,7 +559,7 @@ export function generate11thReminders(_army:ArmySelection):GeneratedReminder[]{
  });
 }
 export function grouped11thReminders(army:ArmySelection):{window:ReminderWindow;reminders:GeneratedReminder[]}[]{
- const all=generate11thReminders(army);
+ const all=combineSharedDiscounts(generate11thReminders(army));
  return REMINDER_WINDOWS.map(window=>({window,reminders:all.filter(r=>r.window===window)}));
 }
 export function armySetup11th(army:ArmySelection):{label:string;description:string;source:string}[]{

@@ -65,7 +65,8 @@ export function drukhariIntrinsicReminders(army:ArmySelection,roster:readonly Ro
   const bearers=(item:string)=>models.filter(m=>m.items.some(i=>key(i)===key(item))).map(m=>m.model);
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
-   for(const [window,turn,timing] of steps)result.push({id:['11e-drukhari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,origin:'unit'});
+   const sharedDiscount=title==='Devious Mastermind'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
+   for(const [window,turn,timing] of steps)result.push({id:['11e-drukhari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
   }
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary+leaderExpiry,formation);};
   const pain=(title:string,steps:readonly Step[],trigger:string,effect:string,recipients=formation)=>add(title,steps,

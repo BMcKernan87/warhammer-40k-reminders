@@ -70,11 +70,13 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
    const condition=copy?'Only if '+id+' chose '+copy.source.id+' for Soul Link in your Command phase, until your next Command phase: ':ownSoulLink?'Uses from this Soul Link bearer require that ability not to have been replaced; other surviving models keep their own rules. ':'';
+   const lordDiscount=title==='Lord of Chaos'&&!copy&&['Chaos Lord','Chaos Lord In Terminator Armour','Chaos Lord with Jump Pack'].includes(unit);
+   const sharedDiscount=lordDiscount?{name:title,bearer:id,formation:group!.root.id,summary:condition+summary}:undefined;
    const expiry=bodySource&&unitPassives.has(title)?' The original '+unit+' source must survive; if its last source model dies to an attack, keep this benefit until the attacking unit finishes its attacks.':'';
    for(const [window,turn,timing,savedTiming=timing] of steps){
     const heroic=window==='Charge'&&turn==='opponent'&&chargeTitles.has(title);
     const chargePermission=window==='Movement'&&turn==='opponent'&&chargeTitles.has(title)?'Only through Merciless Pursuit: this unengaged Heretic Astartes Infantry formation may charge one eligible enemy within 6″ that Fell Back this turn; it gains no Charge bonus. ' : heroic?'If this unengaged formation uses Heroic Intervention, resolve this ability for that charge. Into the Fray caps the Charge roll at 6 after modifiers. ':'';
-    result.push({id:[copy?'11e-csm-copied':'11e-csm-native',id,copy?.source.id??'',title,window,turn,savedTiming].join(':'),title:copy?'Soul Link · '+title:title,window,turn,timing,summary:condition+chargePermission+summary+expiry,units:[...new Set([id,...recipients])],source,origin:'unit'});
+    result.push({id:[copy?'11e-csm-copied':'11e-csm-native',id,copy?.source.id??'',title,window,turn,savedTiming].join(':'),title:copy?'Soul Link · '+title:title,window,turn,timing,summary:condition+chargePermission+summary+expiry,sharedDiscount,units:[...new Set([id,...recipients])],source,origin:'unit'});
    }
   }
   const leaderExpiry=' The original ability source must survive; its leading benefit continues after its original Bodyguard is destroyed. If that source dies to an attack, keep the benefit until the attacking unit finishes.';

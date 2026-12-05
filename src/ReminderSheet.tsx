@@ -50,9 +50,10 @@ export function ReminderSheet({profile, onCompleted}: Props) {
 
   // Recognize checkmarks made by the former turn tracker in the saved turn.
   const keysFor = (rule: GeneratedReminder) => {
-    const sheetKey = (window: ReminderWindow, units: string[]) => 'sheet:' + JSON.stringify([window, rule.id, units]);
+    const sheetKey = (window: ReminderWindow, units: string[], id=rule.id) => 'sheet:' + JSON.stringify([window, id, units]);
     const keys = [sheetKey(rule.window, rule.units ?? []), completionKey(rule.id, battle)];
     if (rule.previousSheetEntry) keys.push(sheetKey(rule.previousSheetEntry.window, rule.previousSheetEntry.units));
+    for (const entry of rule.mergedSheetEntries ?? []) keys.push(sheetKey(entry.window, entry.units, entry.id), completionKey(entry.id, battle));
     return keys;
   };
   const isChecked = (rule: GeneratedReminder) => keysFor(rule).some(key => checked.has(key));
