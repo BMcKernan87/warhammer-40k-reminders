@@ -70,6 +70,15 @@ describe('fitted Brood Brothers wargear, Kasrkin and fortifications',()=>{
   expect(cards(a,'Emplacement Platform').map(r=>r.units)).toEqual(Array(4).fill([troops+'#1']));
   expect(cards(a,'Defence Line')[0]).toMatchObject({window:'Shooting',units:[troops+'#1']});
   expect(cards(a,'Reinforced Cover')[0]).toMatchObject({turn:'either',units:[wall+'#1']});
+  for(const list of [a,{...a,faction:'Astra Militarum' as const,detachments2026:[]}]){
+   for(const title of ['Reinforced Cover','Defence Line']){
+    const effects=cards(list,title);
+    expect(effects.map(r=>[r.window,r.turn])).toEqual([['Shooting','either'],['Movement','either']]);
+    expect(new Set(effects.map(r=>r.id)).size).toBe(2);
+   }
+   expect(cards(list,'Defence Line')[1].units).toEqual([troops+'#1']);
+   expect(cards(list,'Defence Line')[1].summary).toContain('that model also has a 4+ invulnerable save');
+  }
   expect(cards(a,'Fortification · shooting')[0].summary).toContain('unless made with a Pistol');
   expect(cards(a,'Fortification · Fall Back')[0].summary).toContain('moving over enemy models still test');
   expect(generate({...a,detachments2026:['Final Day']},a.instances!)).toEqual([]);

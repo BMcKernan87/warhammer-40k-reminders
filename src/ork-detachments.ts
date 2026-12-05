@@ -222,14 +222,16 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
   switch(u.id){
    case '000011136002':for(const phase of ['Movement','Shooting'] as const)upon(phase,'either','during','When an enemy checks whether it can see this unit, the upgraded Gretchin formation reduces its detection range by 3″.',unit);break;
    case '000011132002':upon('Pre-battle','either','end','After deployment, redeploy up to three friendly Orks Infantry units, including into Strategic Reserves regardless of how many units are already there.',infantry);break;
-   case '000008872002':upon('Shooting','opponent','during','A unit that is not fully visible to the attacking model because of a model in this upgraded unit has cover against that attack.');break;
+   case '000008872002':
+    for(const phase of ['Shooting','Movement'] as const)upon(phase,'either','during','If the target unit is not fully visible to the attacking model because a model from this upgraded unit blocks its view, the target has the Benefit of Cover against that attack. This can protect either army. Cover worsens ranged Ballistic Skill by 1. Snap shooting uses its fixed Hit threshold.');
+    break;
    case '000010799002':
     if(passengers(bearer).some(s=>tagged(get(s),'BIG MEK')))upon('Shooting','own','during','While a Big Mek is embarked, the Wagon’s ranged attacks ignore cover, and also gain Sustained Hits 1 while the Wagon is riled up.');break;
    case '000009795002':
     if(form.group.length>1){
      const others=form.group.filter(s=>s.id!==bearer.id);
      if(others.every(s=>rule(s)?.infiltrators))upon('Pre-battle','either','during','The attached bearer gains Infiltrators. The other members already have it, so the formation may deploy using Infiltrators.',unit);
-     if(others.every(s=>rule(s)?.stealth))upon('Shooting','opponent','during','The attached bearer gains Stealth. Every member of this formation now has it.',unit);
+     if(others.every(s=>rule(s)?.stealth))for(const phase of ['Shooting','Movement'] as const)upon(phase,'either','during','While attached, this bearer gains Stealth. Every model in the formation has it, so the formation has the Benefit of Cover against ranged attacks, including during shooting reactions.',unit);
     }break;
    case '000008877002':upon('Movement','own','during','The bearer gains 2″ Move.');break;
    case '000008881002':upon('Fight','either','during','The bearer gains 1 melee Attack.'+(form.count>=11?' While the unit has at least 11 surviving models, gain 2 instead.':''));break;
