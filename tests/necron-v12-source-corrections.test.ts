@@ -44,3 +44,10 @@ it('applies Szeras to eligible equipped Battleline and attached weapons througho
  expect(named(army('Illuminor Szeras','Canoptek Scarab Swarms'),'Atomic Energy Manipulator')).toHaveLength(0);
  expect(named(joined,'Atomic Energy Manipulator')).toHaveLength(1);
 });
+
+it('combines the two different Pantheon auras only when both their conditions hold',()=>{
+ const selected={...army('Illuminor Szeras','Immortals','C’tan Shard of the Nightbringer'),detachments2026:['Pantheon of Woe']};
+ const profile=(a:typeof selected)=>generate11thReminders(a).find(r=>r.window==='Shooting'&&r.title.startsWith('Immortals#1 · Ranged weapon'))!.summary;
+ expect(profile(selected)).toContain('Distortion Fields improves this weapon’s printed AP to -2 (AP -3 when Mechanical Augmentation also applies)');
+ expect(profile({...selected,detachments2026:[]})).not.toContain('AP -3 when Mechanical Augmentation');
+});

@@ -539,7 +539,9 @@ export function necronProtocolWeaponText(card:NecronWeaponProfile,grants:WeaponG
     notes.push('Within '+grants.augmentationSource+'’s current Mechanical Augmentation range, improve printed AP '+ap[1]+' to AP '+(Number(ap[1])-1));
   }
   if(grants.distortion&&ap){
-    notes.push('Against an unravelling target, Distortion Fields improves this weapon’s printed AP to '+(Number(ap[1])-1));
+    let effect='Against an unravelling target, Distortion Fields improves this weapon’s printed AP to '+(Number(ap[1])-1);
+    if(grants.augmentationSource)effect+=' (AP '+(Number(ap[1])-2)+' when Mechanical Augmentation also applies)';
+    notes.push(effect);
   }
   if(grants.coldFervour){
     const strength=card.statline.match(/\bS (\d+),/);
