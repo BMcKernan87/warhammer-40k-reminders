@@ -97,3 +97,13 @@ describe('October Orks native army and detachment behavior',()=>{
   expect(detachmentBudget('Orks',['War Horde'],'Strike Force')).toMatchObject({valid:true,spent:3,dispositions:['Take and Hold','Purge the Foe']});
  });
 });
+
+it('grants intervening cover from only the fitted Speed Freeks unit in either player’s shooting reactions',()=>{
+ const a=army(['Kult of Speed'],'Warbikers','Warbikers');
+ const equipped={...a,upgrades2026:{'Warbikers#2':'Smoky Gubbinz'}};
+ const cards=sheet(equipped).filter(r=>r.title.endsWith(' · Smoky Gubbinz'));
+ expect(cards.map(r=>[r.window,r.turn,r.timing])).toEqual([['Shooting','either','during'],['Movement','either','during']]);
+ expect(cards.every(r=>r.units?.join()==='Warbikers#2'&&r.summary.includes('either army')&&r.summary.includes('prevents an attacker'))).toBe(true);
+ expect(new Set(cards.map(r=>r.id)).size).toBe(2);
+ expect(sheet(a).some(r=>r.title.endsWith(' · Smoky Gubbinz'))).toBe(false);
+});

@@ -105,3 +105,23 @@ test('desktop 2,000-point Hammer of the Emperor saves a paid turret, filters Ord
  await expect(chimera).toContainText('Kasrkin#1');
  await expect(chimera).not.toContainText(shock+'#1');
 });
+
+test('Aegis walls give surviving Guard Infantry a conditional save during both players’ Movement phases',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Astra Militarum');
+ await add(page,['Aegis Defence Line','Cadian Shock Troops','Leman Russ Battle Tank']);
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders'});
+ await sheet.getByLabel('Show phase').selectOption('Movement');
+ const save=sheet.locator('.check').filter({has:page.getByText('Defence Line',{exact:true})});
+ for(const turn of ['own','opponent']){
+  await sheet.getByLabel('Show turn').selectOption(turn);
+  await expect(save).toContainText('4+ invulnerable save');
+  await expect(save).toContainText('Cadian Shock Troops#1');
+  await expect(save).not.toContainText('Leman Russ Battle Tank#1');
+ }
+ await page.emulateMedia({media:'print'});
+ const printed=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(printed.getByText('Defence Line',{exact:true})).toHaveCount(2);
+});

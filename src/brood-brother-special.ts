@@ -51,8 +51,10 @@ export function broodBrotherSpecialReminders(army:ArmySelection,roster:readonly 
   const wallIds=walls.map(s=>s.id).join(', '),wallSource=guardSource+'Aegis-Defence-Line';
   const infantry=guards.filter(s=>tags(s).has('INFANTRY'));
   for(const phase of ['Pre-battle','Movement','Charge','Fight'] as const)add('platform','Emplacement Platform',phase,phase==='Pre-battle'||phase==='Fight'?'either':'own','during','Friendly Astra Militarum Infantry models may deploy on the platform or end any move on top of it. Available defences include '+wallIds+'.',infantry,wallSource);
-  add('cover','Reinforced Cover','Shooting','either','during','When allocating a ranged attack to a model, it gains cover if at least one attacking model cannot fully see it because of this wall. This applies to models on either side. An opposing Astra Militarum Infantry model that gains this cover also has a 4+ invulnerable save.',walls,wallSource);
-  add('invulnerable','Defence Line','Shooting','opponent','during','If this wall grants an Astra Militarum Infantry model cover, that individual model also has a 4+ invulnerable save. Available defences include '+wallIds+'.',infantry,wallSource);
+  for(const phase of ['Shooting','Movement'] as const){
+   add('cover','Reinforced Cover',phase,'either','during','When allocating a ranged attack, the model has the Benefit of Cover if the wall prevents any attacking model from fully seeing it. This applies to either army. An Astra Militarum Infantry model receiving cover from this wall also has a 4+ invulnerable save.',walls,wallSource);
+   add('invulnerable','Defence Line',phase,'either','during','When the wall gives an Astra Militarum Infantry model cover, that model also has a 4+ invulnerable save against the attack, including during Overwatch and other shooting reactions. Available defences include '+wallIds+'.',infantry,wallSource);
+  }
   add('engaged','Fortification · shooting','Shooting','own','during','You may shoot an enemy engaged exclusively with your Fortifications. Ranged attacks against that enemy suffer −1 to Hit unless made with a Pistol.',walls,wallSource);
   add('fall-back','Fortification · Fall Back','Movement','opponent','during','An enemy engaged exclusively with your Fortifications can Fall Back while battle-shocked without Desperate Escape tests for that reason. Models moving over enemy models still test.',walls,wallSource);
  }

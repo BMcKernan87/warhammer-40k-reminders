@@ -1,5 +1,7 @@
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
+import {canDeclareCharge} from './core-stratagems-11th';
+import {defenceStages as defence,rangedDefenceStages,type ProfileStage as Step} from './faction-card-profiles';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {CSM_ARMY_SHEETS,csmMusterUnits} from './csm-army-data';
 import {csmArmyCard,csmArmyHasRangedWeapon,csmArmyModelLoadouts,csmArmyWeaponCount} from './csm-army-loadouts';
@@ -11,11 +13,9 @@ import {csmCanDarkPact} from './csm-dark-pacts';
 import {csmReactionShooting} from './csm-reactions';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
-type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'];
-const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],incomingSnap:Step=['Movement','own','end'],returnFire:Step=['Shooting','own','during'];
+const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],returnFire:Step=['Shooting','own','during'];
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']),endPhase=PHASES.map((p):Step=>[p,'either','end']);
-const defence=[incoming,incomingSnap,returnFire,fight] as const;
 const pack='https://assets.warhammer-community.com/eng_wh40k_faction_pack_chaos_space_marines-vs0xkzuia9-omgej8huqu.pdf';
 const sheets=new Map(CSM_ARMY_SHEETS.map(s=>[s.unit,s]));
 const key=(s:string)=>s.toLowerCase().replace(/[^a-z]/g,'');
@@ -59,7 +59,9 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
   // Soul Link itself grants PSYKER to its actual bearer while the copy lasts.
   const personalPsyker=!!copy&&personal.length>0||personal.some(m=>csmKeywords(army,squad,m.model,roster).has('PSYKER'));
   const pursuit=csmHasDetachment(army,'Dread Talons')&&group.members.some(s=>has(s,'HERETIC ASTARTES'))&&group.members.some(s=>has(s,'INFANTRY'));
-  const chargeSteps:Step[]=[['Charge','own','during'],...(pursuit?[snap]:[])];
+  const chargeSteps:Step[]=[['Charge','own','during']];
+  if(canDeclareCharge(k=>group.members.some(s=>has(s,k)),'intervention'))chargeSteps.push(['Charge','opponent','end']);
+  if(pursuit)chargeSteps.push(snap);
   const chargeTitles=new Set(['Head Taker','Crushing Charge','Brutal Raider','Raider’s Due','Daemonkin','Warptime','Chosen Marauders']);
   const pactSteps:Step[]=[fight,...(ranged?[shoot]:[]),...(ranged&&!titanic?[snap]:[]),...(normalReaction?[incoming]:[])];
   const attackSteps:Step[]=[fight,...(ranged?[shoot]:[]),...(ranged&&!titanic?[snap]:[]),...(normalReaction?[incoming]:[])];
@@ -69,9 +71,10 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
    if(!recipients.length)return;
    const condition=copy?'Only if '+id+' chose '+copy.source.id+' for Soul Link in your Command phase, until your next Command phase: ':ownSoulLink?'Uses from this Soul Link bearer require that ability not to have been replaced; other surviving models keep their own rules. ':'';
    const expiry=bodySource&&unitPassives.has(title)?' The original '+unit+' source must survive; if its last source model dies to an attack, keep this benefit until the attacking unit finishes its attacks.':'';
-   for(const [window,turn,timing] of steps){
-    const chargePermission=window==='Movement'&&turn==='opponent'&&chargeTitles.has(title)?'Only through Merciless Pursuit: this unengaged Heretic Astartes Infantry formation may charge one eligible enemy within 6″ that Fell Back this turn; it gains no Charge bonus. ' : '';
-    result.push({id:[copy?'11e-csm-copied':'11e-csm-native',id,copy?.source.id??'',title,window,turn,timing].join(':'),title:copy?'Soul Link · '+title:title,window,turn,timing,summary:condition+chargePermission+summary+expiry,units:[...new Set([id,...recipients])],source,origin:'unit'});
+   for(const [window,turn,timing,savedTiming=timing] of steps){
+    const heroic=window==='Charge'&&turn==='opponent'&&chargeTitles.has(title);
+    const chargePermission=window==='Movement'&&turn==='opponent'&&chargeTitles.has(title)?'Only through Merciless Pursuit: this unengaged Heretic Astartes Infantry formation may charge one eligible enemy within 6″ that Fell Back this turn; it gains no Charge bonus. ' : heroic?'If this unengaged formation uses Heroic Intervention, resolve this ability for that charge. Into the Fray caps the Charge roll at 6 after modifiers. ':'';
+    result.push({id:[copy?'11e-csm-copied':'11e-csm-native',id,copy?.source.id??'',title,window,turn,savedTiming].join(':'),title:copy?'Soul Link · '+title:title,window,turn,timing,summary:condition+chargePermission+summary+expiry,units:[...new Set([id,...recipients])],source,origin:'unit'});
    }
   }
   const leaderExpiry=' The original ability source must survive; its leading benefit continues after its original Bodyguard is destroyed. If that source dies to an attack, keep the benefit until the attacking unit finishes.';
@@ -158,10 +161,10 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
    }
    case 'Heldrake':add('Airborne Predator',[shoot,fight],'Add 1 to this Heldrake’s attack Hit rolls against a unit that can Fly. This modifier cannot alter fixed snap-shot Hit rolls.');break;
    case 'Heretic Astartes Daemon Prince':{
-    add('Dark Blessing',[incoming,incomingSnap,returnFire],'Models in friendly Heretic Astartes Infantry formations within 6″ of this Prince model have the Benefit of Cover against ranged attacks.',haInfantry);
+    add('Dark Blessing',rangedDefenceStages,'Models in friendly Heretic Astartes Infantry formations within 6″ of this Prince model have the Benefit of Cover against ranged attacks.',haInfantry);
     add('Ascended Daemon',[shoot,fight],'Each time this Prince shoots or fights, while resolving those attacks, it may re-roll one Hit roll and one Wound roll. These are one roll of each type for that activation, not one per weapon.');
     add('Ascended Daemon',[snap],'Each time this Prince fires Overwatch, it may re-roll one Wound roll while resolving those attacks. Snap-shot Hit rolls cannot be re-rolled.');
-    add('Lord of Chaos',[incoming,incomingSnap,returnFire],'While this Prince is within 3″ of a friendly Heretic Astartes Infantry unit, it has Lone Operative: enemy models more than 12″ away cannot see it or target it with Indirect Fire.',haInfantry);break;
+    add('Lord of Chaos',rangedDefenceStages,'While this Prince is within 3″ of a friendly Heretic Astartes Infantry unit, it has Lone Operative: enemy models more than 12″ away cannot see it or target it with Indirect Fire.',haInfantry);break;
    }
    case 'Heretic Astartes Daemon Prince With Wings':
     add('Daemonic Destruction',[['Charge','own','during']],'After this Prince ends a Charge move, select one enemy unit engaged with it. Roll one D6 for each of this model’s remaining wounds; each 4+ inflicts 1 mortal wound, to a maximum of 6 mortal wounds.');
@@ -197,7 +200,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
     if(fitted('Voice eater'))add('Voice Eater',eachPhase,'While the actual voice eater bearer survives, enemy units engaged with its formation cannot be targeted with Stratagems. Monster and Vehicle units are exempt.',formation);break;
    case 'Noctilith Crown':
     add('Malevolent Locus',eachPhase,'Friendly Heretic Astartes formations within 9″ of this surviving Noctilith Crown improve their models’ Leadership characteristic by 1.',ha);
-    add('Malign Cover',[incoming,incomingSnap,returnFire],'When a ranged attack is allocated to a model that is not fully visible to every attacking model because of this Noctilith Crown, that model has the Benefit of Cover. This terrain-like protection is not restricted to friendly models.',roster.map(s=>s.id));
+    add('Malign Cover',rangedDefenceStages,'When a ranged attack is allocated to a model that is not fully visible to every attacking model because of this Noctilith Crown, that model has the Benefit of Cover. This terrain-like protection is not restricted to friendly models.',roster.map(s=>s.id));
     add('Fortification',[shoot,...(groups.some(g=>g.members.some(reactions))?[incoming]:[])],'An enemy unit engaged only with friendly Fortifications can still be targeted by ranged attacks. Non-Pistol attacks targeting it subtract 1 from their Hit rolls; Pistol attacks do not suffer that penalty.',normalGuns);
     add('Fortification',[snap],'An enemy unit engaged only with friendly Fortifications can still be targeted by permitted Overwatch. The non-Pistol Hit penalty does not change fixed snap-shot accuracy.',snapGuns);
     add('Fortification · Falling Back',eachPhase,'An enemy unit engaged only with friendly Fortifications does not make Desperate Escape tests just for Falling Back while Battle-shocked. Models moving over enemy models still make the applicable tests.');break;
@@ -211,7 +214,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
     add('Brutal Raider',[...chargeSteps,fight],'After this bearer model’s formation ends a Charge move, this bearer’s melee weapons gain 1 Strength and improve Armour Penetration by 1 until the end of that turn. Other models do not receive these bonuses.');
     add('Raider’s Due',chargeSteps,'When this formation declares a charge, if an enemy unit within range of an objective is within 12″ of it, you may re-roll the Charge roll. If you use this ability, the charge must finish engaged with at least one such enemy unit.',formation);break;
    case 'Sorcerer':
-    led('Prescience',[incoming,returnFire,fight],'Enemy attack Hit rolls against this formation subtract 1. This modifier does not change fixed snap-shot Hit rolls.');
+    led('Prescience',defence,'Enemy attack Hit rolls against this formation subtract 1. This modifier does not change fixed snap-shot Hit rolls.');
     for(const [phase,steps] of [['Fight',[fight]],['Shooting',[shoot,...(!titanic?[snap]:[]),...(selfReaction?[incoming]:[])]]] as const)if(psychic(phase))add('Gift of Chaos',steps,'After this bearer model resolves its attacks when selected to '+(phase==='Fight'?'fight':'shoot')+', choose one enemy unit hit by one of its actual Psychic attacks. That enemy takes a Leadership test and suffers D3 mortal wounds if it fails. Attacks made by other models or non-Psychic weapons do not trigger this ability.');
     break;
    case 'Sorcerer In Terminator Armour':
@@ -222,13 +225,13 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
    case 'Traitor Enforcer':
     if(contains('Traitor Enforcer'))led('Brutal Example',[snap],'Once per turn, while the actual Traitor Enforcer model survives, you may target this formation with Fire Overwatch for 0CP even if a different unit has already been targeted with it this turn. Each use destroys one Bodyguard model before resolving Fire Overwatch; remove that model before choosing the surviving models’ guns. All other Overwatch eligibility and snap-shooting restrictions apply.');
     if(contains('Traitor Ogryn'))add('Mutated Bodyguard',eachPhase,'While this formation contains its actual Traitor Ogryn, Character models in the formation have Feel No Pain 4+. The Ogryn and other non-Character models do not gain that save.',group.members.filter(s=>has(s,'CHARACTER')).map(s=>s.id));break;
-   case 'Traitor Guardsmen Squad':add('Twisted Defence Force',[incoming,incomingSnap,returnFire],'While this formation is within range of an objective marker, its models improve their Save characteristic by 1 against ranged attacks. The rule does not require you to control that objective.',formation,pack);break;
+   case 'Traitor Guardsmen Squad':add('Twisted Defence Force',rangedDefenceStages,'While this formation is within range of an objective marker, its models improve their Save characteristic by 1 against ranged attacks. The rule does not require you to control that objective.',formation,pack);break;
    case 'Vashtorr The Arkifane':{
     const machines=tagged(['DAEMON','VEHICLE']),machineIds=ids(machines);
     add('Unholy Mechanisms',[shoot,snap,fight],'Weapons equipped by models in friendly Daemon Vehicle formations within 6″ of this Vashtorr model gain 2 Strength. This aura does not require the Heretic Astartes keyword.',machineIds,pack);
     add('Reorder Reality',[incoming,returnFire,fight],'When an enemy unit within 18″ of this Vashtorr model targets it, subtract 1 from that enemy’s attack Hit rolls and give the enemy unit’s ranged weapons Hazardous until phase end. The ability is triggered by targeting Vashtorr itself.',[id],pack);
-    add('Reorder Reality',[incomingSnap],'When enemy snap shooting from within 18″ targets this Vashtorr, the enemy unit’s ranged weapons gain Hazardous until phase end. The −1 Hit modifier does not change fixed snap-shot accuracy.',[id],pack);
-    add('Indentured Daemon Engines',[incoming,incomingSnap,returnFire],'While this Vashtorr is within 3″ of a friendly Daemon Vehicle unit, it has Lone Operative. Enemy models more than 12″ away cannot see it or target it with Indirect Fire.',machineIds,pack);break;
+    add('Reorder Reality',rangedDefenceStages.filter(([phase])=>phase==='Movement'),'When an enemy within 18″ targets Vashtorr during a Movement-phase shooting reaction, its ranged weapons gain Hazardous until phase end. Subtract 1 from normal Hit rolls. Snap shots use their fixed Hit threshold.',[id],pack);
+    add('Indentured Daemon Engines',rangedDefenceStages,'While this Vashtorr is within 3″ of a friendly Daemon Vehicle unit, it has Lone Operative. Enemy models more than 12″ away cannot see it or target it with Indirect Fire.',machineIds,pack);break;
    }
    case 'Venomcrawler':
     add('Soul Eater',[['Fight','either','end']],'At the end of a Fight phase in which this Venomcrawler’s own attacks destroyed one or more enemy units, add 1 to the Attacks of its weapons for the rest of the battle. Gain one increment for that qualifying phase, regardless of how many enemy units it destroyed.');
@@ -236,7 +239,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
    case 'Warp Talons':add('Warp Strike',[['Fight','either','end']],'At the end of either Fight phase, if this formation actually fought, destroyed one or more enemy units during that phase and is now unengaged, you may remove the whole formation and place it in Strategic Reserves. Being eligible to fight without fighting is insufficient. This can follow a permitted Opportunistic Raiders Fall Back after the qualifying fight.',formation,pack);break;
    case 'Warpsmith':{
     const crown=chosen(squad,'Crown of Worms')?3:0,vehicles=tagged(['HERETIC ASTARTES','VEHICLE']);
-    add('Warpsmith',[incoming,incomingSnap,returnFire],'While this bearer model is within '+(3+crown)+'″ of a friendly Heretic Astartes Vehicle unit, it has Lone Operative. This protection applies to an attached formation only if every surviving model also has Lone Operative; a Bodyguard without it prevents the protection. When every model qualifies, enemy models more than 12″ away cannot see this formation or target it with Indirect Fire.',ids(vehicles));
+    add('Warpsmith',rangedDefenceStages,'While this bearer model is within '+(3+crown)+'″ of a friendly Heretic Astartes Vehicle unit, it has Lone Operative. This protection applies to an attached formation only if every surviving model also has Lone Operative; a Bodyguard without it prevents the protection. When every model qualifies, enemy models more than 12″ away cannot see this formation or target it with Indirect Fire.',ids(vehicles));
     add('Master of Mechanisms',[['Command','own','during']],'Select one friendly Heretic Astartes Vehicle model within '+(3+crown)+'″ of this bearer model. It regains up to D3 lost wounds and adds 1 to its attack Hit rolls until the start of your next Command phase. Each model may be selected only once per Command phase. The timed bonus survives the Warpsmith’s later destruction.',ids(vehicles));
     add('Master of Mechanisms · Blessed vehicle',[shoot,fight],'A Vehicle model selected by this bearer’s Master of Mechanisms adds 1 to attack Hit rolls until your next Command phase begins. This does not modify snap-shot accuracy and does not affect every model in a multi-model unit.',ids(vehicles));
     add('Enrage Machine Spirits',[['Movement','own','end']],'Select one enemy Vehicle unit within '+(12+crown)+'″ of this bearer model. That unit must take a Battle-shock test.');break;
@@ -273,7 +276,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
    const survivors=original.members.filter(s=>alive.has(s.id)),sourceLink=sheets.get(source.unit)?.source;if(!sourceLink)continue;
    function lasting(title:string,steps:readonly Step[],summary:string,recipients=survivors.map(s=>s.id)){
     if(!recipients.length)return;
-    for(const [window,turn,timing] of steps)result.push({id:['11e-csm-lasting',source.id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:recipients,source:sourceLink!,origin:'unit'});
+    for(const [window,turn,timing,savedTiming=timing] of steps)result.push({id:['11e-csm-lasting',source.id,title,window,turn,savedTiming].join(':'),title,window,turn,timing,summary,units:recipients,source:sourceLink!,origin:'unit'});
    }
    if(source.unit==='Fabius Bile'){
     if(original.root.id!==source.id&&alive.has(original.root.id))lasting('Enhanced Warriors',defence,source.id+' must have been attached to this Bodyguard at the start of the battle, including if embarked. For the entire battle, its Bodyguard models have +1 Toughness and +1 Strength to their melee weapons. Fabius, the Surgeon Acolyte and other attached models do not gain these bonuses; the Bodyguard bonuses persist after Fabius dies.',[original.root.id]);

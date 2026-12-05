@@ -280,9 +280,9 @@ it('allows a Master of Executions’ own ranged kills to trigger Trophy Taker wh
 });
 it('retains Fabius’s battle-long Bodyguard bonuses after death and keeps its damage-zero/return on their physical sources',()=>{
  const a=join(army(['Fabius Bile','Chosen','Master Of Executions']),'Fabius Bile','Chosen');
- const rows=get(a,'Enhanced Warriors');expect(rows).toHaveLength(4);expect(rows.every(r=>r.units?.length===1&&r.units[0]===id('Chosen'))).toBe(true);
+ const rows=get(a,'Enhanced Warriors');expect(rows.map(r=>[r.window,r.turn])).toEqual([['Shooting','opponent'],['Movement','own'],['Movement','opponent'],['Shooting','own'],['Fight','either']]);expect(rows.every(r=>r.units?.length===1&&r.units[0]===id('Chosen'))).toBe(true);
  expect(rows[0].summary).toContain('including if embarked');expect(rows[0].summary).toContain('Surgeon Acolyte');
- const active=a.instances!.filter(s=>s.unit!=='Fabius Bile');expect(get(a,'Enhanced Warriors',active)).toHaveLength(4);expect(get(a,'Surgeon Acolyte',active)).toEqual([]);
+ const active=a.instances!.filter(s=>s.unit!=='Fabius Bile');expect(get(a,'Enhanced Warriors',active).map(r=>r.id)).toEqual(rows.map(r=>r.id));expect(get(a,'Surgeon Acolyte',active)).toEqual([]);
  expect(get(a,'Surgeon Acolyte')[0].summary).toContain('does not require the Surgeon Acolyte');expect(get(a,'Chirurgeon',active)).toHaveLength(5);expect(get(a,'Chirurgeon',active)[0].summary).toContain('first time');
 });
 it('uses the actual Enforcer and Ogryn models without leaking the personal invulnerable save',()=>{
@@ -297,7 +297,7 @@ it('gates wargear abilities and alternative weapon profiles on actual fitted equ
  let a=army(['Nemesis Claw','Sorcerer In Terminator Armour','Legionaries','Chaos Lord']);
  expect(get(a,'Voice Eater')).toEqual([]);expect(get(a,'Chaos Familiar')).toEqual([]);expect(get(a,'Chaos Icon')).toEqual([]);
  a=equip(equip(equip(a,'Nemesis Claw','Voice Eater'),'Sorcerer In Terminator Armour','Chaos familiar'),'Legionaries','Chaos icon');
- expect(get(a,'Voice Eater')).toHaveLength(5);expect(get(a,'Chaos Familiar')).toHaveLength(4);expect(get(a,'Chaos Icon').length).toBeGreaterThan(0);
+ expect(get(a,'Voice Eater')).toHaveLength(5);expect(get(a,'Chaos Familiar').map(r=>[r.window,r.turn])).toEqual([['Shooting','opponent'],['Movement','own'],['Movement','opponent'],['Shooting','own'],['Fight','either']]);expect(get(a,'Chaos Icon').length).toBeGreaterThan(0);
  a=equip(a,'Chaos Lord','Accursed weapon');expect(profile(a,'Melee weapon profiles').find(r=>r.units?.includes(id('Chaos Lord')))!.summary).not.toContain('Daemon hammer');
  a=equip(a,'Chaos Lord','Daemon hammer');const melee=profile(a,'Melee weapon profiles').find(r=>r.units?.includes(id('Chaos Lord')))!.summary;
  expect(melee).toContain('1 × Daemon hammer');expect(melee).toContain('A 5; WS 3+; D 2');expect(melee).toContain('S8, AP -2');expect(melee).toContain('Devastating Wounds');
@@ -364,7 +364,12 @@ it('keeps Dark Ritual wholly in the activating own turn and preserves its alread
 });
 it('adds conditional opponent-Movement charge triggers only for eligible Dread Talons Infantry',()=>{
  let a=join(army(['Haarken Worldclaimer','Raptors','Mutilators','Heretic Astartes Daemon Prince With Wings']),'Haarken Worldclaimer','Raptors');
- expect(get(a,'Head Taker')).toHaveLength(1);expect(get(a,'Crushing Charge')).toHaveLength(1);
+ for(const title of ['Head Taker','Crushing Charge']){
+  const cards=get(a,title);
+  expect(cards.map(r=>[r.window,r.turn])).toEqual([['Charge','own'],['Charge','opponent']]);
+  expect(cards[1].summary).toContain('Heroic Intervention');expect(cards[1].summary).toContain('after modifiers');
+  expect(cards[1].summary).toMatch(/mortal wounds?/);
+ }
  a={...a,detachments2026:['Dread Talons']};
  for(const title of ['Head Taker','Crushing Charge']){
   const reaction=get(a,title).find(r=>r.window==='Movement')!;expect(reaction).toMatchObject({turn:'opponent',timing:'end'});expect(reaction.summary).toContain('Merciless Pursuit');expect(reaction.summary).toContain('within 6″');expect(reaction.summary).toContain('no Charge bonus');
@@ -430,4 +435,20 @@ it('applies current Psychic attack modifier rules and keeps Warpsmith Lone Opera
 });
 it('does not leak Chaos Space Marine generators into other factions',()=>{
  const a={...army(['Cypher']),faction:'Chaos Daemons' as const};expect(csmIntrinsicReminders(a)).toEqual([]);expect(csmProfileReminders(a)).toEqual([]);expect(csmReactionShooting(a,a.instances![0])).toEqual([]);
+});
+
+it('keeps a Crown, the surviving objective unit and Vashtorr’s personal Hazardous reaction in both players’ Movement phases',()=>{
+ const a=army(['Noctilith Crown','Traitor Guardsmen Squad','Vashtorr The Arkifane','Forgefiend']);
+ for(const title of ['Malign Cover','Twisted Defence Force','Reorder Reality']){
+  const rows=get(a,title).filter(r=>r.window==='Movement');
+  expect(rows.map(r=>[r.turn,r.timing])).toEqual([['own','during'],['opponent','during']]);
+  expect(new Set(rows.map(r=>r.id)).size).toBe(2);
+  expect(rows[0].id.endsWith(':Movement:own:end')).toBe(true);
+ }
+ expect(get(a,'Malign Cover').find(r=>r.window==='Movement')!.summary).toContain('not fully visible');
+ expect(get(a,'Twisted Defence Force').find(r=>r.window==='Movement')!.summary).toContain('within range of an objective marker');
+ const hazard=get(a,'Reorder Reality').find(r=>r.window==='Movement'&&r.turn==='opponent')!;
+ expect(hazard.units).toEqual([id('Vashtorr The Arkifane')]);expect(hazard.summary).toContain('Hazardous until phase end');
+ expect(hazard.summary).toContain('Snap shots use their fixed Hit threshold');
+ expect(get(a,'Malign Cover',a.instances!.filter(s=>s.unit!=='Noctilith Crown'))).toEqual([]);
 });
