@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import {eligibleUpgrades2026,upgradeName2026} from './upgrades-2026';
 import {printedNecronInvulnerableSave} from './necron-save-allocation';
 import type {ArmySelection} from './catalog';
@@ -620,7 +621,10 @@ function extraNecronPhaseReminders(army:ArmySelection,roster:RosterInstance[]):G
    const hunters=formations.filter(root=>root.members.some(m=>m.unit==='Deathmarks')&&!root.members.some(m=>necronKeywords.MONSTER.has(m.unit)||necronKeywords.TITANIC.has(m.unit))).map(root=>root.id);
    if(hunters.length)emit('nekrosor-hunters','Infectious Murder-madness · Hyperspace Hunters','Movement','When an enemy arrives from reserves in the opponent’s Movement phase, Deathmarks making normal Hyperspace Hunters attacks while within 6″ of the surviving Nekrosor gain Sustained Hits 1 against the closest eligible enemy: each Critical Hit scores one additional hit. Each Deathmarks unit must meet the aura and target conditions separately. Snap shooting, including Fire Overwatch, cannot score Critical Hits and gains no extra hits from this aura.','during',hunters,'opponent','https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_necrons-1urphgbmpy-wbhocjbaba.pdf');
   }
-  if(s.unit==='C’tan Shard of the Deceiver')emit('grand-illusion','Grand Illusion','Pre-battle','After both armies deploy, select up to three friendly Necron formations to redeploy; they can enter Strategic Reserves regardless of the normal reserve quantity limit.','end',formations.map(m=>m.id));
+  if(s.unit==='C’tan Shard of the Deceiver'){
+   const targets=redeployableRoots(army,roster,formations);
+   if(targets.length)emit('grand-illusion','Grand Illusion','Pre-battle',redeploymentText('After both armies deploy, redeploy up to three friendly Necron units. You may put those units in Strategic Reserves regardless of the number of units already there.',targets),'end',targets.map(s=>s.id));
+  }
   if(s.unit==='C’tan Shard of the Deceiver'||s.unit==='Flayed Ones')for(const window of rangedWindows)emit('stealth','Stealth',window,'When every surviving model in the unit has Stealth, ranged attacks against it grant the Benefit of Cover, unless ignored. This also applies to permitted Movement-phase attacks, including Fire Overwatch.','during',[s.id],'either');
   if(s.unit==='Flayed Ones')emit('infiltrators','Infiltrators','Pre-battle','During deployment, if all models have this ability, deploy more than 8″ horizontally from the enemy deployment zone and every enemy unit.','start');
   if(s.unit==='Night Scythe'){

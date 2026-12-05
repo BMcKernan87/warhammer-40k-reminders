@@ -1,3 +1,5 @@
+import {chapterBattleFormations,chapterFormationKeywords} from './space-marine-chapters-splits';
+import {redeployableRoots,redeploymentText} from './redeployment';
 import {spaceMarineDoctrineText} from './space-marines-doctrines';
 import {spaceMarineCards} from './space-marines-card-data';
 import {isSpaceMarineFaction} from './space-marines-factions';
@@ -233,7 +235,12 @@ export function spaceMarineIntrinsicReminders(army:ArmySelection,roster:readonly
     add('Seeker of the Unfound',[pre,move],'The first time this Vulkan model is set up on the battlefield, choose one objective. While this actual model is within range of that chosen objective, he has OC10, Leadership 5+ and Feel No Pain 4+. Attached models do not gain those personal characteristics.');
     add('Seeker of the Unfound',[...defence,...endPhase],'Only while this actual Vulkan is within range of the objective chosen when he was first set up, he has OC10, Leadership 5+ and Feel No Pain 4+. These are personal benefits, not a grant to attached models.');
     add('Forgefather',[shoot],'Choose one enemy visible to and within 24″ of the actual Vulkan model. Friendly Adeptus Astartes attacks made with Melta or Torrent weapons against that enemy gain +2 Strength until phase end.',astartesIds);break;
-   case 'Wardens of Ultramar':add('Strategium Command',[pre],'After both armies have deployed, choose up to three friendly Adeptus Astartes formations and redeploy them. You may place them in Strategic Reserves regardless of how many units are already there. Follow other deployment and reserve restrictions; this does not waive a separate points limit. The ability source must be on the battlefield or in an on-battlefield transport when it is used.',astartesIds);break;
+   case 'Wardens of Ultramar':{
+    const marines=chapterBattleFormations(army,roster).filter(g=>chapterFormationKeywords(army,g,roster).has('ADEPTUS ASTARTES'));
+    const targets=redeployableRoots(army,roster,marines);
+    if(targets.length)add('Strategium Command',[pre],redeploymentText('After both armies deploy, redeploy up to three friendly Adeptus Astartes units. You may put the selected units in Strategic Reserves regardless of the number of units already there.',targets),targets.map(s=>s.id));
+    break;
+   }
    case 'Watch Captain Artemis':
     add('Unstoppable Champion',endPhase,'Once per battle across your army, at the end of a phase in which this actual Artemis model was destroyed, roll D6. On 2+, return him with 3 wounds as close as possible to where he was destroyed and unengaged. Rejoin the original attached formation if possible under the current revival rules.');
     effect('Tactical Instinct',normalAttacks,'This formation’s attacks have Sustained Hits 1. Snap shooting cannot score Critical Hits.');break;

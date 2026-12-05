@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -217,7 +218,11 @@ export function astraMilitarumDetachmentReminders(army:ArmySelection,roster:read
    case '000010916002':issue('Pre-battle','either','during','These upgraded Scout Sentinels have Infiltrators.',formation);break;
    case '000010912002':issue('Shooting','own','during','When the Ratlings are selected to shoot, add 6″ to enemy units’ detection range until the Ratlings finish shooting.',formation);break;
    case '000010637002':issue('Pre-battle','either','during','The Commissar can lead an Ogryn Squad or Bullgryn Squad and can issue Orders to Ogryn units.',[bearer,...roots(native.filter(f=>f!==form&&(kw(f,'OGRYN')||f.root.unit==='Bullgryn Squad')))]);break;
-   case '000009869002':issue('Pre-battle','either','end','After both armies deploy, if the bearer is on the battlefield, redeploy up to three other friendly Guard Infantry units. Strategic Reserves are allowed regardless of existing Reserves.',roots(infantry.filter(f=>f!==form)));break;
+   case '000009869002':{
+    const targets=redeployableRoots(army,roster,infantry.filter(f=>f!==form));
+    if(targets.length)issue('Pre-battle','either','end',redeploymentText('After both armies deploy, if the bearer is on the battlefield, redeploy up to three other friendly Astra Militarum Infantry units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000009869003':for(const p of phases)issue(p,'either','start','Once per battle, choose one enemy within 8″ of the bearer’s unit other than a Monster or Vehicle. It must test for Battle-shock.');break;
    case '000010637003':issue('Shooting','own','during','While under the bearer’s Target Weak Spot Order, improve ranged AP by 1 against enemies within 12″.',recipient.filter(s=>locate(s).ranged));break;
    case '000009801003':case '000010916003':issue('Movement','own','during','In your first Movement phase this unit can make an ingress move.',formation);break;
@@ -245,7 +250,11 @@ export function astraMilitarumDetachmentReminders(army:ArmySelection,roster:read
    case '000008380005':for(const p of phases)issue(p,'either','during','Whenever an enemy is set up within 8″ of the bearer’s unit, it may issue one extra Order outside its normal battle-round allowance.',recipient);break;
    case '000009861005':if(carriers(form).length)issue('Movement','own','during','This formation may disembark after its carrier Advances. Use a shock disembark move.',formation);break;
    case '000009869005':for(const p of ['Movement','Charge'] as const)issue(p,'opponent','during','When enemy Infantry or Mounted finish a Normal move, Advance, charge or Fall Back within 8″, roll a D6. On 4+ apply −1 to their Hit rolls until your next turn starts.');break;
-   case '000010791005':issue('Pre-battle','either','end','After both armies deploy, if the bearer’s formation or its carrier is on the battlefield, redeploy up to two Regiment or Squadron units. They may enter Strategic Reserves irrespective of existing Reserves.',roots([...new Set([...reg,...squadrons])]));break;
+   case '000010791005':{
+    const targets=redeployableRoots(army,roster,[...new Set([...reg,...squadrons])]);
+    if(targets.length)issue('Pre-battle','either','end',redeploymentText('After both armies deploy, if the bearer or its transport is on the battlefield, redeploy up to two Regiment or Squadron units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000010787005':issue('Movement','own','during','When a unit disembarks after this carrier’s Normal move, it makes an assault disembark move.',roots(cargo.filter(f=>carriers(f).includes(form))));break;
   }
  }

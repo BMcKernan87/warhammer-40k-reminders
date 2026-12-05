@@ -1,3 +1,4 @@
+import {redeploymentCandidates,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -359,7 +360,11 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
    case '000010704004':
     row('choose','Pre-battle','either','start','At battle start, choose one actual Character model in this upgraded Anhrathe unit to receive Lord of Deceit. The aura belongs to that chosen model.');
     for(const phase of phases)ownRow('deceit',phase,'either','during','Once per turn, when the opponent targets an enemy unit within 12″ of the Character model chosen at battle start with a Stratagem, increase that use’s CP cost by 1. The chosen model must still be present to supply the aura. If the opponent cannot pay, no CP is spent and the Stratagem has no effect, but it counts as used; otherwise they must pay and resolve it.');break;
-   case '000010649005':row('redeploy','Pre-battle','either','during','After both players deploy, select up to three Harlequins units and redeploy them. They may be placed in Strategic Reserves regardless of how many units are already there. Apply this to the complete selected formations and actual attached models. Eligible formations: '+names(harlequins)+'.');break;
+   case '000010649005':{
+    const onTable=redeploymentCandidates(army,roster);
+    const targets=harlequins.filter(g=>onTable(g.root));
+    if(targets.length)row('redeploy','Pre-battle','either','during',redeploymentText('After both armies deploy, redeploy up to three friendly Harlequins units. They may enter Strategic Reserves regardless of the number already there.',targets.map(g=>g.root)),targets);
+   }break;
    case '000010704005':for(const [phase,turn] of incoming)row('save',phase,turn,'during','Every model in this upgraded Anhrathe Infantry formation has a 5+ invulnerable save.');break;
    case '000010699005':row('fade','Shooting','opponent','during','When this upgraded Anhrathe Infantry formation is eligible for Fade Back after enemy shooting hits it, it may perform that manoeuvre without spending a Battle Focus token. It may do so despite another unit using Fade Back this phase, and does not block another unit from doing so. The formation still cannot perform two Agile Manoeuvres in one phase.');break;
    case '000009923005':for(const phase of phases)ownRow('torc',phase,'either','during','Once per turn, when the opponent targets an enemy unit within 12″ of this actual Psyker bearer with a Stratagem, you may increase that use’s CP cost by 1. If the opponent cannot pay, no CP is spent and it has no effect, but it counts as used. If they can pay the new cost, they must pay and resolve it.');break;

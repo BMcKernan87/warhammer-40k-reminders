@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -218,7 +219,11 @@ export function thousandSonsDetachmentReminders(army:ArmySelection,roster:readon
    case '000010964003':if(psykers.includes(f)&&!kw(f,'MONSTER')&&f.members.some(s=>casters.some(c=>c.id===s.id)))cue('Shooting','own','start','Once per turn when this formation successfully manifests a Ritual, Sorcerous Invigoration heals D3 wounds. If the bearer heals as a result, it can add 3 to the number of wounds healed.',unit);break;
    case '000010968003':cue('Movement','own','during','At the start or end of the Sorcerer’s move, choose friendly Sekhetar Robots within 6″ of its formation. Their ranged attacks gain +1 Ballistic Skill until your next turn starts.',roots(robots.filter(g=>g.ranged)));break;
    case '000010209004':cue('Command','own','during','Choose one friendly Thousand Sons Vehicle model within 6″ of the bearer. It regains up to D3 wounds.',roots(vehicles));break;
-   case '000010197004':cue('Pre-battle','either','end','After both armies deploy, redeploy up to three friendly Thousand Sons units. They may go into Strategic Reserves regardless of existing Reserves.',roots(sons));break;
+   case '000010197004':{
+    const targets=redeployableRoots(army,roster,sons);
+    if(targets.length)cue('Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to three friendly Thousand Sons units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000010205004':
     if(f.root!==bearer)for(const p of attacks)cue(p,p==='Fight'?'either':'own','during','While the bearer leads, add 1 to the Hit rolls of Rubricae models in its formation.',f.members.filter(s=>tag(s,'RUBRICAE')&&(p==='Fight'||thousandSonsHasRangedWeapon(s))));break;
    case '000009741004':if(psychicWeapons(bearer,'Shooting').length)cue('Shooting','own','during','While the whole formation is within the Flow of Magic, add 3 Attacks to ranged Psychic weapons equipped by the bearer.');break;

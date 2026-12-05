@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import {canDeclareCharge} from './core-stratagems-11th';
@@ -193,7 +194,10 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
     break;
    case 'Masters of the Maelstrom':
     if(contains('Garreon the Corpsemaster'))add('Choice Samples',[['Command','own','during']],'While the actual Garreon the Corpsemaster model survives on the battlefield, choose one option in your Command phase: return one destroyed non-Character model to this formation, or gain 1CP if a friendly Heretic Astartes Infantry unit below Starting Strength is within 3″ of this formation. The options are mutually exclusive; the normal additional-CP limit applies.',formation);
-    add('Fleet Command',[['Pre-battle','either','during']],'After both armies deploy, if this Masters of the Maelstrom unit or its transport is on the battlefield, select up to three friendly Heretic Astartes formations and redeploy them. You may put those formations into Strategic Reserves regardless of how many units are already there.',ha);
+   {
+    const targets=redeployableRoots(army,roster,haGroups);
+    if(targets.length)add('Fleet Command',[['Pre-battle','either','during']],redeploymentText('After both armies deploy, if this Masters of the Maelstrom unit or its transport is on the battlefield, redeploy up to three Heretic Astartes units. The selected units may enter Strategic Reserves regardless of the number already there.',targets),targets.map(s=>s.id));
+   }
     add('Plunder',eachPhase,'Once per battle, after this formation ends a Normal move, choose one visible enemy unit within 12″ of this formation. On a D6 result of 2+, that enemy suffers D3+1 mortal wounds. This can follow an eligible Normal move outside your Movement phase; it does not follow an Advance, surge or charge.',formation);break;
    case 'Maulerfiend':add('Siege Crawler',[['Movement','either','during'],['Charge','own','during']],'You may ignore any or all modifiers to this Maulerfiend’s Move characteristic and its Advance and Charge rolls.');break;
    case 'Mutilators':add('Crushing Charge',chargeSteps,'You may re-roll this formation’s Charge rolls. After it makes a Charge move, choose one enemy unit and roll one D6 for each model in this formation engaged with that enemy; each 4+ inflicts D3 mortal wounds. Count the engaged models, including attached models.',formation);break;

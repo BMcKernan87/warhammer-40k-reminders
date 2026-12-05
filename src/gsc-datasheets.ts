@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import {incomingRangedWindows,incomingAttackWindows} from './faction-card-profiles';
 import {firingDeckWeaponText} from './knight-card-rules';
 import {snapTargetProtection} from './snap-shooting';
@@ -83,7 +84,10 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    once(s,'Mind Control (Psychic)',['Shooting','opponent','start'],'Choose one Magus for the army and one enemy within 18″. The chosen Magus may use its Psychic Familiar once per battle to extend this to 24″. Roll D6: on 1 the Magus suffers D3 mortal wounds, on 2–5 the target’s attacks take −1 to Hit this phase, on 6 also subtract 1 from their Wound rolls.');break;
   case 'Primus':
    if(leading)for(const st of [ownShoot,fight])if(st===fight||hasGun(group))add('Cult Demagogue',st,'While the Primus survives, add 1 to this attached formation’s Hit rolls.');
-   once(s,'Decoys and Misdirection',['Pre-battle','either','end'],'After both armies deploy, redeploy up to three of your Genestealer Cults units. They may enter Strategic Reserves regardless of the starting reserve limit.',all);break;
+   {
+    const targets=redeployableRoots(army,roster,groups);
+    if(targets.length)once(s,'Decoys and Misdirection',['Pre-battle','either','end'],redeploymentText('After both armies deploy, redeploy up to three Genestealer Cults units. You may put the selected units in Strategic Reserves regardless of the number of units already there.',targets),targets.map(s=>s.id));
+   }break;
   case 'Acolyte Iconward':
    if(leading)phaseRule('Nexus of Devotion','While the Iconward survives, every model in this formation has Feel No Pain '+(body.unit==='Hybrid Metamorphs'?'4+':'5+')+'. Roll once per wound it would lose.');
    if(ambush.length)for(const phase of PHASES)once(s,'Summon the Cult',[phase,'either','during'],'Once per battle across your army when enemy movement would remove a Cult Ambush marker, move it within 12″ of any Iconward on the battlefield and more than 8″ horizontally from all enemy units. If placement is impossible, remove the marker without spending this use.');break;

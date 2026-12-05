@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {knightJoinedBodyguard} from './leader-eligibility';
@@ -151,7 +152,11 @@ export function agentDetachmentReminders(army:ArmySelection,roster:readonly Rost
     emit('Movement','opponent','end','Rapid Ingress costs 0CP when targeting the bearer’s unit. It may arrive using Deep Strike subject to the normal arrival rules.',[form.root]);
     break;
    case '000009138003':emit('Pre-battle','either','start','At the start of Declare Battle Formations give up to three Voidfarers units Deep Strike. Characters attached to selected units gain it as well.',t.voidfarers);break;
-   case '000009130003':emit('Pre-battle','either','end','After both players finish deployment, redeploy up to three Agents units. Any may enter Strategic Reserves, regardless of how many units are already there.',t.all);break;
+   case '000009130003':{
+    const targets=redeployableRoots(army,roster,t.all);
+    if(targets.length)emit('Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to three Agents of the Imperium units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000009134003':
     emit('Pre-battle','either','during','Improve the bearer’s Leadership and Wounds characteristics by 1.');
     for(const phase of phases)emit(phase,'either','start','Once per battle, choose one friendly battle-shocked unit within 12″ of the bearer. It recovers from Battle-shock.',t.all);

@@ -1,3 +1,4 @@
+import {redeploymentCondition} from './redeployment';
 import {isSpaceMarineFaction} from './space-marines-factions';
 import {spaceMarineAgentName} from './space-marines-data';
 import {spaceMarineCargoFormations} from './space-marines-transports';
@@ -109,7 +110,7 @@ export function assignedAgentReminders(army:ArmySelection):GeneratedReminder[]{
       const attached=group.members.filter(s=>s.attachedTo).map(s=>s.id);
       return group.root.id+(attached.length?' (with '+attached.join(', ')+')':'');
      });
-     emit('warrant','Warrant of Trade','Pre-battle','After both armies deploy, redeploy up to D3 friendly Imperium Battleline units. Each attached formation counts as one unit. They may enter Strategic Reserves even beyond its normal allowance. Eligible units: '+names.join('; ')+'.','either','during',[...new Set([squad.id,...recipients.map(g=>g.root.id)])]);
+     emit('warrant','Warrant of Trade','Pre-battle','After both armies deploy, redeploy up to D3 friendly Imperium Battleline units. Each attached formation counts as one unit. They may enter Strategic Reserves regardless of the number of units already there. '+redeploymentCondition+' Eligible units: '+names.join('; ')+'.','either','during',[...new Set([squad.id,...recipients.map(g=>g.root.id)])]);
     }
    }
    emit('serum','Healing Serum','Command','While the Rejuvenat Adept is alive, if its unit is below Starting Strength, return up to D3 destroyed non-Character models to that unit.','own','start',formation);

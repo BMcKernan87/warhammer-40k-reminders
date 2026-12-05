@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -234,8 +235,8 @@ export function tyranidDetachmentReminders(army:ArmySelection,roster:readonly Ro
   const ownSnap=(body:string,units:readonly RosterInstance[]=[bearer])=>{if(guns.length&&!kw(f,'TITANIC'))add('Movement','opponent','If the bearer uses Fire Overwatch: '+body,'end',units);};
   switch(upgrade.id){
    case '000008348002':case '000010147003':case '000008417005':{
-    const recipients=upgrade.id==='000008417005'?vanguard:tyr;
-    if(recipients.length)add('Pre-battle','either','After both players deploy, redeploy up to three '+(upgrade.id==='000008417005'?'Vanguard Invader':'Tyranids')+' formations. They can enter Strategic Reserves regardless of how many units are already there. Move the entire attached formation together. Eligible formations: '+names(recipients)+'.','during',[bearer,...roots(recipients)]);
+    const recipients=redeployableRoots(army,roster,upgrade.id==='000008417005'?vanguard:tyr);
+    if(recipients.length)add('Pre-battle','either',redeploymentText('After both armies deploy, redeploy up to three '+(upgrade.id==='000008417005'?'Vanguard Invader':'Tyranids')+' units. They may enter Strategic Reserves regardless of the number already there.',recipients),'during',[bearer,...recipients]);
     break;
    }
    case '000008348003':{

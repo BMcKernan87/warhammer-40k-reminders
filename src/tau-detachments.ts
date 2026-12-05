@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -226,7 +227,11 @@ export function tauDetachmentReminders(army:ArmySelection,roster:readonly Roster
     else if(guns.length)normalFire('From battle round 3 onwards, only the bearer’s ranged attacks gain +1 to Wound; its Torrent weapons already hit automatically.',[bearer]);
     if(guns.length&&!kw(f,'TITANIC'))add('Movement','opponent','If the bearer uses Fire Overwatch, only its ranged attacks retain +1 to Wound from battle round 3 onwards. Snap shooting ignores the Hit modifier.','end',[bearer]);break;
    }
-   case '000008442004':add('Pre-battle','either','After both players deploy, select up to three T’au formations and redeploy them. They may enter Strategic Reserves regardless of how many units are already there. Eligible formations: '+names(tau)+'.','during',[bearer,...roots(tau)]);break;
+   case '000008442004':{
+    const targets=redeployableRoots(army,roster,tau);
+    if(targets.length)add('Pre-battle','either',redeploymentText('After both players deploy, redeploy up to three T’au Empire units. They may enter Strategic Reserves regardless of the number already there.',targets),'during',[bearer,...targets]);
+    break;
+   }
    case '000008821004':if(leading){add('Movement','own','While the Kroot Trail Shaper survives and leads this formation, all its models gain +3″ Move and its ranged weapons have Assault.');if(ranged(f))add('Shooting','own','While the Kroot Trail Shaper survives and leads this formation, its ranged weapons have Assault and can fire after Advancing.');}break;
    case '000008811004':
     add('Start of battle round','either','At the start of the first battle round, before the first turn, select one objective. While this bearer remains on the battlefield, friendly T’AU EMPIRE models within range of that objective gain +1 Objective Control.','start',[bearer,...roots(tau)]);

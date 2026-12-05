@@ -1,3 +1,4 @@
+import {redeploymentCandidates,redeploymentText} from './redeployment';
 import {snapTargetProtection} from './snap-shooting';
 import {chapterBattleFormations,chapterFormationKeywords,chapterPartWeapons,type ChapterSplitPart} from './space-marine-chapters-splits';
 import {spaceMarineCards} from './space-marines-card-data';
@@ -423,7 +424,11 @@ export function spaceMarineUpgradeReminders(army:ArmySelection,roster:readonly R
     row('action-move','Movement','own','during','When this upgraded formation makes an Advance or Fall Back, that particular move does not prevent it from starting an action.');
     row('action','Shooting','own','during','A qualifying Advance or Fall Back by this upgraded formation does not prevent it from starting an otherwise legal action. This enhancement does not also permit shooting while performing that action.');break;
    case '000010759004':case '000011228002':
-    row('redeploy','Pre-battle','either','during','After both players have deployed, redeploy up to three friendly Astartes Infantry formations. You may put the chosen formations in Strategic Reserves regardless of how many are already there. Apply redeployment to the whole actual Attached formation. Eligible formations: '+names(infantry)+'.',infantry);break;
+    {
+     const onTable=redeploymentCandidates(army,roster);
+     const targets=infantry.filter(g=>onTable(g.root));
+     if(targets.length)row('redeploy','Pre-battle','either','during',redeploymentText('After both armies deploy, redeploy up to three friendly Adeptus Astartes Infantry units. The selected units may enter Strategic Reserves regardless of the number already there.',targets.map(g=>g.root)),targets);
+    }break;
    case '000010759005':
     if(ranged(f)){
      row('cover','Shooting','either','during','This upgraded formation’s ranged weapons have Ignores Cover.');

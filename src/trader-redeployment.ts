@@ -1,3 +1,4 @@
+import {redeploymentCandidates} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {RosterInstance} from './roster-instances';
 import {knightAllyFormations} from './knight-ally-formations';
@@ -30,9 +31,10 @@ function hostKeywords(army:ArmySelection,squad:RosterInstance):Set<string>{
 
 /** Warrant of Trade resolves after deployment, when attachments and declared splits already exist. */
 export function traderRedeployments(army:ArmySelection,roster:readonly RosterInstance[]){
+ const onTable=redeploymentCandidates(army,roster);
  const battleline=(tags:Set<string>)=>tags.has('IMPERIUM')&&tags.has('BATTLELINE');
  if(isSpaceMarineFaction(army.faction)){
-  return chapterBattleFormations(army,roster).filter(group=>battleline(chapterFormationKeywords(army,group,roster)));
+  return chapterBattleFormations(army,roster).filter(group=>onTable(group.root)&&battleline(chapterFormationKeywords(army,group,roster)));
  }
- return knightAllyFormations(army,roster).groups.filter(group=>battleline(new Set(group.members.flatMap(s=>[...hostKeywords(army,s)]))));
+ return knightAllyFormations(army,roster).groups.filter(group=>onTable(group.root)&&battleline(new Set(group.members.flatMap(s=>[...hostKeywords(army,s)]))));
 }

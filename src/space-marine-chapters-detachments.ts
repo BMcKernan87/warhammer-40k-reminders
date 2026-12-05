@@ -1,3 +1,4 @@
+import {redeploymentCandidates,redeploymentText} from './redeployment';
 import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -312,7 +313,11 @@ export function chapterUpgradeReminders(army:ArmySelection,roster:readonly Roste
     own('wounds','Pre-battle','either','during','Only '+model+' has +2 Wounds. Other models in this mixed or Attached unit retain their own Wounds characteristics.');
     own('melee','Fight','either','during','Only '+model+' gains +1 Strength on melee attacks. Attached Bodyguards and other models do not inherit the personal bonus.');break;
    case '000010269002':
-    row('redeploy','Pre-battle','either','during','After both players deploy, redeploy up to three friendly Blood Claws, Thunderwolf Cavalry or Wulfen formations. You may place them in Strategic Reserves regardless of how many units are already there. Redeploy each whole actual Attached formation and retain any separate reserve points and setup restrictions. Eligible formations: '+names(beastslayers)+'.',beastslayers);break;
+    {
+     const onTable=redeploymentCandidates(army,roster);
+     const targets=beastslayers.filter(g=>onTable(g.root));
+     if(targets.length)row('redeploy','Pre-battle','either','during',redeploymentText('After both armies deploy, redeploy up to three friendly Blood Claws, Thunderwolf Cavalry or Wulfen units. They may enter Strategic Reserves regardless of the number already there. When doing so, retain any separate reserve points and setup restrictions.',targets.map(g=>g.root)),targets);
+    }break;
    case '000010269003':
     row('wulfen','Pre-battle','either','during','Every actual model in this bearer’s formation gains Wulfen and +2″ Move while the enhancement bearer survives. An actual Leader-capable bearer also gains the printed Leader permission for Wulfen and Wulfen with Storm Shields; this does not turn a roleless or Support-only unit into a Leader.');
     for(const phase of ['Movement','Shooting','Charge','Fight'] as const)row('move',phase,'either','during','While '+model+' survives, every actual model in this formation has Wulfen and +2″ Move. Use the modified Move characteristic for a permitted move that uses it; do not add 2″ to a separately fixed Surge, reactive move, Pile In or Consolidation limit.');break;
@@ -322,7 +327,11 @@ export function chapterUpgradeReminders(army:ArmySelection,roster:readonly Roste
     row('ingress','Movement','opponent','end','Once per battle round, per army, you may target this Terminator Captain’s actual formation with Rapid Ingress regardless of other uses of that Stratagem this phase, at −1 CP. This use does not prevent uses on other units this phase. This is one combined allowance shared with the enhancement’s Heroic Intervention option; retain all normal timing, reserve-arrival and placement requirements.');
     row('intervention','Charge','opponent','end','Once per battle round, per army, you may target this Terminator Captain’s actual formation with Heroic Intervention regardless of other uses of that Stratagem this phase, at −1 CP. This use does not prevent uses on other units this phase. This is the same combined allowance as its Rapid Ingress option; retain normal target and charge requirements.');break;
    case '000010660004':
-    row('redeploy','Pre-battle','either','during','After both players deploy, redeploy up to three friendly Astartes formations. You may place them in Strategic Reserves regardless of how many units are already there. Redeploy each whole actual Attached formation and retain any separate reserve points and setup restrictions. Eligible formations: '+names(astartes)+'.',astartes);break;
+    {
+     const onTable=redeploymentCandidates(army,roster);
+     const targets=astartes.filter(g=>onTable(g.root));
+     if(targets.length)row('redeploy','Pre-battle','either','during',redeploymentText('After both armies deploy, redeploy up to three friendly Adeptus Astartes units. They may enter Strategic Reserves regardless of the number already there. When doing so, retain any separate reserve points and setup restrictions.',targets.map(g=>g.root)),targets);
+    }break;
    case '000010660005':
     if(melee(f))row('lance','Fight','either','during','While the actual Wolf Guard Battle Leader enhancement bearer survives, this formation’s melee attacks have Lance, giving +1 to Wound if it charged this turn.');break;
   }

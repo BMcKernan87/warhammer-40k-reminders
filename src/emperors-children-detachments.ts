@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -226,7 +227,11 @@ export function emperorsChildrenDetachmentReminders(army:ArmySelection,roster:re
     }break;
    }
    case '000010018004':for(const p of phases)cue(p,'either','during','Re-roll Leadership and Battle-shock tests for the bearer’s formation. While Favoured Champions, its models also gain 1 Objective Control.',unit);break;
-   case '000009998004':cue('Pre-battle','either','end','After both armies deploy, redeploy up to two friendly Emperor’s Children units. They may enter Strategic Reserves regardless of the number of units already there.',roots(ec));break;
+   case '000009998004':{
+    const targets=redeployableRoots(army,roster,ec);
+    if(targets.length)cue('Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to two friendly Emperor’s Children units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000010654004':cue('Fight','either','start','Choose an enemy engaged with the bearer. It takes a Battle-shock test at −1.');break;
    case '000010006004':cue('Shooting','opponent','during','Once per turn after enemy shooting, an Emperor’s Children unit hit within 9″ of the bearer can embark in a compatible Transport if wholly within 6″. Possible carriers: '+cargo.map(f=>f.root.id+' with '+names(carriers(f))).join('. ')+'.',roots(cargo));break;
    case '000010002005':cue('Fight','either','end','Once per battle, if the bearer is engaged with at least three enemy models, it can fight a second time. Choose Lethal Hits or Sustained Hits 1 for those attacks using Exquisite Swordsmanship.');break;
