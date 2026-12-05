@@ -103,7 +103,7 @@ it('grants intervening cover from only the fitted Speed Freeks unit in either pl
  const equipped={...a,upgrades2026:{'Warbikers#2':'Smoky Gubbinz'}};
  const cards=sheet(equipped).filter(r=>r.title.endsWith(' · Smoky Gubbinz'));
  expect(cards.map(r=>[r.window,r.turn,r.timing])).toEqual([['Shooting','either','during'],['Movement','either','during']]);
- expect(cards.every(r=>r.units?.join()==='Warbikers#2'&&r.summary.includes('either army')&&r.summary.includes('prevents an attacker'))).toBe(true);
+ expect(cards.every(r=>r.units?.join()==='Warbikers#2'&&r.summary.includes('either army')&&r.summary.includes('target unit is not fully visible to the attacking model'))).toBe(true);
  expect(new Set(cards.map(r=>r.id)).size).toBe(2);
  expect(sheet(a).some(r=>r.title.endsWith(' · Smoky Gubbinz'))).toBe(false);
 });

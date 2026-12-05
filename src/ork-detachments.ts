@@ -223,7 +223,7 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
    case '000011136002':for(const phase of ['Movement','Shooting'] as const)upon(phase,'either','during','When an enemy checks whether it can see this unit, the upgraded Gretchin formation reduces its detection range by 3″.',unit);break;
    case '000011132002':upon('Pre-battle','either','end','After deployment, redeploy up to three friendly Orks Infantry units, including into Strategic Reserves regardless of how many units are already there.',infantry);break;
    case '000008872002':
-    for(const phase of ['Shooting','Movement'] as const)upon(phase,'either','during','When a model in this upgraded unit prevents an attacker from fully seeing its target, the target has the Benefit of Cover against that attack. This can protect either army. For ranged attacks cover worsens BS by 1. Snap shooting still uses its fixed Hit threshold.');
+    for(const phase of ['Shooting','Movement'] as const)upon(phase,'either','during','If the target unit is not fully visible to the attacking model because a model from this upgraded unit blocks its view, the target has the Benefit of Cover against that attack. This can protect either army. Cover worsens ranged Ballistic Skill by 1. Snap shooting uses its fixed Hit threshold.');
     break;
    case '000010799002':
     if(passengers(bearer).some(s=>tagged(get(s),'BIG MEK')))upon('Shooting','own','during','While a Big Mek is embarked, the Wagon’s ranged attacks ignore cover, and also gain Sustained Hits 1 while the Wagon is riled up.');break;
