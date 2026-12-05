@@ -132,7 +132,8 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
  if(has('Windrider Host')){
   card('wind-reserves','Ride the Wind · initial Reserves','Pre-battle','either','during','During Declare Battle Formations, you may place Asuryani Mounted and Vypers formations in Reserves; they arrive using Strategic Reserves placement. This permission does not waive the overall reserve limit. Windriders gain Battleline.',wind,'000009902');
   card('wind-arrive','Ride the Wind · reserve arrival','Movement','either','during','For these Asuryani Mounted and Vypers formations’ reserve setup, treat the battle round as one higher. The current FAQ permits arrival in the first battle round, including Rapid Ingress in the opponent’s first turn; apply the placement rules for the increased round.',wind,'000009902');
-  card('wind-return','Ride the Wind · return to Reserves','End of opponent turn','opponent','end','Remove up to 1/2/3 unengaged Asuryani Mounted or Vypers formations to Strategic Reserves in Incursion/Strike Force/Onslaught respectively.',wind,'000009902');
+  const limit=Math.min(wind.length,army.battleSize2026==='Incursion'?1:2);
+  card('wind-return','Ride the Wind · return to Reserves','End of opponent turn','opponent','end','At the end of the opponent’s turn, remove up to '+limit+' unengaged '+(limit===1?'formation':'formations')+' from the listed Asuryani Mounted and Vypers units on the battlefield and place them in Strategic Reserves.',wind,'000009902');
  }
  if(has('Spirit Conclave')){
   const originalPsykers=original.filter(s=>aeldariKeywords(army,s).has('ASURYANI')&&aeldariKeywords(army,s).has('PSYKER'));
@@ -160,11 +161,11 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
   card('reprisal','Strength from Death · Lethal Reprisal','Fight','either','start','Select one non-Titanic Ynnari formation below Starting Strength; it gains Fights First until phase end.',ynnari.filter(f=>!kw(f,'TITANIC')),'000009918');
  }
  if(has('Seer Council')){
-  card('fate-pool','Strands of Fate · Fate dice pool','Start of battle round','either','start','At the start of battle round 1, roll 3/6/9 Fate dice for Incursion/Strike Force/Onslaught and retain their results in a pool. When using a Seer Council Stratagem, you may discard a matching die to reduce that use by 1 CP: 1 Presentiment of Dread; 2 Forewarned; 3 Unshrouded Truth; 4 Fate Inescapable; 5 Isha’s Fury; 6 Psychic Shield. These dice pay for those Stratagems; they do not replace attack or saving rolls.',originalForms,'000009922');
+  card('fate-pool','Strands of Fate · Fate dice pool','Start of battle round','either','start','At the start of battle round 1, roll '+(army.battleSize2026==='Incursion'?3:6)+' Fate dice and retain their results in a pool. When using a Seer Council Stratagem, you may discard a matching die to reduce that use by 1 CP: 1 Presentiment of Dread; 2 Forewarned; 3 Unshrouded Truth; 4 Fate Inescapable; 5 Isha’s Fury; 6 Psychic Shield. These dice pay for those Stratagems; they do not replace attack or saving rolls.',originalForms,'000009922');
  }
  if(has('Aspect Host')){
-  for(const phase of ['Shooting','Fight'] as const)card('path','Path of the Warrior',phase,phase==='Fight'?'either':'own','during','When this Aspect Warriors or Avatar of Khaine formation is selected to shoot or fight, choose to re-roll Hit rolls of 1 or Wound rolls of 1 for its attacks until phase end. Mantle of Wisdom can grant both to its eligible bearer’s formation.',aspect.filter(phase==='Fight'?melee:ranged),'000009926');
-  snap('path-snap','Path of the Warrior · snap shooting','When selected to shoot during Fire Overwatch, choose to re-roll Hit rolls of 1 or Wound rolls of 1 until phase end. Re-rolls still apply to snap shooting, but Critical Hits cannot occur.',aspect,'000009926');
+  for(const phase of ['Shooting','Fight'] as const)card('path','Path of the Warrior',phase,phase==='Fight'?'either':'own','during','When this Aspect Warriors or Avatar of Khaine formation is selected to shoot or fight, choose to re-roll Hit rolls of 1 or Wound rolls of 1 for its attacks until phase end.',aspect.filter(phase==='Fight'?melee:ranged),'000009926');
+  snap('path-snap','Path of the Warrior · snap shooting','When this formation fires Overwatch, choose the Path of the Warrior option to re-roll Wound rolls of 1 until phase end. Snap shooting prohibits Hit re-rolls.',aspect,'000009926');
  }
  if(has('Serpent’s Brood')){
   const mounted=harlequins.filter(f=>kw(f,'MOUNTED')||kw(f,'VEHICLE'));
@@ -331,7 +332,7 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
    case '000009927003':
     if(aspectLead){
      for(const phase of ['Shooting','Fight'] as const)row('wisdom',phase,phase==='Fight'?'either':'own','during','When this bearer’s Aspect Warriors formation is selected to shoot or fight, its models receive both Path of the Warrior abilities: re-roll Hit rolls of 1 and Wound rolls of 1 until phase end. '+leaderPersistence);
-     if(ranged(f))row('wisdom-snap','Movement','opponent','end','When selected to shoot during Fire Overwatch, this eligible bearer’s formation receives both Path of the Warrior re-rolls until phase end. Re-rolls apply to snap shooting. '+leaderPersistence);
+     if(ranged(f))row('wisdom-snap','Movement','opponent','end','When this bearer’s formation fires Overwatch, Mantle of Wisdom lets it re-roll Wound rolls of 1 until phase end. Snap shooting prohibits Hit re-rolls. '+leaderPersistence);
     }break;
    case '000009899003':ownRow('token','Start of battle round','either','start','Receive 1 additional Battle Focus token if this bearer is on the battlefield or is embarked in a Transport on the battlefield. A bearer and its Transport both in Reserves do not supply the token.');break;
    case '000011048003':

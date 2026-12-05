@@ -204,3 +204,30 @@ describe('Aeldari upgrades, source expiry and model scopes',()=>{
   expect(remaining.every(r=>r.summary.includes('next Command phase starts'))).toBe(true);
  });
 });
+
+it('uses the mustered battle size and eligible formations for Windrider returns and the Seer Council pool',()=>{
+ const bikes=force(['Windrider Host'],'Windriders','Windriders','Vypers','Guardian Defenders');
+ const seers=force(['Seer Council'],'Farseer','Guardian Defenders');
+ for(const [battleSize2026,limit,dice] of [['Incursion',1,3],['Strike Force',2,6]] as const){
+  const wind=rows({...bikes,battleSize2026}).find(r=>r.title==='Ride the Wind · return to Reserves')!;
+  expect(wind).toMatchObject({window:'End of opponent turn',turn:'opponent',timing:'end'});
+  expect(wind.summary).toContain('up to '+limit+' unengaged');expect(wind.summary).not.toMatch(/Onslaught|1\/2\/3/);
+  expect(wind.units).toEqual([id('Windriders'),id('Windriders',2),id('Vypers')]);
+  const fate=rows({...seers,battleSize2026}).find(r=>r.title==='Strands of Fate · Fate dice pool')!;
+  expect(fate.summary).toContain('round 1, roll '+dice+' Fate dice');expect(fate.summary).toContain('reduce that use by 1 CP');
+  expect(fate.summary).not.toMatch(/Onslaught|3\/6\/9/);
+ }
+ const one=rows(bikes,[unit(bikes,'Vypers')]).find(r=>r.title==='Ride the Wind · return to Reserves')!;
+ expect(one.summary).toContain('up to 1 unengaged formation');
+ expect(rows(bikes,[unit(bikes,'Guardian Defenders')]).some(r=>r.title==='Ride the Wind · return to Reserves')).toBe(false);
+});
+it('allows only Wound re-rolls for Aspect Host Overwatch, including the equipped Mantle leader',()=>{
+ const a=equip(join(force(['Aspect Host'],'Autarch','Dire Avengers'),'Autarch','Dire Avengers'),'Autarch','Mantle of Wisdom');
+ for(const source of ['000009926','000009927003']){
+  const snap=by(a,source).filter(r=>r.window==='Movement'&&r.turn==='opponent');
+  expect(snap).toHaveLength(1);expect(snap[0].summary).toContain('re-roll Wound rolls of 1');
+  expect(snap[0].summary).not.toMatch(/re-roll Hit rolls|both Path of the Warrior re-rolls/);
+  expect(by(a,source).find(r=>r.window==='Shooting')!.summary).toContain('re-roll Hit rolls of 1');
+ }
+ expect(by({...a,upgrades2026:{}},'000009927003')).toEqual([]);
+});

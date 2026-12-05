@@ -284,3 +284,21 @@ describe('CSM formations, physical bearers and conditional attack windows',()=>{
   expect(by(a,'000008976005')[0].summary).toContain('own attacks');
  });
 });
+
+it('applies separate Deceptor pools and limits Warp Portals to the present unengaged candidates',()=>{
+ const deceptors=force(['Deceptors'],legion,legion,legion,cult,cult,cult,'Chaos Lord',chosen);
+ const warp=force(['Warpstrike Champions'],'Chaos Terminator Squad','Obliterators','Mutilators',legion);
+ for(const [battleSize2026,pool,portals] of [['Incursion',2,1],['Strike Force',3,2]] as const){
+  const rule=named({...deceptors,battleSize2026},'Masters of Misdirection')[0];
+  expect(rule.summary).toContain('up to '+pool+' Legionaries units');expect(rule.summary).toContain('up to '+pool+' Cultist Mob units');
+  expect(rule.units).not.toContain(id('Chaos Lord'));expect(rule.summary).toContain('attached non-Epic Character units');
+  const recall=named({...warp,battleSize2026},'Warp Portals')[0];
+  expect(recall).toMatchObject({window:'End of opponent turn',turn:'opponent',timing:'end'});
+  expect(recall.summary).toContain('up to '+portals+' listed');expect(recall.units).not.toContain(id(legion));
+ }
+ const single=force(['Deceptors'],legion,chosen);
+ expect(named(single,'Masters of Misdirection')[0].summary).toContain('up to 1 Legionaries unit (Legionaries#1)');
+ expect(named(single,'Masters of Misdirection')[0].summary).not.toContain('Cultist Mob');
+ expect(named(force(['Warpstrike Champions'],legion),'Warp Portals')).toEqual([]);
+ expect(named(force(['Warpstrike Champions'],'Obliterators',legion),'Warp Portals')[0].summary).toContain('up to 1 listed formation');
+});

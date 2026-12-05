@@ -155,3 +155,26 @@ test('Windrider editor preserves the Farseer-to-Support-to-Bodyguard chain and p
  const shield=await gearChoice(page,{unit:'Shining Spears',owner:'Shining Spear Exarch ·',items:['Shimmershield']});await expect(shield.field).toHaveValue(shield.option.value);
  await expect(page.getByLabel('Select unit',{exact:true}).locator('option').filter({hasText:/^Vypers$/})).toHaveCount(1);await expect(page.getByLabel('Select unit',{exact:true}).locator('option').filter({hasText:/^Vyper$/})).toHaveCount(0);
 });
+
+test('Seer Council uses the saved battle size for its initial Fate pool in the phase sheet and print',async({page})=>{
+ await page.goto('./');
+ await page.getByLabel('Army faction',{exact:true}).selectOption('Aeldari');
+ await page.getByLabel('2026 battle size',{exact:true}).selectOption('Incursion');
+ await page.getByRole('checkbox',{name:/^Seer Council —/}).check();
+ await page.getByLabel('Select unit',{exact:true}).selectOption('Farseer');
+ await page.getByRole('button',{name:'Add',exact:true}).click();
+ for(const [size,dice] of [['Incursion',3],['Strike Force',6]] as const){
+  await page.reload();
+  await page.getByLabel('2026 battle size',{exact:true}).selectOption(size);
+  await page.reload();
+  await expect(page.getByLabel('2026 battle size',{exact:true})).toHaveValue(size);
+  await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+  await page.getByLabel('Show phase').selectOption('Start of battle round');
+  const title='Strands of Fate · Fate dice pool';
+  await expect(phaseCard(page,title)).toContainText('roll '+dice+' Fate dice');
+  await expect(phaseCard(page,title)).not.toContainText('Onslaught');
+  await page.emulateMedia({media:'print'});
+  await expect(printCard(page,title)).toContainText('roll '+dice+' Fate dice');
+  await page.emulateMedia({media:'screen'});
+ }
+});
