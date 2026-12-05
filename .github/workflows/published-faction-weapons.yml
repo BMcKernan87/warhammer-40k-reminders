@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'scripts/import-*.mjs'
+      - scripts/compare-generated-weapons.mjs
       - scripts/printed-weapon-statline.mjs
       - scripts/check-faction-weapon-sheets.mjs
       - scripts/check-faction-defence-sheets.mjs
