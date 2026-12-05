@@ -97,7 +97,18 @@ test('desktop 2,000-point Tallyband limits borrowed Contagion to qualifying daem
  await expect(contagion).toContainText('Nurglings#1');
  await expect(contagion).toContainText('Poxwalkers#1');
  await expect(contagion).not.toContainText('War Dog Huntsman#1');
+ await page.getByLabel('Show phase').selectOption('Shooting');
+ await page.getByLabel('Show turn').selectOption('opponent');
+ const reprisal=phaseCard(page,'Inflamed Reprisal');
+ await expect(reprisal).toContainText('Plagueburst mortar');
+ await expect(reprisal).toContainText('Lethal Hits');
+ await expect(reprisal).not.toContainText('Indirect Fire (');
+ const rot=phaseCard(page,'Nurgle’s Rot · rotted target');
+ await expect(rot).toContainText('the attacker is the rotted enemy');
+ await expect(rot).toContainText('Mortarion#1');
+ await expect(rot).not.toContainText('War Dog Huntsman#1');
  await page.emulateMedia({media:'print'});
+ await expect(printCard(page,'Nurgle’s Rot · rotted target')).toHaveCount(4);
  await expect(printCard(page,choose)).toBeVisible();
  await verifyPrint(page,info);
 });

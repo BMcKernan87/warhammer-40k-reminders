@@ -98,6 +98,19 @@ describe('Final Day personal triggers in the correct turn and phase',()=>{
   expect(melee.find(r=>r.title==='Death Blow')?.summary).toMatch(/Prime.*4\+.*then remove/);
   expect(melee.find(r=>r.title==='Paroxysm')).toMatchObject({window:'Fight',timing:'start',turn:'either',summary:expect.stringMatching(/visible.*12″.*D3.*Attacks/)});
  });
+ it('keeps allied Tyranid saves and cover in normal reaction windows and checks the Neurolictor aura against the enemy firing',()=>{
+  const armyCards=rows(entry('Neurolictor'),entry('Lictor'),entry('Winged Hive Tyrant'));
+  for(const [window,turn] of [['Movement','own'],['Movement','opponent'],['Shooting','own'],['Shooting','opponent']] as const){
+   const incoming=armyCards.filter(r=>r.window===window&&r.turn===turn&&r.timing==='during');
+   expect(incoming.find(r=>r.title==='Stealth')?.units).toContain('Lictor#1');
+   expect(incoming.find(r=>r.title==='Lone Operative')?.units).toContain('Neurolictor#1');
+   const saved=incoming.filter(r=>r.title==='Invulnerable save');
+   expect(saved.flatMap(r=>r.units)).toEqual(['Neurolictor#1','Winged Hive Tyrant#1']);
+   expect(incoming.some(r=>r.title.startsWith('Psychological Saboteur')&&r.summary.includes('enemy’s Hit rolls'))).toBe(true);
+  }
+  expect(new Set(armyCards.map(r=>r.id)).size).toBe(armyCards.length);
+  expect(finalDayIntrinsicReminders(army([entry('Neurolictor')],'Brood Brother Auxilia'))).toEqual([]);
+ });
  it('shows spawned Rippers only with a Parasite, preserving the ovipositor trigger, placement and conditional OC effect',()=>{
   const cards=rows(entry('Parasite Of Mortrex'));
   expect(cards.find(r=>r.title==='Parasitic Infection')).toMatchObject({window:'Fight',turn:'either',summary:expect.stringMatching(/Infantry model.*ovipositor.*D3-model.*within 3″.*no other enemy/)});

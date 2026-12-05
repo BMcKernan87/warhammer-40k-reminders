@@ -15,6 +15,28 @@ async function expectBudget(page:Page,points:number){
  await expect(page.getByText('Recorded 11th-edition total: '+points+' points',{exact:true})).toBeVisible();
  await expect(page.getByRole('region',{name:'Roster validation findings'}).getByText('ERROR',{exact:true})).toHaveCount(0);
 }
+test('the Cult Ambush sheet offers ten Aberrants only when their saved army can fund the replacement',async({page})=>{
+ await page.goto('./');
+ await begin(page,'Xenocreed Congregation','Incursion');
+ await add(page,'Primus');await add(page,'Aberrants');
+ await page.getByLabel('Models for squad Aberrants#1',{exact:true}).selectOption('10');
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ const panel=page.getByRole('region',{name:'Phase reminders'});
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(panel.getByText(/above the starting pool/)).toBeVisible();
+ await page.getByLabel('Show phase').selectOption('Fight');
+ await expect(panel.getByText('Cult Ambush · replaced units',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Edit army'}).click();
+ await page.getByLabel('11th upgrade for squad Primus#1',{exact:true}).selectOption('Deeds That Speak to the Masses');
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Fight');
+ const card=panel.locator('.check').filter({has:page.getByText('Cult Ambush · replaced units',{exact:true})});
+ await expect(card).toContainText('Aberrants#1 (8 Resurgence points)');
+ await page.emulateMedia({media:'print'});
+ const print=page.getByRole('region',{name:'Printable army reminders'});
+ await expect(print.getByText('Cult Ambush · replaced units',{exact:true})).toHaveCount(5);
+});
 test('mobile 1,000-point Brood Brothers save two distinct full transports, a legal Support and a mandatory Patriarch',async({page})=>{
  test.setTimeout(90_000);
  await page.setViewportSize({width:390,height:844});

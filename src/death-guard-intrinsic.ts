@@ -6,13 +6,13 @@ import {deathGuardCargoFormations,deathGuardFormations} from './death-guard-tran
 import {DG_CARDS} from './dg-profiles.generated';
 import {equippedWeaponText} from './knight-card-rules';
 import {PHASES} from './engine';
-import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
+import {defenceStages,rangedDefenceStages,type ProfileStage as Step} from './faction-card-profiles';
+import type {GeneratedReminder} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
-type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'];
-const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],incomingSnap:Step=['Movement','own','end'];
-const charge:Step=['Charge','either','during'],defend=[incoming,incomingSnap,fight],eachPhase=PHASES.map((p):Step=>[p,'either','during']);
+const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'];
+const charge:Step=['Charge','either','during'],eachPhase=PHASES.map((p):Step=>[p,'either','during']);
 const sheets=new Map(DEATH_GUARD_SHEETS.map(s=>[s.unit,s]));
 const horde='Poxwalkers (Numberless Horde reinforcements)';
 const distinct=(ids:string[])=>[...new Set(ids)];
@@ -35,7 +35,7 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
  const result:GeneratedReminder[]=[];
  function emit(key:string,unit:string,title:string,steps:readonly Step[],summary:string,ids:string[]){
   if(!ids.length)return;
-  for(const [window,turn,timing] of steps)result.push({id:['11e-dg-card',key,title,window,turn,timing].join(':'),title,window,turn,timing,summary,origin:'unit',units:distinct(ids),source:sheets.get(unit)!.source});
+  for(const [window,turn,timing,savedTiming=timing] of steps)result.push({id:['11e-dg-card',key,title,window,turn,savedTiming].join(':'),title,window,turn,timing,summary,origin:'unit',units:distinct(ids),source:sheets.get(unit)!.source});
  }
  function collective(unit:string,title:string,steps:readonly Step[],summary:string,targets:string[]=[]){
   const bearers=native.filter(m=>m.unit===unit).map(m=>m.id);
@@ -88,8 +88,8 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
    case 'Chaos Predator Annihilator':
     add('Metalophagic Infection',[shoot],'After this Predator shoots, select one enemy Monster or Vehicle unit hit by its attacks. Roll one D6, adding 1 if that unit is Afflicted. On 5+ it suffers D3 mortal wounds.');break;
    case 'Daemon Prince of Nurgle':
-    add('Death Guard Defenders',[incoming,incomingSnap],'While within 3″ of friendly Death Guard Infantry, this Prince has Lone Operative. Enemy models outside 12″ cannot see it or target it with Indirect Fire.',infantry);
-    add('Miasma of Pestilence',[incoming,incomingSnap],'Models in friendly Death Guard units within 6″ of this Prince gain the Benefit of Cover when targeted by ranged attacks.',dg);break;
+    add('Death Guard Defenders',rangedDefenceStages,'While within 3″ of friendly Death Guard Infantry, this Prince has Lone Operative. Enemy models outside 12″ cannot see it or target it with Indirect Fire.',infantry);
+    add('Miasma of Pestilence',rangedDefenceStages,'When a ranged attack targets a friendly Death Guard unit within 6″ of this Prince, models in the target unit have the Benefit of Cover. Check the distance for that attack.',dg);break;
    case 'Typhus':
     led('The Destroyer Hive',[fight],'While Typhus leads this formation, enemy melee attacks targeting it take −1 to Hit.');
     add('Eater Plague',[shoot],'Choose a visible enemy within 18″ of Typhus. An unattached Lone Operative must also be within 12″. Roll one D6. On 1 Typhus’s unit suffers D3 mortal wounds. On 2–5 the enemy suffers D6, and on 6 it suffers D3+3.'+(group.root.unit==='Poxwalkers'?' Each non-Monster, non-Vehicle enemy model destroyed this way lets this formation return one destroyed Poxwalker.':''),formation);break;
@@ -125,7 +125,7 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
     add('Sevenfold Chant',[['Command','own','during']],'If this Tallyman is on the battlefield, roll 2D6. On 7+ gain 1CP.');break;
    case 'Deathshroud Terminators':{
     const leaders=group.members.filter(m=>m.id!==group.root.id&&has(m,'CHARACTER')).map(m=>m.id);
-    add('Silent Bodyguard',[...defend,shoot,snap],'While leading this Deathshroud unit, the attached Character has Feel No Pain 4+. Roll for wounds that Character would lose.',leaders);
+    add('Silent Bodyguard',[incoming,['Movement','own','during','end'],fight,shoot,['Movement','opponent','during','end'],['Command','either','during'],['Charge','either','during']],'While a Character leads these Deathshroud Terminators, roll one die each time that Character would lose a wound, including a mortal wound. On 4+ the Character keeps the wound. This protection applies only to the leading Character model.',leaders);
     add('Death Approaches',[move],'When this formation uses Deep Strike in your Movement phase, set it up more than 6″ horizontally from every Afflicted enemy and more than 8″ from every other enemy.',formation);break;
    }
    case 'Blightlord Terminators':
@@ -140,13 +140,13 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
    case 'Mortarion':{
     const returnFire=groups.filter(g=>guns.includes(g.root.id)).flatMap(g=>g.members.flatMap(m=>{
      const card=DG_CARDS[m.unit];
-     const text=card&&equippedWeaponText(m,card,'Shooting',false,deathGuardWeaponCount);
+     const text=card&&equippedWeaponText(m,card,'Shooting',false,deathGuardWeaponCount,{reaction:true});
      return text?[m.id+' — '+text]:[];
     }));
     add('Host of Plagues',[['Movement','own','end']],'At the end of your Movement phase roll one D6 for each enemy within 6″ of Mortarion, adding 1 to its roll if Afflicted. On 3+ that enemy unit suffers D3 mortal wounds.');
     add('Diseased Influence',[['Movement','either','during']],'Once per turn across Mortarion’s three Lord of the Death Guard abilities: after an enemy ends a Normal, Advance or Fall Back move within 8″ of an unengaged friendly Death Guard unit within 6″ of Mortarion, that friendly unit may make a Normal move up to 5″.',tagged('DEATH GUARD',ms=>ms.every(m=>!has(m,'FORTIFICATION'))));
     add('Boon of Death',[fight],'Once per turn across Mortarion’s three Lord of the Death Guard abilities: when a friendly Death Guard unit within 6″ is targeted by an attack, protect it until phase end. Each time an unfought model in it dies to a melee attack, on 2+ it fights after the attacker finishes, then is removed.',dg);
-    add('Inflamed Reprisal',[incoming],'Once per turn across Mortarion’s three Lord of the Death Guard abilities: when a friendly Death Guard unit within 6″ is targeted, it may shoot after the attacker finishes. It can target only that attacker if eligible and worsens its Ballistic Skill by 1.'+(returnFire.length?' Equipped weapon abilities for return fire: '+returnFire.join(' '):''),guns);break;
+    add('Inflamed Reprisal',[incoming],'Once per turn across Mortarion’s three Lord of the Death Guard abilities, when a friendly Death Guard unit within 6″ is targeted, it may shoot after the attacker finishes. It can target only that attacker if eligible and worsens its Ballistic Skill by 1. This is normal shooting. Choose visible targets and apply eligible Critical Hit effects.'+(returnFire.length?' Equipped weapon abilities for return fire: '+returnFire.join(' '):''),guns);break;
    }
    case 'Lord of Virulence':
     if(leading)retaliation('Virulent Aura','its ranged attacks can re-roll Wound rolls.');
@@ -157,7 +157,7 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
    case 'Miasmic Malignifier':
     add('Deployment',[['Pre-battle','own','during']],'Set up the two parts of this Fortification within 1″ of each other. They count as one model for all rules.');
     add('Putrescent Fog',[['Movement','opponent','during'],['Movement','own','end']],'Enemy Reinforcements cannot be set up within 12″ of this model, including units arriving by Rapid Ingress.');
-    add('Diseased Cover',[shoot,snap,incoming,incomingSnap],'A model receives the Benefit of Cover against a ranged attack if this Fortification prevents any model in the attacking unit from seeing all of that model.');
+    add('Diseased Cover',[shoot,['Movement','opponent','during','end'],incoming,['Movement','own','during','end']],'When an attack is allocated, check visibility to the specific target model. It gains the Benefit of Cover if this Fortification prevents at least one attacking-unit model from seeing it in full.');
     add('Fortification',[shoot,snap],'An enemy engaged only with friendly Fortifications can still be targeted by ranged attacks. Unless firing a Pistol, subtract 1 from the Hit roll. Snap shots retain their fixed Hit requirement.');
     add('Fortification',[['Movement','opponent','during']],'A Battle-shocked enemy falling back from only your Fortifications takes Desperate Escape tests only for models moving over enemy models.');break;
    case 'Daemon Prince of Nurgle with Wings':
@@ -167,15 +167,18 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
     led('Unclean Icon',eachPhase,'While the Icon Bearer leads this formation, its models gain 1 Objective Control.');
     add('Blessed Icon of Disease',PHASES.map(p=>[p,'either','start']),'Once per battle at the start of any phase, choose one Battle-shocked friendly Death Guard unit within 12″ of this Icon Bearer. It is no longer Battle-shocked.',dg);break;
    case 'Lord of Poxes':
-    led('Shroud of Disease',[incoming,incomingSnap],'While this Lord leads the formation, it can only be targeted by ranged attacks from attacking models within 18″.');break;
+    led('Shroud of Disease',rangedDefenceStages,'While this Lord leads the formation, it can only be targeted by ranged attacks from attacking models within 18″.');break;
    case 'Foetid Bloat-drone with Heavy Blight Launcher':
     add('Explosive Blight',[shoot],'If an attack by this drone destroys an enemy unit, before removing the last enemy model roll a D6, adding 1 if that unit was Afflicted. On 5+ every enemy unit within 6″ of that model is Afflicted until your next turn starts.');break;
    case 'Rotigus':
     add('Virulent Blessing',[['Fight','either','start']],'Choose one visible enemy within 24″. For this phase, add 1 Damage when a Plague Legions model’s attack is allocated to a model in that enemy unit.',legions);
     add('Deluge of Nurgle',eachPhase,'While within 6″ of Rotigus, enemy models subtract 2″ from Move and 1 from Objective Control.');break;
    case 'Great Unclean One':
-    add('Daemon Lord of Nurgle',defend,'Models in friendly Plague Legions units within 6″ of this Greater Daemon gain 1 Toughness.',legions);
+    add('Daemon Lord of Nurgle',defenceStages,'Models in friendly Plague Legions units within 6″ of this Greater Daemon gain 1 Toughness.',legions);
     add('Nurgle’s Rot',[['Movement','own','end']],'Choose one enemy unit within 12″. Its models have −1 Toughness until your next Movement phase starts.');
+    add('Nurgle’s Rot · rotted target',[shoot,fight],'When attacking the enemy chosen for this Great Unclean One’s Nurgle’s Rot, use its models’ Toughness reduced by 1 until the start of your next Movement phase.');
+    add('Nurgle’s Rot · rotted target',[snap],'If a friendly unit fires Overwatch at the rotted enemy, its models still have −1 Toughness until your next Movement phase starts.');
+    if(mort&&guns.length)add('Nurgle’s Rot · rotted target',[incoming],'If Mortarion grants Inflamed Reprisal and the attacker is the rotted enemy, use its models’ Toughness reduced by 1 until your next Movement phase starts.',[mort.id,...guns]);
     if(fitted('Doomsday bell'))add('Reverberating Summons',[fight],'Each time an enemy model is destroyed by this Great Unclean One’s Doomsday bell, you may return one destroyed Plaguebearer model to one friendly Plaguebearers unit within 12″ of the bearer.',native.filter(s=>s.unit==='Plaguebearers').map(s=>s.id));break;
    case 'Plaguebearers':
     add('Infected Outbreak',[['Command','own','end']],'At the end of your Command phase a controlled objective in range stays yours even after you leave, until your opponent’s Level of Control is higher than yours at a phase end.');break;

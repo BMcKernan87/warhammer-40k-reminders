@@ -33,11 +33,13 @@ describe('phase-unlocked Death Guard effects during reactions',()=>{
   if(bodyguard)a=join(a,bearer,bodyguard);
   a=chosen(a,bearer,upgrade);
   const card=effects(a,upgrade).find(r=>r.window==='Movement'&&r.turn==='own');
-  expect(card).toMatchObject({timing:'end',units:[id(bodyguard??bearer)]});
+  expect(card).toMatchObject({timing:'during',units:[id(bodyguard??bearer)]});
   expect(card?.summary).toContain('enemy Overwatch');
   expect(card?.summary).toContain(condition);
   expect(card?.units).not.toContain('Plague Marines#2');
-  expect(effects(a,upgrade).some(r=>r.window==='Movement'&&r.turn==='opponent')).toBe(false);
+  for(const [phase,turn] of [['Movement','opponent'],['Shooting','own']] as const){
+   expect(effects(a,upgrade).find(r=>r.window===phase&&r.turn===turn)).toMatchObject({timing:'during',units:[id(bodyguard??bearer)],summary:expect.stringContaining(condition)});
+  }
  });
 
  it.each([
@@ -69,8 +71,8 @@ describe('phase-unlocked Death Guard effects during reactions',()=>{
   for(const unit of ['Plagueburst Crawler','Foetid Bloat-drone','Plague Marines','War Dog Brigand','Mortarion'])a=addSelectionUnit(a,unit);
   const rows=effects(a,'Tendrilous Emissions');
   const own=rows.find(r=>r.window==='Movement'&&r.turn==='own');
-  expect(own).toMatchObject({timing:'end',units:[id('Lord of Virulence')],summary:expect.stringContaining('Lone Operative')});
-  const snap=rows.find(r=>r.window==='Movement'&&r.turn==='opponent');
+  expect(own).toMatchObject({timing:'during',units:[id('Lord of Virulence')],summary:expect.stringContaining('Lone Operative')});
+  const snap=rows.find(r=>r.window==='Movement'&&r.turn==='opponent'&&r.timing==='end');
   expect(snap).toMatchObject({timing:'end',units:[id('Plagueburst Crawler')]});
   expect(snap?.summary).toContain('within 3″');
   expect(snap?.summary).toContain('visible to that bearer');

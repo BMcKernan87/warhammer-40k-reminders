@@ -11,7 +11,7 @@ import {knightWeaponCount} from './knight-loadouts';
 import {gscCargoFormations,gscFormations,type GscFormation} from './gsc-transports';
 import {gscHasRangedWeapon,gscRidgerunnerWeapons} from './gsc-loadouts';
 import {gscKeywords} from './gsc-data';
-import {gscAmbushCandidates} from './gsc-cult-ambush';
+import {gscAmbushCandidates,gscResurgenceCost} from './gsc-cult-ambush';
 
 type Stage=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const ownShoot:Stage=['Shooting','own','during'],fight:Stage=['Fight','either','during'],move:Stage=['Movement','own','during'];
@@ -138,7 +138,7 @@ export function gscDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    if(knightWeaponCount(s,'Spotter'))personal('Spotter',ownShoot,'Each surviving Spotter bearer fires its own ranged weapons at BS 3+. Guns on those bearers: '+gscRidgerunnerWeapons(s,'Spotter').join(', ')+'.');
    if(knightWeaponCount(s,'Survey Augur'))for(const st of [ownShoot,overwatch])add('Survey Augur',st,'After the unit shoots, select one enemy hit by the model bearing a Survey Augur in this phase. Augur bearers’ guns: '+gscRidgerunnerWeapons(s,'Survey Augur').join(', ')+'. Friendly Genestealer Cults models’ attacks ignore cover against that enemy until phase end.',shooters);break;
   case 'Atalan Jackals':
-   if(ambush.length)for(const st of [move,overwatch])add('Outrider Gangs',st,'When returning these Jackals with Cult Ambush, every model must fit wholly within 9″ of a battlefield edge and one must touch a Cult Ambush marker, which is then removed. If this is impossible, they cannot return this way.');
+   for(const st of [move,overwatch])add('Outrider Gangs',st,'When returning these Jackals with Cult Ambush, every model must fit wholly within 9″ of a battlefield edge and one must touch a Cult Ambush marker, which is then removed. If this is impossible, they cannot return this way.'+(gscResurgenceCost(s)===undefined?' The published Resurgence table gives no cost for this starting strength.':''));
    add('Demolition Run',move,'Once per turn for this unit, after its Normal, Advance or Fall Back move, choose a visible enemy within 6″. Roll one D6 per surviving Atalan Jackals model, excluding an attached Jackal Alphus. Each 4+ inflicts one mortal wound, to a maximum of six.');break;
   case 'Reductus Saboteur':
    once(s,'Primed and Ready',ownShoot,'One Reductus Saboteur may use Explosives for 0 CP if it has not already been targeted with that Stratagem this phase.');

@@ -1,6 +1,7 @@
 import type {ArmySelection} from './catalog';
 import {DEATH_GUARD_REVISION} from './death-guard-data.generated';
 import {deathGuardKeywords,deathGuardMusterUnits} from './death-guard-data';
+import {eligibleDeathGuardUpgrades} from './death-guard-detachment-data';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {expandRoster,type RosterInstance} from './roster-instances';
@@ -62,11 +63,19 @@ export function deathGuardContagionReminders(army:ArmySelection,roster:readonly 
  }
  if(generated)modifiers.push(generated+' projects the normal aura after it is set up on the battlefield.');
  add('range','Nurgle’s Gift · Contagion Range','Start of battle round','either','Measure from models on the battlefield. Round 1 / round 2 / round 3 onwards: '+progression(0)+'. The range caps at 12″ after all modifiers. An enemy within one or more applicable ranges is Afflicted once, with −1 Toughness and your chosen plague. '+modifiers.join(' '),pack);
- const debuff='While an enemy is Afflicted, its models have −1 Toughness. ';
+ const marked:string[]=[];
+ const marineSources=native.filter(s=>s.unit==='Plague Marines').map(s=>s.id);
+ if(marineSources.length)marked.push('An enemy chosen after '+marineSources.join(' or ')+' hit it in your Shooting phase stays Afflicted until your next turn starts.');
+ const drones=native.filter(s=>s.unit==='Foetid Bloat-drone with Heavy Blight Launcher').map(s=>s.id);
+ if(drones.length)marked.push('Enemies affected by Explosive Blight from '+drones.join(' or ')+' stay Afflicted until your next turn starts.');
+ const casters=native.filter(s=>s.unit==='Malignant Plaguecaster'&&(army.upgrades2026?.[s.id]??army.upgrades2026?.[s.unit]??s.enhancement)==='Visions of Virulence'&&eligibleDeathGuardUpgrades(army,s.unit,s.id).some(u=>u.name==='Visions of Virulence')).map(s=>s.id);
+ if(casters.length)marked.push('An Infantry unit enfeebled by '+casters.join(' or ')+' is Afflicted until the end of your opponent’s next turn.');
+ const continuing=marked.length?' '+marked.join(' '):'';
+ const debuff='While an enemy is Afflicted, its models have −1 Toughness.'+continuing+' ';
  add('shoot','Nurgle’s Gift · Ranged attacks','Shooting','either',debuff+'If you chose Rattlejoint Ague, worsen the enemy’s Save characteristic by 1. Under Skullsquirm Blight the targets of that enemy’s own ranged attacks receive Benefit of Cover.',pack);
- add('overwatch','Nurgle’s Gift · Overwatch','Movement','either',debuff+'These effects also apply when resolving Overwatch at the end of either player’s Movement phase. Rattlejoint Ague worsens the afflicted enemy’s Save characteristic by 1 against your shots. Skullsquirm Blight grants the targets of an afflicted enemy’s Overwatch the Benefit of Cover.',pack,'end');
+ add('overwatch','Nurgle’s Gift · Movement-phase attacks','Movement','either',debuff+'These effects apply to permitted normal shooting and Overwatch in either player’s Movement phase. Rattlejoint Ague worsens the afflicted enemy’s Save characteristic by 1 against your shots. Skullsquirm Blight gives targets of an afflicted enemy’s Overwatch or normal shooting the Benefit of Cover.',pack);
  add('fight','Nurgle’s Gift · Melee attacks','Fight','either',debuff+'If you chose Skullsquirm Blight, the afflicted enemy subtracts 1 from its melee Hit rolls. Under Rattlejoint Ague, worsen its Save characteristic by 1.',pack);
- add('move','Scabrous Soulrot · Enemy movement','Movement','either','If Scabrous Soulrot applies, models in an Afflicted enemy unit have −1 Move while affected.');
- add('command','Scabrous Soulrot · Leadership and objectives','Command','either','If Scabrous Soulrot applies, models in an Afflicted enemy unit have −1 Leadership and −1 Objective Control (minimum OC 1 from this effect).');
+ add('move','Scabrous Soulrot · Enemy movement','Movement','either','If Scabrous Soulrot applies, models in an Afflicted enemy unit have −1 Move while affected.'+continuing);
+ add('command','Scabrous Soulrot · Leadership and objectives','Command','either','If Scabrous Soulrot applies, models in an Afflicted enemy unit have −1 Leadership and −1 Objective Control (minimum OC 1 from this effect).'+continuing);
  return cards;
 }
