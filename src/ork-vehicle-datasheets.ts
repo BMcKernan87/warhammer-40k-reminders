@@ -31,7 +31,7 @@ export function orkVehicleDatasheetReminders(army:ArmySelection,roster:readonly 
     emit('strafing-run','Strafing Run','Shooting','own','during','When the Dakkajet shoots a unit without Fly, add 1 to its ranged Hit rolls.');break;
    case 'Burna-bommer':
     emit('burna-bomb','Burna Bomb','Fight','opponent','end','Select a visible enemy within 36″, excluding Lone Operatives, Monsters and Vehicles. On a D6 roll of 2+ it suffers D3 mortal wounds, cannot be hidden, and ranged attacks against it ignore cover until the end of your next turn.');
-    emit('burna-bomb-target','Burna Bomb · exposed target','Shooting','own','during','If this bomber’s bomb succeeded in the previous enemy Fight phase, its target cannot be hidden and ranged attacks against it ignore cover through the end of this turn.',roster.filter(orkHasRangedWeapon));break;
+    break;
    case 'Blitza-bommer':
     emit('boom-bomb','Boom Bomb','Fight','opponent','end','Choose a visible enemy within 24″, excluding Lone Operatives. Roll a D6. On 1–3 inflict D3 mortal wounds, on 4–5 inflict 3, and on 6 inflict D3+3.');break;
    case 'Wazbom Blastajet':
@@ -68,23 +68,33 @@ export function orkVehicleDatasheetReminders(army:ArmySelection,roster:readonly 
    }
   }
  }
+ // An applied mark on the enemy survives the model that placed it.
+ const shooters=roster.filter(orkHasRangedWeapon).map(s=>s.id);
+ if(shooters.length)for(const bomber of original.filter(s=>s.unit==='Burna-bommer')){
+  rows.push({id:'11e-ork-vehicle-'+bomber.id+'-burna-bomb-target-Shooting',sourceRuleId:'burna-bomb-target',title:bomber.id+' · Burna Bomb · exposed target',window:'Shooting',turn:'own',timing:'during',summary:'If this bomber’s bomb succeeded in the previous enemy Fight phase, its target cannot be hidden and ranged attacks against it ignore cover through the end of this turn. This still applies if the bomber was destroyed after dropping the bomb.',source:'https://wahapedia.ru/wh40k11ed/factions/orks/Burna-bommer',origin:'unit',units:shooters});
+ }
  for(const s of original.filter(s=>s.unit==='Mek Gunz')){
   const source='https://wahapedia.ru/wh40k11ed/factions/orks/Mek-Gunz';
   const selected=Object.entries(guns).filter(([gun])=>knightWeaponCount(s,gun)>0);
   const add=(key:string,title:string,window:ReminderWindow,turn:NonNullable<GeneratedReminder['turn']>,summary:string)=>rows.push({id:'11e-ork-vehicle-'+s.id+'-artillery-target-'+key+'-'+window+'-'+turn,sourceRuleId:'artillery-target-'+key,title:s.id+' · Madcap Artillery · '+title,window,turn,timing:'during',summary,source,origin:'unit',units:[s.id]});
-  if(selected.length===1){
-   const [gun]=selected[0],condition='If this Mek Gunz unit applied '+gun+' to an enemy it hit, ';
+  for(const [gun] of selected){
+   const condition=selected.length===1?'If this Mek Gunz unit applied '+gun+' to an enemy it hit, ':
+    'If casualties left every surviving Mek Gun equipped with '+gun+' when this unit shot and it marked an enemy it hit, ';
    if(gun==='Bubblechukka'){
-    const summary=condition+'that enemy remains wobbled until the start of your next turn: while it attacks, its targets have the Benefit of Cover.';
-    add('bubble-move','wobbled enemy','Movement','own',summary);add('bubble-charge','wobbled enemy','Charge','own',summary);add('bubble-shoot','wobbled enemy','Shooting','opponent',summary);add('bubble-fight','wobbled enemy','Fight','either',summary);
+    const summary=condition+'that enemy remains wobbled until the start of your next turn. Targets of its ranged attacks have the Benefit of Cover, worsening their attacker’s BS by 1 unless the attack ignores cover.';
+    add('bubble-reaction','wobbled enemy','Shooting','own',summary+' Apply this to any subsequent normal return fire by that enemy.');
+    add('bubble-shoot','wobbled enemy','Shooting','opponent',summary);
    }else if(gun==='Kustom Mega-kannon'){
     const summary=condition+'that enemy remains zapped until the start of your next turn and worsens its Leadership by 1 whenever it tests.';
-    for(const window of ['Command','Movement','Shooting','Charge','Fight'] as const)add('kustom-'+window.toLowerCase(),'zapped enemy',window,'either',summary);
-   }else if(gun==='Smasha Gun')add('smasha','smashed enemy','Movement','opponent',condition+'that enemy remains smashed until the start of your next turn and its Move characteristic is reduced by 2″.');
-   else if(gun==='Traktor Kannon')add('traktor','grounded enemy','Movement','opponent',condition+'that enemy remains grounded until the start of your next turn and cannot take to the skies.');
-  }else if(selected.length>1){
-   const summary='This roster began with mixed Mek Gunz. If casualties left all surviving guns identical and Madcap Artillery was applied, retain only that gun’s debuff until the start of your next turn: Bubblechukka grants the target’s victims cover; Kustom Mega-kannon gives the target −1 Leadership; Smasha Gun gives it −2″ Move; Traktor Kannon prevents it taking to the skies.';
-   add('mixed-move','surviving crew target','Movement','either',summary);add('mixed-shoot','surviving crew target','Shooting','opponent',summary);add('mixed-fight','surviving crew target','Fight','either',summary);
+    for(const window of ['Command','Movement'] as const)add('kustom-'+window.toLowerCase(),'zapped enemy',window,'opponent',summary);
+    for(const window of ['Shooting','Charge','Fight'] as const)add('kustom-'+window.toLowerCase(),'zapped enemy',window,'either',summary);
+   }else if(gun==='Smasha Gun'){
+    add('smasha','smashed enemy','Movement','opponent',condition+'that enemy remains smashed until the start of your next turn and its Move characteristic is reduced by 2″.');
+   }else if(gun==='Traktor Kannon'){
+    const summary=condition+'that enemy remains grounded until the start of your next turn and cannot take to the skies.';
+    add('traktor','grounded enemy','Movement','opponent',summary);
+    add('traktor-charge','grounded enemy','Charge','either',summary+' This also applies to a Flying unit declaring a charge through Heroic Intervention.');
+   }
   }
  }
  return rows;

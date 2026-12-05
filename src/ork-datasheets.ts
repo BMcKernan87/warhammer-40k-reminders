@@ -191,8 +191,8 @@ export function orkDatasheetReminders(army:ArmySelection,roster:readonly RosterI
    }
  }
  for(const source of expandRoster(army).filter(s=>s.unit==='Rukkatrukk Squigbuggies')){
-  const summary='If '+source.id+' covered an enemy it hit with a Squig Launcha, that enemy’s attacks have −1 to Hit until the start of your next turn. This applied effect remains if the Squigbuggies are destroyed after shooting.';
-  for(const [window,turn,timing] of [incoming,fight])output.push({id:'11e-ork-card:'+source.id+':squig-barrage-target:'+window+':'+turn,title:source.id+' · Squig Barrage · covered enemy',window,turn,timing,summary,units:[source.id],source:cards[source.unit].source,origin:'unit'});
+  const summary='If '+source.id+' covered an enemy it hit with a Squig Launcha, that enemy’s attacks have −1 to Hit until the start of your next turn. This includes subsequent normal return fire by that enemy in your Shooting phase. The penalty remains if the Squigbuggies are destroyed after shooting.';
+  for(const [window,turn,timing] of [shoot,incoming,fight])output.push({id:'11e-ork-card:'+source.id+':squig-barrage-target:'+window+':'+turn,title:source.id+' · Squig Barrage · covered enemy',window,turn,timing,summary,units:[source.id],source:cards[source.unit].source,origin:'unit'});
  }
  return [...output,...orkVehicleDatasheetReminders(army,eligible)];
 }

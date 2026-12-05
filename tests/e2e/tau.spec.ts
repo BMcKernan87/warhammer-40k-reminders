@@ -115,6 +115,12 @@ test('desktop 2,000-point Kroot and Acquisition force saves paired Shapers, actu
  const broadsideGuns=printCard(page,broadsides+'#1 · Ranged weapon profiles').filter({hasText:'Your turn'});
  await expect(broadsideGuns).toContainText('2 × High-yield missile pods');await expect(broadsideGuns).toContainText('2 × Missile pod');await expect(broadsideGuns).not.toContainText('Heavy rail rifle');
  const farstalkerGuns=printCard(page,farstalkers+'#1 · Ranged weapon profiles').filter({hasText:'Your turn'});
+ const shaperGuns=printCard(page,trail+'#1 · Ranged weapon profiles');
+ await expect(shaperGuns.filter({hasText:'Your turn'})).toContainText('Precision and Lethal Hits only against the bounty selected by Kroot Farstalkers#1');
+ await expect(shaperGuns.filter({hasText:'Opponent’s turn'})).toContainText('Precision only against the bounty selected by Kroot Farstalkers#1');
+ await expect(shaperGuns.filter({hasText:'Your turn'})).toContainText('Ignores Cover while the Pech’ra bearer');
+ const skinner=(await farstalkerGuns.innerText()).split(/(?=\d+ × )/).find(s=>s.includes('× Dvorgite skinner'));
+ expect(skinner).toContain('Torrent');expect(skinner).not.toMatch(/bounty|Precision|Lethal Hits/);
  await expect(farstalkerGuns).toContainText('1 × Dvorgite skinner');await expect(farstalkerGuns).toContainText('1 × T’au-tech rifle');
  await verifyPrint(page,info);
 });
