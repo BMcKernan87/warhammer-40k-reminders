@@ -14,7 +14,8 @@
     "import:wahapedia": "node scripts/import-wahapedia-11e.mjs",
     "check:necron-mfm": "node scripts/check-necron-mfm.mjs",
     "check:faction-weapons": "node scripts/check-faction-weapon-sheets.mjs",
-    "import:faction-weapons": "node scripts/import-faction-weapon-sheets.mjs"
+    "import:faction-weapons": "node scripts/import-faction-weapon-sheets.mjs",
+    "import:thousand-sons-intrinsic": "node scripts/import-thousand-sons-intrinsic.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",

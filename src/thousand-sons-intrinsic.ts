@@ -19,6 +19,15 @@ const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponen
 const incomingMove:Step=['Movement','own','during','end'],incomingArrival:Step=['Movement','opponent','during'];
 const rangedDefend=[incoming,incomingMove,shoot,incomingArrival],defend=[incoming,incomingMove,fight,shoot,incomingArrival];
 const charge:Step=['Charge','either','during'],eachPhase=PHASES.map((p):Step=>[p,'either','during']);
+
+/** Ritual, muster and fortification modules implement these named source entries. */
+export const THOUSAND_SONS_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ 'Magnus The Red':['Lord of the Planet of the Sorcerers (Psychic)','SUPREME COMMANDER'],
+ Ahriman:['Arch-Sorcerer of Tzeentch (Psychic)'],
+ 'Daemon Prince of Tzeentch':['Spirit Snare'],
+ 'Mutalith Vortex Beast':['Immaterial Flare (Aura)'],
+ 'Pink Horrors':['HORRORS ARE PINK. HORRORS ARE BLUE. WHEREONCE THERE WAS ONE, NOW THERE ARE TWO.'],
+};
 const sheets=new Map(THOUSAND_SONS_SHEETS.map(s=>[s.unit,s]));
 const distinct=(values:string[])=>[...new Set(values)];
 const list=(values:string[])=>distinct(values).join(', ');
@@ -188,7 +197,7 @@ export function thousandSonsIntrinsicReminders(army:ArmySelection,roster:readonl
    case 'Daemon Prince of Tzeentch':
     if(nativeInfantry.length){
      add('Servile Pawns',rangedDefend,'While within 3″ of a friendly Thousand Sons Infantry unit, this Prince has Lone Operative. Enemy models outside 12″ cannot see it or target it with Indirect Fire.',nativeInfantry);
-     add('Glamour of Tzeentch',rangedDefend,'Models in friendly Thousand Sons Infantry units within 6″ of this Prince gain Stealth and receive the Benefit of Cover against ranged attacks.',nativeInfantry);
+     add('Glamour of Tzeentch',rangedDefend,'Models in friendly Thousand Sons Infantry units within 6″ of this Prince have Stealth. This ability does not separately grant the Benefit of Cover.',nativeInfantry);
     }break;
    case 'Tzaangor Shaman':
     led('Bestial Prophet',groupGuns?[shoot,fight]:[fight],'While this Shaman leads the formation, add 1 to its models’ attack Hit rolls.');
