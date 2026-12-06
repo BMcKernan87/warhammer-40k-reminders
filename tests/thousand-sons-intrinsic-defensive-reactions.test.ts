@@ -90,7 +90,7 @@ describe('Thousand Sons intrinsic defenses during incoming reactions',()=>{
    expect(named(a,title,expandRoster(a).filter(s=>s.unit!=='Rubric Marines'))).toEqual([]);
   }
   expect(named(a,'Servile Pawns').every(r=>/within 3″.*Thousand Sons Infantry.*this Prince has Lone Operative/.test(r.summary))).toBe(true);
-  expect(named(a,'Glamour of Tzeentch').every(r=>/friendly Thousand Sons Infantry.*within 6″.*Stealth.*Benefit of Cover against ranged attacks/.test(r.summary)&&!r.summary.includes('Hit roll'))).toBe(true);
+  expect(named(a,'Glamour of Tzeentch').every(r=>/friendly Thousand Sons Infantry.*within 6″.*Stealth.*does not separately grant the Benefit of Cover/.test(r.summary)&&!r.summary.includes('Hit roll'))).toBe(true);
  });
 
  it('gives the Infernal Master one personal use per turn across defensive saves and offensive rolls, including incoming Movement before its Overwatch',()=>{

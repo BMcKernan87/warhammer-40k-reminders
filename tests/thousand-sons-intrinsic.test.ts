@@ -93,6 +93,7 @@ it('evaluates psyker, Infantry and faction independently across legal allies and
  expect(get(a,'Servile Pawns')).toEqual([]);
  a=addSelectionUnit(a,'Scarab Occult Terminators');a=addSelectionUnit(a,'Sorcerer In Terminator Armour');a=join(a,'Sorcerer In Terminator Armour','Scarab Occult Terminators');
  expect(get(a,'Glamour of Tzeentch')[0].units).toEqual([id('Daemon Prince of Tzeentch'),id('Scarab Occult Terminators')]);
+ expect(get(a,'Glamour of Tzeentch')[0].summary).toMatch(/have Stealth.*does not separately grant the Benefit of Cover/);
  expect(get(a,'Rites of Coalescence')[0].summary).toMatch(/Scarab Occult Sorcerer.*Sorcerer in Terminator Armour/i);
  expect(get(army(['Lord of Change','Blue Horrors','Chaos Predator Annihilator'],'Changehost of Deceit'),'Ensorcelled Annihilation')).toEqual([]);
 });
