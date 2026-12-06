@@ -38,14 +38,22 @@ export function worldEaterProfileReminders(army:ArmySelection,roster:readonly Ro
  const result:GeneratedReminder[]=[];
  for(const squad of native){
   const stats=WORLD_EATER_CARDS[squad.unit],tags=worldEatersKeywords(army,squad);
-  function emit(title:string,[window,turn,timing]:ProfileStage,summary:string,units=[squad.id]){
-   result.push({id:['11e-world-eater-core',squad.id,title,window,turn].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source:stats.source});
+  function emit(title:string,[window,turn,timing]:ProfileStage,summary:string,units=[squad.id],source=stats.source){
+   result.push({id:['11e-world-eater-core',squad.id,title,window,turn].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source});
   }
   printCombatProfiles(squad,stats,tags.has('TITANIC'),worldEaterWeaponCount,emit);
   if(!parent.get(squad.id)){
    const members=[squad,...native.filter(s=>parent.get(s.id)===squad.id)],ids=members.map(s=>s.id);
    const infiltrators=members.every(s=>has(s,'Infiltrators')||carries(army,s,'Butcher Lord'));
-   printFormationDeployment(ids,worldEaterFormationHasDeepStrike(army,members),scoutRange(army,members),infiltrators,emit);
+   const bound=members.find(s=>lordOfTheEightbound(army,s));
+   const deploymentEmit:typeof emit=(title,stage,summary,units)=>emit(
+    bound?'LORD OF THE EIGHTBOUND · '+title:title,
+    stage,
+    bound?'During Declare Battle Formations, the attached Slaughterbound gains Deep Strike and Scouts 6″ until battle end. '+summary:summary,
+    units,
+    bound?WORLD_EATER_CARDS[bound.unit].source:stats.source,
+   );
+   printFormationDeployment(ids,worldEaterFormationHasDeepStrike(army,members),scoutRange(army,members),infiltrators,deploymentEmit);
   }
   const deck=Number(stats.core?.find(c=>c.startsWith('Firing Deck '))?.match(/\d+/)?.[0]);
   if(!deck)continue;

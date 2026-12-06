@@ -43,8 +43,10 @@ it('the Slaughterbound inherits both abilities itself while its formation must q
  const eight=squad('Eightbound'),exalted=squad('Exalted Eightbound');
  const scouts=rows({...lord,attachedTo:eight.id},eight),arrive=rows({...lord,attachedTo:exalted.id},exalted);
  expect(scouts.filter(r=>r.title.includes('Scouts')).map(r=>r.units)).toEqual([[eight.id,lord.id]]);
+ expect(scouts.find(r=>r.title.includes('Scouts'))).toMatchObject({title:expect.stringContaining('LORD OF THE EIGHTBOUND'),source:WORLD_EATER_CARDS.Slaughterbound.source,summary:expect.stringContaining('Declare Battle Formations')});
  expect(scouts.some(r=>r.title.includes('Deep Strike'))).toBe(false);
  expect(arrive.filter(r=>r.title.includes('Deep Strike')&&r.window==='Pre-battle').map(r=>r.units)).toEqual([[exalted.id,lord.id]]);
+ expect(arrive.find(r=>r.title.includes('Deep Strike')&&r.window==='Pre-battle')).toMatchObject({title:expect.stringContaining('LORD OF THE EIGHTBOUND'),source:WORLD_EATER_CARDS.Slaughterbound.source});
  expect(arrive.some(r=>r.title.includes('Scouts'))).toBe(false);
 });
 it('applies Disciple and Butcher Lord to the bearer only and filters conditional Blood Legions from other armies',()=>{

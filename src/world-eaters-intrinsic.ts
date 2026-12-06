@@ -12,6 +12,13 @@ const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 type Turn=NonNullable<GeneratedReminder['turn']>;
 type Timing=GeneratedReminder['timing'];
 
+// These card headings are implemented by the cited subsystem instead of a
+// second, duplicate named reminder. Keep this list narrow and executable.
+export const WORLD_EATERS_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ Angron:['SUPREME COMMANDER','The Blood God’s Favour'],
+ 'Khorne Lord of Skulls':['Idol of Blessed Blood'],
+};
+
 export function worldEatersIntrinsicReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='World Eaters')return [];
  const allowed=new Set(worldEatersMusterUnits(army));

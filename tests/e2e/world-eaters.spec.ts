@@ -53,6 +53,9 @@ test('a mobile Goretrack army pays for three individual cannons, retains its cho
  await expect(rhino).toContainText(berzerkers+'#1 (11 spaces)');
  await expect(rhino).not.toContainText('Eightbound#1');
  await expect(print.getByText('Rage Eternal',{exact:true}).locator('..')).toContainText('Eightbound#1');
+ const eightbound=print.getByText('Eightbound#1 · LORD OF THE EIGHTBOUND · Scouts 6″',{exact:true}).locator('..');
+ await expect(eightbound).toContainText('Declare Battle Formations');
+ await expect(eightbound.getByRole('link',{name:'Source'})).toHaveAttribute('href',/world-eaters\/Slaughterbound$/);
  await expect(print.getByText(land+'#1 · Declare embarked formations',{exact:true}).locator('..')).toContainText('Eightbound#1 (8 spaces)');
 });
 
