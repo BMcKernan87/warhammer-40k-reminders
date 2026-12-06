@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {ASTRA_PACK,ASTRA_SHEETS} from './astra-militarum-data';
@@ -95,7 +96,10 @@ function nativeGuardPersonal(army:ArmySelection,{guards,groups,tags}:GuardCardCo
   }
   if(unit==='Lord Solar Leontus'){
    add('The Lord Solar','Command','own','start','If Leontus is on the battlefield, gain 1CP.');
-   add('The Collegiate Astrolex','Pre-battle','either','end','After both armies deploy, redeploy up to three Astra Militarum formations. You may put them into Strategic Reserves regardless of how many units are already there.',[id,...roots]);
+   {
+    const targets=redeployableRoots(army,roster,tagged('ASTRA MILITARUM'));
+    if(targets.length)add('The Collegiate Astrolex','Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to three Astra Militarum units. They may enter Strategic Reserves regardless of the number of units already there.',targets),[id,...targets.map(s=>s.id)]);
+   }
   }
   if(unit==='Ursula Creed'&&regiments.length)for(const phase of phases)add('Tactical Genius',phase,'either','during','Once per battle round when a friendly Regiment unit within 12″ of Creed is targeted by a Stratagem, reduce that use by 1CP, to a minimum of 0CP.',[id,...regiments]);
   if(unit==='Tempestus Scions'){

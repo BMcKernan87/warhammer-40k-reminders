@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import {daemonChangeAndDecay} from './daemon-change-decay';
 import {PHASES} from './engine';
@@ -86,9 +87,9 @@ export function thousandSonsIntrinsicReminders(army:ArmySelection,roster:readonl
   if(!group)continue;
   const formation=group.members.map(m=>m.id),leading=group.root.id!==id;
   const hasGun=thousandSonsHasRangedWeapon(squad),groupGuns=group.members.some(thousandSonsHasRangedWeapon);
-  function add(title:string,steps:readonly Step[],summary:string,ids=[id]){
+  function add(title:string,steps:readonly Step[],summary:string,ids=[id],mergedSheetEntries?:GeneratedReminder['mergedSheetEntries']){
    if(!ids.length)return;
-   for(const [window,turn,timing,identityTiming=timing] of steps)results.push({id:['11e-ts-card',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary,origin:'unit',units:distinct([id,...ids]),source:sheets.get(unit)!.source});
+   for(const [window,turn,timing,identityTiming=timing] of steps)results.push({id:['11e-ts-card',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary,origin:'unit',units:distinct([id,...ids]),source:sheets.get(unit)!.source,...(mergedSheetEntries?{mergedSheetEntries}:{})});
   }
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary,formation);};
   const ledDefence=(title:string,steps:readonly Step[],summary:string)=>{
@@ -164,8 +165,12 @@ export function thousandSonsIntrinsicReminders(army:ArmySelection,roster:readonl
     add('Impossible Form',defend,'If chosen this round, subtract 1 from the Damage of each non-Psychic attack against Magnus.');
     add('Treason of Tzeentch',[['Shooting','opponent','start']],'If chosen this round, select one enemy unit within 24″ of Magnus. Its ranged weapons have Hazardous for this phase.');
     add('Time Flux',[move],'If chosen this round, models in friendly Thousand Sons units within 6″ of Magnus add 2″ to their Move characteristic.',targets('THOUSAND SONS'));break;
-   case 'Ahriman':
-    add('Scryer of Fates',[['Pre-battle','own','end']],'After both armies deploy, redeploy up to three friendly Thousand Sons units. They may go into Strategic Reserves regardless of the number of units already there.',targets('THOUSAND SONS'));break;
+   case 'Ahriman':{
+    const eligible=redeployableRoots(army,roster,groups.filter(g=>g.members.some(m=>thousandSonsKeywords(army,m).has('THOUSAND SONS'))));
+    const former={id:['11e-ts-card',id,'Scryer of Fates','Pre-battle','own','end'].join(':'),window:'Pre-battle' as const,units:distinct([id,...targets('THOUSAND SONS')])};
+    if(eligible.length)add('Scryer of Fates',[['Pre-battle','either','end']],redeploymentText('After both armies deploy, redeploy up to three Thousand Sons units. You may put the selected units in Strategic Reserves regardless of the number of units already there.',eligible),eligible.map(s=>s.id),[former]);
+    break;
+   }
    case 'Exalted Sorcerer':
     ledDefence('Arcane Shield',defend,'While this Exalted Sorcerer leads the formation, every model in it has a 4+ invulnerable save.');
     led('Rebind Rubricae',[['Command','own','during']],'While leading, you may roll one D6. On 1 the formation suffers D3 mortal wounds. On 2–5 return one destroyed Bodyguard model. On 6 return up to two destroyed Bodyguard models.');break;

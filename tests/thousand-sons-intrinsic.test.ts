@@ -53,7 +53,9 @@ it('keeps allied psychic shooters, Horror splits, auras and redeployment distinc
  expect(get(a,'One Head Looks Forward')[0]).toMatchObject({window:'Command',turn:'own',timing:'end'});
  expect(get(a,'Daemon Lord of Tzeentch')[0].units).toEqual([id('Lord of Change'),id('Kairos Fateweaver'),id('Pink Horrors'),id('Blue Horrors'),id('Flamers')]);
  expect(get(a,'Time Flux')[0].units).not.toContain(id('Lord of Change'));
- expect(get(a,'Scryer of Fates')[0].units).toContain(id('Rubric Marines'));
+ // The Rhino must start occupied. Ahriman and these ten Rubrics are its only legal passengers.
+ expect(get(a,'Scryer of Fates')[0].units).not.toContain(id('Rubric Marines'));
+ expect(get(a,'Scryer of Fates')[0].units).toContain(id('Heldrake'));
  expect(get(a,'Scryer of Fates')[0].units).not.toContain(id('Screamers'));
  expect(get(a,'Split').some(r=>r.units?.includes(id('Pink Horrors'))&&r.summary.includes('two Blue Horrors'))).toBe(true);
  expect(get(a,'Split models · weapons')).toEqual([]);

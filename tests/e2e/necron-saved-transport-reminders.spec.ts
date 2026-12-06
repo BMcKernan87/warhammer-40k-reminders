@@ -216,3 +216,38 @@ test('prices two reserved Night Scythes before and after attaching the Warden in
   await expect(combined).toContainText('450 of 500 points');
   await expect(combined).toContainText('the cheapest load is 505 points');
 });
+
+test('Grand Illusion offers a second possible Ghost Ark passenger after reopening and in print',async({page})=>{
+  await page.goto('./');
+  const shard='C’tan Shard of the Deceiver';
+  const add=async(unit:string)=>{
+    await page.getByLabel('Select unit',{exact:true}).selectOption(unit);
+    await page.getByRole('button',{name:'Add',exact:true}).click();
+  };
+  await page.getByRole('checkbox',{name:/Awakened Dynasty/}).check();
+  for(const unit of [shard,'Night Scythe','Doom Scythe','Ghost Ark','Necron Warriors'])await add(unit);
+  const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+  const title=shard+'#1 · Grand Illusion';
+  const choice=sheet.locator('.check').filter({has:page.getByText(title,{exact:true})});
+  const open=async()=>{
+    await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+    await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+  };
+  await open();
+  await expect(choice).toHaveCount(1);
+  await expect(choice).toContainText('Night Scythe#1');
+  await expect(choice).not.toContainText('Doom Scythe#1');
+  await expect(choice).not.toContainText('Necron Warriors#1');
+  await page.getByRole('button',{name:'Edit army',exact:true}).click();
+  await add('Necron Warriors');
+  await page.reload();
+  await open();
+  for(const unit of ['Necron Warriors#1','Necron Warriors#2'])await expect(choice).toContainText(unit);
+  await sheet.getByLabel('Show phase').selectOption('Fight');
+  await expect(choice).toHaveCount(0);
+  await page.emulateMedia({media:'print'});
+  const printed=page.getByRole('region',{name:'Printable army reminders'}).getByText(title,{exact:true}).locator('..');
+  await expect(printed).toBeVisible();
+  for(const unit of ['Necron Warriors#1','Necron Warriors#2','Night Scythe#1'])await expect(printed).toContainText(unit);
+  await expect(printed).not.toContainText('Doom Scythe#1');
+});

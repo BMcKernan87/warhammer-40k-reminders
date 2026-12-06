@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import {snapTargetProtection} from './snap-shooting';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -275,7 +276,11 @@ export function mechanicusDetachmentReminders(army:ArmySelection,roster:readonly
    case '000009745004':fire('The bearer’s formation adds 6″ to the Range of its equipped ranged weapons and can re-roll Hazardous tests.','its equipped ranged weapons retain +6″ Range and its Hazardous tests can be re-rolled.');if(weapons(f,'Fight').some(w=>w.abilities.includes('hazardous')))add('Fight','either','This bearer’s formation may re-roll Hazardous tests, including those caused by equipped melee weapons.');break;
    case '000008385004':if(leading&&criticalGuns)fire('While the bearer survives and leads this formation, its equipped ranged weapons have Sustained Hits 1. This cannot trigger during snap shooting.');break;
    case '000010747004':fire('The bearer’s formation adds 6″ to the Range and 1 to the Strength of its equipped ranged weapons.','its equipped ranged weapons retain +6″ Range and +1 Strength.');break;
-   case '000008560004':{const targets=skitarii.filter(x=>kw(x,'INFANTRY'));if(targets.length)add('Pre-battle','either','After both armies deploy, redeploy up to three Skitarii Infantry formations, including into Strategic Reserves beyond the normal allowance. Eligible formations: '+names(targets)+'.','during',[bearer,...roots(targets)]);break;}
+   case '000008560004':{
+    const targets=redeployableRoots(army,roster,skitarii.filter(f=>kw(f,'INFANTRY')));
+    if(targets.length)add('Pre-battle','either',redeploymentText('After both armies deploy, redeploy up to three Skitarii Infantry units. They may enter Strategic Reserves regardless of the number already there.',targets),'during',[bearer,...targets]);
+    break;
+   }
    case '000008564005':add('Fight','either','The bearer’s actual formation has Fights First.','start');break;
    case '000010747005':add('Fight','either','Only the bearer’s own melee weapons gain +2 Attacks, +1 Armour Penetration and +1 Damage.','during',[bearer]);break;
    case '000009745005':add('Fight','either','Only the bearer’s own melee weapons gain +3 Attacks and +1 Damage.','during',[bearer]);break;

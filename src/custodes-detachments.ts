@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {snapTargetProtection} from './snap-shooting';
@@ -224,7 +225,11 @@ export function custodesDetachmentReminders(army:ArmySelection,roster:readonly R
    case '000011249003':emit('Movement','own','during','The upgraded unit adds 1 to Advance rolls.',[form.root]);emit('Charge','own','during','The upgraded unit adds 1 to Charge rolls.',[form.root]);break;
    case '000011245003':emit('Charge','opponent','end','Once per phase per upgraded unit, use Heroic Intervention on this unit at −1CP, independently of other uses this phase.',[form.root]);break;
    case '000008930004':for(const phase of phases)emit(phase,'either','start','Once per battle round per army, choose one friendly battle-shocked Custodes unit within 9″ of the bearer. That unit recovers.',gold);break;
-   case '000011241004':emit('Pre-battle','either','end','After both armies deploy, redeploy up to three friendly Custodes units, including into Strategic Reserves irrespective of how many units are already there.',gold);break;
+   case '000011241004':{
+    const targets=redeployableRoots(army,roster,gold);
+    if(targets.length)emit('Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to three friendly Adeptus Custodes units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000011241005':
     emit('Pre-battle','either','during','The bearer has one extra wound.');
     for(const phase of attacks)emit(phase,'either','during','Once per battle per army, when attacks are allocated to this bearer, give it a 3+ invulnerable save.');

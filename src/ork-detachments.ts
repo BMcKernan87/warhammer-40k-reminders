@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {knightAllyFormations} from './knight-ally-formations';
@@ -221,7 +222,11 @@ export function orkDetachmentReminders(army:ArmySelection,roster:readonly Roster
   }
   switch(u.id){
    case '000011136002':for(const phase of ['Movement','Shooting'] as const)upon(phase,'either','during','When an enemy checks whether it can see this unit, the upgraded Gretchin formation reduces its detection range by 3″.',unit);break;
-   case '000011132002':upon('Pre-battle','either','end','After deployment, redeploy up to three friendly Orks Infantry units, including into Strategic Reserves regardless of how many units are already there.',infantry);break;
+   case '000011132002':{
+    const targets=redeployableRoots(army,roster,infantry);
+    if(targets.length)upon('Pre-battle','either','end',redeploymentText('After deployment, redeploy up to three friendly Orks Infantry units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000008872002':
     for(const phase of ['Shooting','Movement'] as const)upon(phase,'either','during','If the target unit is not fully visible to the attacking model because a model from this upgraded unit blocks its view, the target has the Benefit of Cover against that attack. This can protect either army. Cover worsens ranged Ballistic Skill by 1. Snap shooting uses its fixed Hit threshold.');
     break;

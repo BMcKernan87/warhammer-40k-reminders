@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {knightJoinedBodyguard} from './leader-eligibility';
@@ -197,7 +198,11 @@ export function worldEatersDetachmentReminders(army:ArmySelection,roster:readonl
     issue('Shooting','own','start','Choose a Vehicle model within 6″ of the bearer, or its carrier if embarked. After that model shoots, one enemy it hit suffers −1 to Hit until the start of your next turn.',roots(vehicles));break;
    }
    case '000008432005':issue('Charge','own','during','The bearer’s unit may re-roll Charge rolls. While Unbridled Bloodlust is active for your army, add a further 1 to those rolls.',unit);break;
-   case '000010074005':issue('Pre-battle','either','end','After both players finish deployment, redeploy up to three Jakhals or Goremongers units, including into Strategic Reserves regardless of how many units are already there.',roots(cultists));break;
+   case '000010074005':{
+    const targets=redeployableRoots(army,roster,cultists);
+    if(targets.length)issue('Pre-battle','either','end',redeploymentText('After both armies deploy, redeploy up to three Jakhals or Goremongers units. They may enter Strategic Reserves regardless of the number already there.',targets),targets);
+    break;
+   }
    case '000010078005':issue('Fight','either','during','The bearer adds 1 Attack, Strength and Damage to its melee weapons. When the bearer’s unit destroys an enemy unit with melee attacks, gain 1 Blood Tithe point automatically instead of rolling.');break;
    case '000010082005':for(const phase of phases)issue(phase,'either','during','When this bearer is destroyed, its Deadly Demise triggers on 2+ and inflicts D3+1 mortal wounds in place of D3.');break;
    case '000010086005':issue('Fight','either','start','Once per battle, give the bearer’s unit Fights First through the end of the phase.',unit);break;

@@ -101,3 +101,48 @@ test('desktop 2,000-point Changehost applies source-dependent Ritual eligibility
  await expect(printCard(page,'Magnus The Red#1 · Rituals')).toContainText('two different Rituals');
  await verifyPrint(page,info);
 });
+
+test('Scryer of Fates respects the required Rhino passenger in both pre-battle turn filters and in print',async({page})=>{
+ await begin(page,'Strike Force','Changehost of Deceit');
+ await add(page,['Ahriman',rubric,rhino,'Heldrake','Screamers']);
+ await field(page,'Attach squad','Ahriman').selectOption(rubric+'#1');
+ await page.reload();
+ await expect(field(page,'Attach squad','Ahriman')).toHaveValue(rubric+'#1');
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ const sheet=page.getByRole('region',{name:'Phase reminders',exact:true});
+ await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+ const title='Scryer of Fates',row=card(page,title);
+ for(const turn of ['own','opponent']){
+  await sheet.getByLabel('Show turn').selectOption(turn);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Chaos Rhino#1; Heldrake#1.');
+  await expect(row).not.toContainText('Rubric Marines#1');
+  await expect(row).not.toContainText('Screamers#1');
+ }
+ // Restore the exact checkmark made by this same saved roster before its turn
+ // and eligible subjects were corrected. Clearing it must survive another open.
+ const legacy='sheet:'+JSON.stringify(['Pre-battle','11e-ts-card:Ahriman#1:Scryer of Fates:Pre-battle:own:end',
+  ['Ahriman#1','Rubric Marines#1','Chaos Rhino#1','Heldrake#1']]);
+ await page.evaluate(key=>{
+  const saved=JSON.parse(localStorage.getItem('w40k-reminders-profiles-v1')!);
+  const profile=saved.profiles.find((p:{id:string})=>p.id===saved.activeId);
+  profile.completed.push(key);
+  localStorage.setItem('w40k-reminders-profiles-v1',JSON.stringify(saved));
+ },legacy);
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row).toHaveCount(0);
+ await sheet.getByLabel('Show completed reminders').check();
+ await expect(row.getByRole('checkbox')).toBeChecked();
+ await row.getByRole('checkbox').uncheck();
+ await page.reload();
+ await page.getByRole('button',{name:'Play reminders',exact:true}).click();
+ await sheet.getByLabel('Show phase').selectOption('Pre-battle');
+ await expect(row.getByRole('checkbox')).not.toBeChecked();
+ await sheet.getByLabel('Show phase').selectOption('Fight');
+ await page.emulateMedia({media:'print'});
+ await expect(printCard(page,title)).toBeVisible();
+ await expect(printCard(page,title)).toContainText('Chaos Rhino#1; Heldrake#1.');
+ await expect(printCard(page,title)).not.toContainText('Rubric Marines#1');
+});

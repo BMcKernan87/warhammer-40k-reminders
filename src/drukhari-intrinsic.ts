@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -184,7 +185,10 @@ export function drukhariIntrinsicReminders(army:ArmySelection,roster:readonly Ro
     break;
    case 'Lady Malys':
     pain('Archon of the Poisoned Tongue (Pain)',normalAttack,'When this formation is selected to shoot in your Shooting phase or to fight:','Choose Lethal Hits or Sustained Hits 1. Until phase end while Empowered, weapons equipped by models in this formation have the selected ability. Choose one, not both.');
-    add('Precognisant',[['Pre-battle','either','during']],'After both players deploy, because your army includes Lady Malys, select up to three Drukhari formations and redeploy them. You may place those units in Strategic Reserves regardless of how many units are already there.',nativeIds);
+   {
+    const targets=redeployableRoots(army,roster,nativeGroups);
+    if(targets.length)add('Precognisant',[['Pre-battle','either','during']],redeploymentText('After both armies deploy, Lady Malys lets you redeploy up to three Drukhari units. You may put the selected units in Strategic Reserves regardless of the number of units already there.',targets),targets.map(s=>s.id));
+   }
     add('Mind Like a Steel Trap (Aura)',eachPhase,'Once per turn, when the opponent targets one of their units within 12″ of this Lady Malys model with a Stratagem, you may increase the CP cost of that use by 1CP. Measure from Lady Malys herself.',[id],pack);
     break;
    case 'Hand of the Archon':
@@ -242,7 +246,10 @@ export function drukhariIntrinsicReminders(army:ArmySelection,roster:readonly Ro
     break;
    case 'Prince Yriel':
     led('Piratical Hero',normalAttack,'This formation’s attacks have Sustained Hits 1 and add 1 to their Hit rolls. Neither benefit changes fixed snap-shot Hit rolls or permits Critical Hits during snap shooting.');
-    add('Prince of Corsairs',[['Pre-battle','either','during']],'After both players deploy, only if Yriel’s unit is on the battlefield or actually embarked in an on-battlefield Transport, select up to three Aeldari formations and redeploy them. You may place them in Strategic Reserves regardless of how many units are already there. This is not available while Yriel and any carrier are off the battlefield.',aeldariIds);
+   {
+    const targets=redeployableRoots(army,roster,aeldariGroups);
+    if(targets.length)add('Prince of Corsairs',[['Pre-battle','either','during']],redeploymentText('After both players deploy, only if Yriel’s unit is on the battlefield or actually embarked in an on-battlefield Transport, redeploy up to three Aeldari units. You may put the selected units in Strategic Reserves regardless of the number already there.',targets),targets.map(s=>s.id));
+   }
     break;
    case 'Corsair Skyreavers':
     add('Raid and Run',[['Fight','either','end']],'At the end of the Fight phase, only if this formation was eligible to fight this phase: if now unengaged it may make a Normal move up to D3+3″; otherwise it may make a Fall Back move up to D3+3″. It need not actually have fought, but having been eligible is required.',formation);

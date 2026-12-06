@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -341,7 +342,10 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     break;
    case 'Prince Yriel':
     led('Piratical Hero',normalAttack,'This formation’s attacks have Sustained Hits 1 and add 1 to their Hit rolls. Neither benefit changes fixed snap-shot Hit rolls or permits Critical Hits during snap shooting.');
-    add('Prince of Corsairs',[['Pre-battle','either','during']],'After both players deploy, only if Yriel’s unit is on the battlefield or actually embarked in an on-battlefield Transport, select up to three Aeldari formations and redeploy them. You may place them in Strategic Reserves regardless of how many units are already there. This is not available while Yriel and any carrier are off the battlefield.',aeldariIds);
+   {
+    const targets=redeployableRoots(army,roster,tagged('AELDARI'));
+    if(targets.length)add('Prince of Corsairs',[['Pre-battle','either','during']],redeploymentText('After both players deploy, only if Yriel’s unit is on the battlefield or actually embarked in an on-battlefield Transport, redeploy up to three Aeldari units. You may put the selected units in Strategic Reserves regardless of the number already there.',targets),targets.map(s=>s.id));
+   }
     break;
    case 'Corsair Skyreavers':
     add('Raid and Run',[['Fight','either','end']],'At the end of the Fight phase, only if this formation was eligible to fight this phase: if now unengaged it may make a Normal move up to D3+3″; otherwise it may make a Fall Back move up to D3+3″. It need not actually have fought, but having been eligible is required.',formation);

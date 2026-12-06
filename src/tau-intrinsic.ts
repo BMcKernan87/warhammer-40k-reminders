@@ -1,3 +1,4 @@
+import {redeployableRoots,redeploymentText} from './redeployment';
 import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
@@ -226,7 +227,10 @@ export function tauIntrinsicReminders(army:ArmySelection,roster:readonly RosterI
     add('Battlesuit Support System',[move,shoot],'This entire formation remains eligible to shoot after Falling Back, including an attached Commander. This is a unit-wide datasheet ability and does not require every model to equip its own support system.',formation);break;
    case 'Kroot Trail Shaper':
     add('Trail Finding',[['Movement','opponent','during']],'After an enemy unit ends a move within 8″ of this formation during the opponent’s Movement phase, if this formation is unengaged it may make a Normal move of up to D6″.',formation);
-    add('Kroot Ambush',[['Pre-battle','either','during']],'After both players have deployed, redeploy this Shaper’s entire formation and one other friendly Kroot formation. Either can be placed in Strategic Reserves regardless of the starting reserve allowance. The attached bodyguard and other Shapers are one formation, not additional separate redeployment targets.',kroot);break;
+    {
+     const targets=redeployableRoots(army,roster,krootGroups);
+     if(targets.some(s=>s.id===group.root.id))add('Kroot Ambush',[['Pre-battle','either','during']],redeploymentText('After both players deploy, redeploy this Shaper’s entire formation and one other friendly Kroot formation. They may enter Strategic Reserves regardless of the number of units already there.',targets),targets.map(s=>s.id));
+    }break;
    case 'Kroot War Shaper':
     add('War Leader',eachPhase,'Once per battle round, one unit from your army with War Leader can use it when its own formation is targeted with a Stratagem, reducing that use’s CP cost by 1CP. This is one use across all War Leader units that round, and the War Shaper must remain a source of the ability.',formation);
     add('Root of Honour',startPhase,'Once per battle, select one friendly Battle-shocked Kroot formation within 12″ of this War Shaper. That formation is no longer Battle-shocked.',kroot);break;
