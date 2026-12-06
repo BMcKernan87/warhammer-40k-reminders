@@ -38,8 +38,13 @@ test('a mobile Goretrack army pays for three individual cannons, retains its cho
  await expect(icon).toHaveValue('Icon of Khorne');
  await expect(cannon).toHaveValue(triple);
  await page.getByRole('button',{name:'Play reminders'}).click();
- await page.getByLabel('Show phase').selectOption('Fight');
+ const phase=page.getByLabel('Show phase');
+ await phase.selectOption('Pre-battle');
  const panel=page.getByRole('heading',{name:'Phase reminders',exact:true}).locator('..');
+ const deployment=panel.locator('.check').filter({has:page.getByText('Eightbound#1 · LORD OF THE EIGHTBOUND · Scouts 6″',{exact:true})});
+ await expect(deployment).toContainText('Declare Battle Formations');
+ await expect(deployment.getByRole('link',{name:'Rule source'})).toHaveAttribute('href',/world-eaters\/Slaughterbound$/);
+ await phase.selectOption('Fight');
  const bloodshed=panel.locator('.check').filter({has:page.getByText('Icon of Khorne · Bloodshed',{exact:true})});
  await expect(bloodshed.locator('.rule-subjects')).toContainText(berzerkers+'#1');
  await expect(bloodshed.locator('.rule-subjects')).not.toContainText('Eightbound#1');
@@ -55,7 +60,6 @@ test('a mobile Goretrack army pays for three individual cannons, retains its cho
  await expect(print.getByText('Rage Eternal',{exact:true}).locator('..')).toContainText('Eightbound#1');
  const eightbound=print.getByText('Eightbound#1 · LORD OF THE EIGHTBOUND · Scouts 6″',{exact:true}).locator('..');
  await expect(eightbound).toContainText('Declare Battle Formations');
- await expect(eightbound.getByRole('link',{name:'Source'})).toHaveAttribute('href',/world-eaters\/Slaughterbound$/);
  await expect(print.getByText(land+'#1 · Declare embarked formations',{exact:true}).locator('..')).toContainText('Eightbound#1 (8 spaces)');
 });
 
