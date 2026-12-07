@@ -17,6 +17,13 @@ const sheets=new Map(DEATH_GUARD_SHEETS.map(s=>[s.unit,s]));
 const horde='Poxwalkers (Numberless Horde reinforcements)';
 const distinct=(ids:string[])=>[...new Set(ids)];
 
+// These printed headings are implemented by the cited subsystem instead of a
+// second, duplicate named reminder. Keep this list narrow and executable.
+export const DEATH_GUARD_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ 'Lord of Poxes':['Gift of Poxes'],
+ Mortarion:['Lord of the Death Guard','SUPREME COMMANDER'],
+};
+
 export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Death Guard')return [];
  const allowed=new Set(deathGuardMusterUnits(army)),native=roster.filter(s=>sheets.has(s.unit)&&allowed.has(s.unit));
@@ -144,7 +151,7 @@ export function deathGuardIntrinsicReminders(army:ArmySelection,roster:readonly 
      return text?[m.id+' — '+text]:[];
     }));
     add('Host of Plagues',[['Movement','own','end']],'At the end of your Movement phase roll one D6 for each enemy within 6″ of Mortarion, adding 1 to its roll if Afflicted. On 3+ that enemy unit suffers D3 mortal wounds.');
-    add('Diseased Influence',[['Movement','either','during']],'Once per turn across Mortarion’s three Lord of the Death Guard abilities: after an enemy ends a Normal, Advance or Fall Back move within 8″ of an unengaged friendly Death Guard unit within 6″ of Mortarion, that friendly unit may make a Normal move up to 5″.',tagged('DEATH GUARD',ms=>ms.every(m=>!has(m,'FORTIFICATION'))));
+    add('Diseased Influence',eachPhase,'Once per turn across Mortarion’s three Lord of the Death Guard abilities: after an enemy ends a Normal, Advance or Fall Back move within 8″ of an unengaged friendly Death Guard unit within 6″ of Mortarion, that friendly unit may make a Normal move up to 5″. This trigger is not restricted to either player’s Movement phase.',tagged('DEATH GUARD',ms=>ms.every(m=>!has(m,'FORTIFICATION'))));
     add('Boon of Death',[fight],'Once per turn across Mortarion’s three Lord of the Death Guard abilities: when a friendly Death Guard unit within 6″ is targeted by an attack, protect it until phase end. Each time an unfought model in it dies to a melee attack, on 2+ it fights after the attacker finishes, then is removed.',dg);
     add('Inflamed Reprisal',[incoming],'Once per turn across Mortarion’s three Lord of the Death Guard abilities, when a friendly Death Guard unit within 6″ is targeted, it may shoot after the attacker finishes. It can target only that attacker if eligible and worsens its Ballistic Skill by 1. This is normal shooting. Choose visible targets and apply eligible Critical Hit effects.'+(returnFire.length?' Equipped weapon abilities for return fire: '+returnFire.join(' '):''),guns);break;
    }
