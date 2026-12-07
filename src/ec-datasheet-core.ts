@@ -28,14 +28,22 @@ export function ecProfileReminders(army:ArmySelection,roster:readonly RosterInst
  const result:GeneratedReminder[]=[];
  for(const squad of native){
   const card=EC_CARDS[squad.unit],tags=emperorsChildrenKeywords(army,squad),group=formations.get(squad.id);
-  function emit(title:string,[window,turn,timing]:ProfileStage,summary:string,units=[squad.id]){
-   result.push({id:['11e-ec-profile',squad.id,title,window,turn].join(':'),title:squad.id+' · '+title,window,turn,timing,source:card.source,origin:'unit',summary,units});
+  function emit(title:string,[window,turn,timing]:ProfileStage,summary:string,units=[squad.id],source=card.source){
+   result.push({id:['11e-ec-profile',squad.id,title,window,turn].join(':'),title:squad.id+' · '+title,window,turn,timing,source,origin:'unit',summary,units});
   }
   printCombatProfiles(squad,card,tags.has('TITANIC'),emperorsChildrenWeaponCount,emit);
   if(group){
    const {deepStrike,scouts,infiltrators}=deploymentAbilities(army,group);
    const ids=group.members.map(s=>s.id);
-   printFormationDeployment(ids,deepStrike,scouts,infiltrators,emit);
+   const host=group.members.find(s=>s.unit==='Lord Exultant'&&s.id!==group.root.id&&s.attachedTo===group.root.id&&emperorsChildrenKeywords(army,group.root).has('BATTLELINE')&&emperorsChildrenKeywords(army,group.root).has('EMPEROR’S CHILDREN'));
+   const deploymentEmit:typeof emit=(title,stage,summary,units)=>emit(
+    host?'LORD OF THE HOST · '+title:title,
+    stage,
+    host?'During Declare Battle Formations, the attached Lord Exultant gains Infiltrators and Scouts 6″ until battle end. The whole formation can use '+title+' only because every model has that ability. '+summary:summary,
+    units,
+    host?EC_CARDS[host.unit].source:card.source,
+   );
+   printFormationDeployment(ids,deepStrike,scouts,infiltrators,deploymentEmit);
    if(group.members.every(s=>EC_CARDS[s.unit]?.core?.includes('Fights First')))emit('Fights First',['Fight','either','during'],'When this entire formation has Fights First, resolve its combat during the Fights First step.',ids);
    if(group.members.length===1&&card.core?.includes('Lone Operative'))for(const stage of [['Shooting','opponent','during'],['Movement','own','during'],['Movement','opponent','during'],['Shooting','own','during']] as const)emit('Lone Operative',stage,'Unless part of an attached unit, this unit is invisible to enemy models outside 12″ and their Indirect Fire weapons cannot target it.',ids);
   }

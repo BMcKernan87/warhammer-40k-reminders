@@ -16,7 +16,8 @@
     "check:faction-weapons": "node scripts/check-faction-weapon-sheets.mjs",
     "import:faction-weapons": "node scripts/import-faction-weapon-sheets.mjs",
     "import:thousand-sons-intrinsic": "node scripts/import-thousand-sons-intrinsic.mjs",
-    "import:world-eaters-intrinsic": "node scripts/import-world-eaters-intrinsic.mjs"
+    "import:world-eaters-intrinsic": "node scripts/import-world-eaters-intrinsic.mjs",
+    "import:emperors-children-intrinsic": "node scripts/import-emperors-children-intrinsic.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",
