@@ -99,6 +99,10 @@ it('scopes model/phase limits, mandatory equipment and defensive reminders on un
  expect(get(a,'Enfeebling Miasma')[0].summary).toContain('Monster or Vehicle');
  expect(get(a,'Death Guard Defenders')[0].units).toContain(id('Plague Marines'));
  expect(get(a,'Fevered Strategist')[0].summary).toContain('Once per battle round');
+ expect(get(a,'Diseased Influence').map(r=>[r.window,r.turn])).toEqual([
+  ['Command','either'],['Movement','either'],['Shooting','either'],['Charge','either'],['Fight','either'],
+ ]);
+ expect(get(a,'Diseased Influence')[0].summary).toContain('not restricted to either player’s Movement phase');
 });
 
 it('applies Deathshroud protection to the leading model, even for Command and Charge mortal wounds',()=>{

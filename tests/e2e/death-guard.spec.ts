@@ -103,6 +103,9 @@ test('desktop 2,000-point Tallyband limits borrowed Contagion to qualifying daem
  await expect(reprisal).toContainText('Plagueburst mortar');
  await expect(reprisal).toContainText('Lethal Hits');
  await expect(reprisal).not.toContainText('Indirect Fire (');
+ const influence=phaseCard(page,'Diseased Influence');
+ await expect(influence).toContainText('not restricted to either player’s Movement phase');
+ await expect(influence).toContainText('Mortarion#1');
  const rot=phaseCard(page,'Nurgle’s Rot · rotted target');
  await expect(rot).toContainText('the attacker is the rotted enemy');
  await expect(rot).toContainText('Mortarion#1');
