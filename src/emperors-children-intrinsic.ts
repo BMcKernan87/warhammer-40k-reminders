@@ -12,6 +12,10 @@ const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 type Turn=NonNullable<GeneratedReminder['turn']>;
 type Timing=GeneratedReminder['timing'];
 
+export const EMPERORS_CHILDREN_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ Fulgrim:['SUPREME COMMANDER'],
+};
+
 export function emperorsChildrenIntrinsicReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Emperor’s Children')return [];
  const allowed=new Set(emperorsChildrenMusterUnits(army)),native=roster.filter(s=>cards.has(s.unit)&&allowed.has(s.unit));

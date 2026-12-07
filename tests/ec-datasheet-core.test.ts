@@ -35,6 +35,9 @@ it('gives Lord of the Host only the deployment shared by its actual bodyguard, i
   expect(r.some(r=>r.title.endsWith('Scouts 6″')&&r.units?.length===2)).toBe(scout);
   expect(r.some(r=>r.title.endsWith('Scouts · Dedicated Transport')&&r.units?.includes(lord.id))).toBe(scout);
   expect(r.some(r=>r.title.endsWith('Infiltrators')&&r.units?.length===2)).toBe(infiltrate);
+  const granted=r.find(r=>r.title.includes('LORD OF THE HOST'));
+  expect(granted?.source).toContain('/Lord-Exultant');
+  expect(granted?.summary).toMatch(/Declare Battle Formations.*Infiltrators.*Scouts 6″.*every model/);
  }
  expect(rows(lord).some(r=>/Scouts|Infiltrators/.test(r.title))).toBe(false);
 });

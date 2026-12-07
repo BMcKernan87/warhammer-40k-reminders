@@ -89,6 +89,10 @@ test('desktop 2,000-point Carnival charges for two Defiler guns and the Keeper e
  await expect(field(page,'Attach squad',lord)).toHaveValue('Tormentors#1');
  await cost(page,2000);
  await page.getByRole('button',{name:'Play reminders'}).click();
+ await page.getByLabel('Show phase').selectOption('Pre-battle');
+ const host=page.locator('.check').filter({has:page.getByText('Tormentors#1 · LORD OF THE HOST · Infiltrators',{exact:true})});
+ await expect(host).toContainText('During Declare Battle Formations');
+ await expect(host.getByRole('link',{name:'Source'})).toHaveAttribute('href',/\/Lord-Exultant$/);
  await page.getByLabel('Show phase').selectOption('Charge');
  const charge=phaseSubjects(page,'Thrill Seekers');
  await expect(charge).toContainText('Tormentors#1');
