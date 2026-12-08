@@ -16,6 +16,16 @@ import type {DaemonRuleContext} from './daemon-datasheet-context';
 
 export {daemonHasRangedWeapon} from './daemon-datasheet-context';
 
+// These printed headings are implemented by the cited equipment or muster
+// subsystem instead of a second, duplicate named reminder.
+export const CHAOS_DAEMONS_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ 'Be’lakor':['SUPREME COMMANDER'],
+ 'Daemon Prince of Chaos':['DAEMONIC ALLEGIANCE'],
+ 'Daemon Prince Of Chaos With Wings':['DAEMONIC ALLEGIANCE'],
+ 'Exalted Flamer':['MANIFESTATION OF DESTRUCTION'],
+ 'Pink Horrors':['HORRORS ARE PINK. HORRORS ARE BLUE. WHEREONCE THERE WAS ONE, NOW THERE ARE TWO.'],
+};
+
 function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):void {
   const {squad,add}=c,stats=cards[squad.unit],core=stats.core??[];
   const formation=c.formationId(squad);
