@@ -106,7 +106,7 @@ export function daemonChangeAndDecay(c:DaemonRuleContext):void {
  }
  case 'Horticulous Slimux':
    led('Beast Handler',[['Charge','either','during']],'you may re-roll Charge rolls for that formation.');
-   add('Beast Handler · Heroic Intervention','Charge','opponent','end','Once per battle, this unit may use Heroic Intervention for 1 CP less, independently of another unit’s use this phase, before or after it.',[root]);
+   add('Beast Handler · Heroic Intervention','Charge','opponent','end','Once per battle, target this unit with Heroic Intervention for 1 CP less even if that Stratagem was already used this phase. This use does not prevent later uses on other units this phase.',[root]);
    if(c.army.faction==='Chaos Daemons')add('Seed the Garden of Nurgle','Movement','own','end','If this model is within Area Terrain at the end of your Movement phase, that terrain is in your army’s Shadow of Chaos for the rest of the battle.');
    break;
  case 'Poxbringer':
