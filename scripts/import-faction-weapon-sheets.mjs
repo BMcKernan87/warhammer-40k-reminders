@@ -44,6 +44,7 @@ try{
   run('knight-datasheet-rules',csv,...(mode?[mode]:[]));
  }
  run('chaos-daemons-intrinsic',csv,generated('chaos-daemons-intrinsic'));
+ run('csm-intrinsic',csv,generated('csm-intrinsic'));
  for(const [script,folder,file] of [
   ['death-guard','death-guard','dg'],['emperors-children','emperors-children','ec'],
   ['grey-knights','grey-knights','gk'],['thousand-sons','thousand-sons','ts'],['world-eater','world-eaters','world-eater'],

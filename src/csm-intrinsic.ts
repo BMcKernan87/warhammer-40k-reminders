@@ -18,6 +18,12 @@ const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','durin
 const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],returnFire:Step=['Shooting','own','during'];
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']),endPhase=PHASES.map((p):Step=>[p,'either','end']);
 const pack='https://assets.warhammer-community.com/eng_wh40k_faction_pack_chaos_space_marines-vs0xkzuia9-omgej8huqu.pdf';
+export const CSM_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
+ 'Khorne Berzerkers':['Icon of Khorne'],
+ 'Nemesis Claw':['ATTACHED UNIT'],
+ 'Plague Marines':['Infused with the Blessings of Nurgle'],
+ 'Red Corsairs Raiders':['ATTACHED UNIT']
+};
 const sheets=new Map(CSM_ARMY_SHEETS.map(s=>[s.unit,s]));
 const key=(s:string)=>s.toLowerCase().replace(/[^a-z]/g,'');
 const weaponKey=(s:string)=>key(s.split(/\s+[–—-]\s+/)[0]);
