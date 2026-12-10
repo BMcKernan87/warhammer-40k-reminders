@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 import {hasChaosKnightOfficialWeaponOverride} from './chaos-knight-official-overrides.mjs';
+import {hasImperialKnightOfficialWeaponOverride} from './imperial-knight-official-overrides.mjs';
 
 // The published rows are the input. Starting from imported weapon arrays would
 // make an omitted profile invisible to both the application and its own check.
@@ -22,7 +23,7 @@ function printedStats(text,w,strength){
  const attacks=val('a',w.a)||new RegExp('\\b'+escape(fold(w.a))+' attacks?\\b').test(text);
  return range&&attacks&&val(w.type==='Melee'?'ws':'bs',skill)&&val('s',strength)&&val('ap',w.ap)&&val('d',w.d);
 }
-let profiles=0,inventories=0,withdrawn=0,superseded=0;
+let profiles=0,inventories=0,withdrawn=0,chaosSuperseded=0,imperialSuperseded=0;
 const seen=new Set(),factions=new Set(),missing=[];
 try{
  const [data,catalog,rosters,sheets,gear,items,marines,muster,protectors,nec]=await Promise.all(
@@ -98,7 +99,8 @@ try{
     }
    }
   }
-  for(const w of raw)if(faction==='Chaos Knights'&&hasChaosKnightOfficialWeaponOverride(unit,w.name))superseded++;
+  for(const w of raw)if(faction==='Chaos Knights'&&hasChaosKnightOfficialWeaponOverride(unit,w.name))chaosSuperseded++;
+  else if(faction==='Imperial Knights'&&hasImperialKnightOfficialWeaponOverride(unit,w.name))imperialSuperseded++;
   else if(!proven.has(w))missing.push([faction,unit,w.name,w.type,examples.get(w)??'(absent)'].join(' / '));
   profiles+=raw.length;
   if(unit==='Kasrkin')withdrawn+=raw.filter(w=>w.name==='Power weapon'&&proven.has(w)).length;
@@ -106,5 +108,5 @@ try{
  }
  assert.deepEqual([...factions].sort(),Object.keys(catalog.CATALOG).sort());
  if(missing.length)throw Error(missing.length+' published weapons did not reach the sheet:\n'+missing.join('\n'));
- console.log(seen.size+' distinct cards from '+factions.size+' native builders. '+(profiles-withdrawn-superseded)+' current export weapon rows matched printed attack characteristics, '+superseded+' Chaos Knight rows superseded by the 9 December 2026 Faction Pack, '+withdrawn+' withdrawn profile explained on its bearer, '+inventories+' physical inventory and size configurations. Export '+tables.Last_update[0].last_update+'.');
+ console.log(seen.size+' distinct cards from '+factions.size+' native builders. '+(profiles-withdrawn-chaosSuperseded-imperialSuperseded)+' current export weapon rows matched printed attack characteristics, '+chaosSuperseded+' Chaos Knight and '+imperialSuperseded+' Imperial Knight rows superseded by the 9 December 2026 Faction Packs, '+withdrawn+' withdrawn profile explained on its bearer, '+inventories+' physical inventory and size configurations. Export '+tables.Last_update[0].last_update+'.');
 }finally{await app.close()}
