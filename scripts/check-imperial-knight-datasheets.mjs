@@ -30,12 +30,12 @@ const rules={
  suppressionprotocols:['Shooting',/excluding monsters and vehicles.*armiger autocannon.*start of your next turn/,/non.monster, non.vehicle.*armiger autocannon.*start of your next turn/],
  impetuousglory:['Fight',/charge move.*reaper chain.cleaver.*strike.*sweep/,/charged this turn.*1 attack on strike.*2 attacks on sweep/],
  protectionprotocols:['Charge',/heroic intervention.*regardless of any other uses.*-1\s*cp/,/end of the enemy charge phase.*heroic intervention.*1 cp.*another use/],
- legendaryfreeblade:['Fight',/once per turn.*stratagem.*reduce.*1cp/,/once per turn.*stratagem.*cp cost by 1/],
+ legendaryfreeblade:['Fight',/once per turn.*stratagem.*reduce.*1cp/,/once per battle round.*core stratagem.*cp cost by 1/],
  chainbreaker:['Fight',/once per battle.*start of any phase.*imperium.*12/,/once per battle.*start.*friendly imperium unit within 12″/],
  objectivescouted:['Command',/end of your command phase.*level of control/,/end of your command phase.*level of control.*phase end/],
  radsaturationaura:['Fight',/excluding vehicle units.*within 3.*objective control/,/without the vehicle keyword within 3″.*subtract 1.*oc/],
  dataspike:['Fight',/start of the fight phase.*vehicle.*4\+.*d6 mortal.*weapon skill/,/start of either fight phase.*vehicle.*4\+.*d6 mortal.*weapon skill/],
- ionaegisaura:['Shooting',/armiger.*within 6.*benefit of cover/,/armiger within 6″.*cover/,dog],
+ ionaegisaura:['Shooting',/armiger.*within 6.*benefit of cover/,/armiger model within 6″.*feel no pain 6\+/,dog],
  selflessprotector:['Shooting',/not fully visible.*benefit of cover.*4\+ invulnerable/,/cannot fully see.*cover.*4\+ invulnerable/,dog],
  servoskulluplink:['Command',/once per battle.*start of any phase.*skitarii.*battle.shocked.*within 6/,/once per battle.*start of a phase.*battle.shock.*skitarii unit within 6″/,rangers],
  defendthedivinework:['Fight',/once per battle.*start of any phase.*4\+ invulnerable/,/once per battle.*start of any phase.*4\+ invulnerable/,rangers],
@@ -108,7 +108,8 @@ try{
     const gear=k==='omnispex'||k==='enhanceddatatether';
     const rows=gear?sheet.generate11thReminders(equipped(name.replace(/^enhanced data-tether$/i,'Enhanced data-tether'))):all;
     const subject=bond?dog+'#1':spec[3]?spec[3]+'#1':id;
-    if(!matches(rows,name,spec[0],subject,spec[2]))problem(name,'missing '+subject+' / '+spec[0]+' / '+spec[2]);
+    const currentName=k==='legendaryfreeblade'?'Tactical Leader':name;
+    if(!matches(rows,currentName,spec[0],subject,spec[2]))problem(name,'missing '+subject+' / '+spec[0]+' / '+spec[2]);
     if(gear){
      const other=sheet.generate11thReminders(equipped(k==='omnispex'?'Enhanced data-tether':'Omnispex'));
      if(matches(other,name,spec[0],subject,spec[2]))problem(name,'remained after equipment change');
@@ -123,7 +124,7 @@ try{
       if(!all.some(r=>r.title==='Code Chivalric · Martial Valour'&&r.window==='Fight'&&r.units?.includes(id)&&/one Hit roll and one Wound roll/.test(r.summary)))problem(name,'model-specific quality');
       break;
      case 'superheavywalker':
-      if(!all.some(r=>r.title==='Super-heavy Walker'&&r.turn==='own'&&r.window==='Movement'&&r.units?.includes(id)&&r.summary.includes('up to 4″')))problem(name,'walker movement');
+      if(!all.some(r=>r.title==='Super-heavy Walker'&&r.turn==='own'&&r.window==='Movement'&&r.units?.includes(id)&&/terrain sections 4″ or less.*mobile keyword.*d3 mortal wounds/i.test(r.summary)))problem(name,'walker movement');
       break;
      case 'leader':case 'support':
       if(!leader||roster.expandRoster(a).find(s=>s.id===id)?.attachedTo!==rangers+'#1')problem(name,'legal Forgepact attachment');
@@ -142,7 +143,7 @@ try{
    }else if(pilot&&k==='usingsirhekhtur'){
     named++;
     if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed until sir hekhtur is also destroyed/.test(desc)
-      ||!matches(all,'Sir Hekhtur · emergency disembarkation','Fight',id,/must make an emergency disembarkation.*destroyed only when sir hekhtur is also destroyed.*only your core stratagems/))problem(name,'conditional pilot disembarkation, destruction and Stratagem targeting: '+desc);
+      ||!matches(all,'Sir Hekhtur · emergency disembarkation','Fight',id,/must make an emergency disembarkation.*not considered destroyed or to have left the battlefield until sir hekhtur is also destroyed.*only your core stratagems/))problem(name,'conditional pilot disembarkation, destruction and Stratagem targeting: '+desc);
    }else problem(name,'unclassified field '+field.type);
   }
   if(card.damaged_w){
