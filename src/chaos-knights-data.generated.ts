@@ -1,6 +1,6 @@
-// Generated from the 11e Wahapedia export and checked against the October MFM mirror.
+// Generated from the 11e Wahapedia export, with official Faction Pack v1.3 overrides.
 import type {Datasheet2026} from './datasheets-2026';
-export const KNIGHT_DATA_REVISION={"revision":"2026-11-23 01:43:36","mfmVersion":"1.6","publisherPack":"https://assets.warhammer-community.com/eng_wh40k_faction_pack_chaos_knights-87ywk2jovh-xk68yzyb18.pdf"} as const;
+export const KNIGHT_DATA_REVISION={"revision":"2026-12-09","mfmVersion":"1.6","publisherPackVersion":"1.3","publisherPack":"https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_chaos_knights-bhrr78q4tc-a8ipwgohad.pdf"} as const;
 export const CHAOS_KNIGHT_SHEETS:readonly Datasheet2026[]=[
   {
     "faction": "Chaos Knights",
@@ -88,6 +88,7 @@ export const CHAOS_KNIGHT_SHEETS:readonly Datasheet2026[]=[
       "ACASTUS",
       "CHAOS",
       "CHAOS KNIGHTS",
+      "CHARACTER",
       "FRAME",
       "KNIGHT ASTERIUS",
       "TITANIC",
@@ -132,6 +133,7 @@ export const CHAOS_KNIGHT_SHEETS:readonly Datasheet2026[]=[
       "ACASTUS",
       "CHAOS",
       "CHAOS KNIGHTS",
+      "CHARACTER",
       "FRAME",
       "KNIGHT PORPHYRION",
       "TITANIC",
