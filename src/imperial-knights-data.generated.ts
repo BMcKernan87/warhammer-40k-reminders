@@ -1,6 +1,6 @@
 // Generated from the 11e Wahapedia export and checked against the October MFM mirror.
 import type {Datasheet2026} from './datasheets-2026';
-export const KNIGHT_DATA_REVISION={"revision":"2026-11-23 01:43:36","mfmVersion":"1.6","publisherPack":"https://assets.warhammer-community.com/eng_wh40k_faction_pack_imperial_knights-n1irjnjygs-w8jfnk8kdn.pdf"} as const;
+export const KNIGHT_DATA_REVISION={"revision":"2026-11-23 01:43:36","mfmVersion":"1.6","publisherPack":"https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_imperial_knights-wo4czeuoum-h6blilf4a0.pdf"} as const;
 export const IMPERIAL_KNIGHT_SHEETS:readonly Datasheet2026[]=[
   {
     "faction": "Imperial Knights",
@@ -28,6 +28,7 @@ export const IMPERIAL_KNIGHT_SHEETS:readonly Datasheet2026[]=[
     ],
     "keywords": [
       "ACASTUS",
+      "CHARACTER",
       "FRAME",
       "IMPERIAL KNIGHTS",
       "IMPERIUM",
@@ -72,6 +73,7 @@ export const IMPERIAL_KNIGHT_SHEETS:readonly Datasheet2026[]=[
     ],
     "keywords": [
       "ACASTUS",
+      "CHARACTER",
       "FRAME",
       "IMPERIAL KNIGHTS",
       "IMPERIUM",
