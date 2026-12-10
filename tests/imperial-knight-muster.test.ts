@@ -22,10 +22,11 @@ describe('Imperial Knight muster',()=>{
    expect(codes(roster({[unit]:count+1},['Spearhead-at-arms'],size))).toContain('rule-of-three');
   }
  });
- it('requires the Warlord to be a native Character even if a non-Character has Titanic or an ally has Character',()=>{
+ it('recognizes the Acastus Characters and still rejects an allied Character as Warlord',()=>{
   const a=roster({'Tech-priest Dominus':1,'Armiger Warglaive':1,'Acastus Knight Asterius':1});
-  expect(knightWarlordCandidates(a)).toEqual([]);
-  expect(codes(a)).toContain('warlord-required');
+  expect(knightWarlordCandidates(a).map(s=>s.unit)).toEqual(['Acastus Knight Asterius']);
+  expect(resolvedKnightWarlord(a)?.unit).toBe('Acastus Knight Asterius');
+  expect(codes(a)).not.toContain('warlord-required');
   expect(()=>selectKnightWarlord(a,'Tech-priest Dominus#1')).toThrow();
   const b=roster({'Canis Rex':1,'Knight Paladin':1});
   expect(codes(b)).toContain('warlord-required');
