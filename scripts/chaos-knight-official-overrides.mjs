@@ -36,6 +36,10 @@ const overrides={
  }
 };
 
+export function hasChaosKnightOfficialWeaponOverride(unit,name){
+ return !!overrides[unit]?.[name];
+}
+
 export function applyChaosKnightOfficialOverrides(cards){
  for(const [unit,weaponOverrides] of Object.entries(overrides)){
   const card=cards[unit];
