@@ -41,7 +41,7 @@ const personal:Readonly<Record<string,readonly Effect[]>>={
   'Chaos Acastus Knight Asterius':[effect('Sunderer of Fortresses',attacks,'Against a Vehicle, increase this attack’s Strength and Damage by 1. Against a Fortification, increase both by 2 instead.')],
   'Knight Despoiler':[effect('Seething Hatred',attacks,'Each time this model is selected to shoot or fight, it may re-roll one Hit roll or one Wound roll across those attacks.')],
   'Knight Tyrant':[effect('Bastion of Corruption',[pre,stage('Movement','either')],'Enemy Reinforcements cannot be set up within 12″ of this model, including when using Rapid Ingress.')],
-  'Knight Desecrator':[effect('Obsessive Ruthlessness',[shoot],'When making ranged attacks against a Monster or Vehicle unit, this model may ignore modifiers to its Ballistic Skill, Hit rolls and Wound rolls.')],
+  'Knight Desecrator':[effect('Obsessive Ruthlessness',attacks,'When attacking a Monster or Vehicle unit, this model may ignore modifiers to its BS or WS and to its Hit and Wound rolls.')],
   'Knight Rampager':[effect('Bloodlust',[stage('Charge','either'),fight],'If this model makes a Charge move, its melee weapons gain Devastating Wounds for the rest of the turn.')],
   'War Dog Moirax':[effect('Protection Protocols',[stage('Charge','opponent','end')],'At the end of the opponent’s Charge phase, Heroic Intervention costs 1 CP less for this unit. The other targeting conditions apply. Another unit may use it this phase before or after this model.')],
   'War Dog Executioner':[effect('Executioner',attacks,'Against a unit below half-strength, add 1 to Hit. When this model destroys an enemy unit, before removing its last model, every other enemy unit within 3″ of it takes a Battle-shock test.'),effect('Executioner',[snap],'If this model’s snap shooting destroys an enemy unit, every other enemy unit within 3″ of its last model takes a Battle-shock test before that model is removed.')],
@@ -67,7 +67,7 @@ const auras:Readonly<Record<string,Aura>>={
   'Chaos Questoris Knight Magaera':aura(6,'Huntmaster',[move,shoot],'Affected models’ ranged weapons have Assault, allowing assault shooting after an Advance.'),
   'Chaos Questoris Knight Styrix':aura(6,'Preysight',[shoot,snap],'Affected models’ ranged weapons gain Ignores Cover.','shoot'),
   'Knight Despoiler':aura(9,'Dread Dominion',everyPhase,'Improve each affected model’s Leadership and OC by 1.'),
-  'Knight Tyrant':aura(6,'Infernal Aegis',defendRanged,'Models in the affected War Dog unit have the Benefit of Cover against incoming attacks.'),
+  'Knight Tyrant':aura(6,'Infernal Aegis',everyPhase,'Models in the affected War Dog unit have Feel No Pain 6+.'),
   'Knight Desecrator':aura(9,'Taskmaster',[shoot],'Affected models re-roll ranged Hit rolls of 1.','shoot'),
   'Knight Rampager':aura(9,'Frenzied Rampage',[fight],'Affected models re-roll melee Hit rolls of 1.','fight'),
   'Knight Ruinator':aura(9,'Close-range Killers',allDogAttacks,'When attacking the closest eligible target, improve the affected model’s attack AP by 1.','attack'),
@@ -89,8 +89,8 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     const {id,unit}=squad,stats=KNIGHT_CARD_STATS[unit];
     const group=formations.byMember.get(id)!,formation=group.root.id;
     const leads=group.leaders.has(id),attached=group.leaders.size>0;
-    function add(name:string,when:Stage,summary:string,units:string[]=[id]){
-      result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source:stats.source,origin:'unit'});
+    function add(name:string,when:Stage,summary:string,units:string[]=[id],source=stats.source){
+      result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source,origin:'unit'});
     }
     for(const rule of personal[unit]??[])for(const when of rule.stages)add(rule.name,when,rule.text);
     if(unit==='Chaos Cerastus Knight Castigator'){
@@ -113,7 +113,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
       if(when===snap&&hasKeyword(squad,'TITANIC'))continue;
       const phase=when===fight?'Fight':'Shooting';
       const text=equippedWeaponText(squad,stats,phase,when===snap,knightWeaponCount,bonuses);
-      if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text);
+      if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text,[id],stats.weaponSource??stats.source);
     }
     if(!dreadblades&&hasKeyword(squad,'WAR DOG')&&army.detachments2026?.includes('Houndpack Lance')){
       const attacking=personal[unit]?.find(rule=>rule.name===unit.replace('War Dog ','')&&rule.stages.includes(shoot));
@@ -137,7 +137,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     if(grant){
       const extras=helhunt&&(army.upgrades2026?.[id]??army.upgrades2026?.[unit])==='Throne Tyrannicus'
         ?eligible.filter(s=>s.id!==id&&hasKeyword(s,'CHAOS KNIGHTS')&&(hasKeyword(s,'CHARACTER')||promoted.has(s.id))):[];
-      const self=helhunt&&dogs.length>=2;
+      const self=helhunt&&dogs.length>=1;
       const rule=grant.effect;
       for(const when of rule.stages){
         const snapAttack=when===snap;
@@ -146,7 +146,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
         if(!recipients.length)continue;
         let text=rule.text;
         if(dogs.length)text+=' Applies to friendly War Dogs within '+grant.distance+'″ of '+id+', or '+(grant.distance+3)+'″ while Dominion is active for this model: '+dogs.map(s=>s.id).join(', ')+'.';
-        if(self&&!snapAttack)text+=' If at least two War Dogs are within this aura, Masters of the Pack also applies it to '+id+'.';
+        if(self&&!snapAttack)text+=' If one or more War Dogs are within this aura, Masters of the Pack also applies it to '+id+'.';
         if(eligibleExtras.length)text+=' Throne Tyrannicus can share this aura with one other Character selected within 9″ during your Command phase, until your next Command phase: '+eligibleExtras.map(s=>s.id).join(', ')+'.';
         add(rule.name,when,text,[...new Set(recipients.map(s=>s.id))]);
       }

@@ -9,7 +9,7 @@ describe('Dreadblade and Shadow Legion datasheet access within native daemon arm
  it('uses the exact fitted Dreadblade card and allows its printed walker, while withholding the Chaos Knight army rule and impossible mixed-size auras',()=>{
    const r=generate11thReminders(native([s('Knight Desecrator','d'),s('Plaguebearers')]));
    expect(named(r,'Obsessive Ruthlessness')[0]).toMatchObject({units:['d'],window:'Shooting'});
-   expect(named(r,'Super-heavy Walker')[0].summary).toContain('non-Titanic');
+   expect(named(r,'Super-heavy Walker')[0].summary).toMatch(/excluding Titanic.*Mobile.*D3 mortal wounds/);
    expect(r.some(x=>x.title.includes('Harbingers of Dread'))).toBe(false);
    expect(named(r,'Ranged weapon profiles').find(x=>x.title.startsWith('d ·'))?.summary).toContain('against a Monster or Vehicle only');
    const bad=generate11thReminders(native([s('Knight Desecrator'),s('War Dog Stalker')]));

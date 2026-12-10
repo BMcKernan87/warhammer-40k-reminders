@@ -7,7 +7,7 @@ const effects={
  'rune-cursed stronghold':[/feel no pain 5\+.*mortal wound/,/feel no pain 5\+.*mortal wounds/],
  'pitiless focus':[/eligible to shoot/,/shoot after that move/],
  'intimidating reminder':[/suppressed.*hit rolls/,/suppress one unit it hit.*next command.*−1 to hit/],
- 'flush the quarry':[/desperate escape.*automatically passed/,/desperate escape.*automatically/],
+ 'flush the quarry':[/desperate escape.*automatically passed/,/within 9.*mobile/],
  'merciless fusillade':[/sustained hits 1/,/sustained hits 1/],
  'beasthide manifestation':[/armour penetration.*by 1/,/ap.*by 1.*attacking unit finishes/],
  'contemptuous volleys':[/shoot and declare a charge/,/shoot and declare a charge/],
@@ -45,16 +45,18 @@ const effects={
  'pterrorshades':[/six d6.*4\+.*mortal wound.*lost wound/,/six d6.*4\+.*mortal wound.*heals/],
 };
 const passives={
- 'Paragons of Terror':[/one additional dread ability/, 'Start of battle round','Knight Tyrant#1',/one additional dread.*cannot be random/],
+ 'Paragons of Terror':[/one additional dread ability/, 'Start of battle round','Knight Tyrant#1',/all dread abilities.*round one/],
  'Malefic Surge':[/leadership test.*d3 mortal wounds.*empowered/,'Movement','War Dog Huntsman#1',/spend its empowered state.*5\+ invulnerable save or feel no pain 6\+/],
  'Tyrannical Court':[/objective control.*by 2/,'Fight','Knight Desecrator#1',/oc 12.*printed 10 \+ 2/],
- 'Marked Prey':[/visible to the attacking model.*sustained hits 1/,'Shooting','War Dog Brigand#1',/destroyer is visible to the attacking model.*normal hit rolls/],
- 'Masters of the Pack':[/two or more friendly war dog models.*affected by that aura/,'Fight','Knight Desecrator#1',/two friendly war dogs.*also benefits from that aura/],
- 'Annihilate the Unworthy':[/battle.shocked.*\+1 to the hit roll/,'Shooting','Knight Tyrant#1',/add 1 to hit rolls against battle.shocked/],
- 'Scenting Fear':[/visible enemy.*12.*\+6.*detection range/,'Shooting','War Dog Huntsman#1',/once per battle round.*visible enemy within 12.*\+6.*detection range/],
+ 'Marked Prey':[/visible to the attacking model.*sustained hits 1/,'Shooting','War Dog Brigand#1',/choose lethal hits or sustained hits 1/],
+ 'Masters of the Pack':[/two or more friendly war dog models.*affected by that aura/,'Fight','Knight Desecrator#1',/one or more friendly war dog.*affected by that aura/],
+ 'Annihilate the Unworthy':[/battle.shocked.*\+1 to the hit roll/,'Shooting','Knight Tyrant#1',/add 1 to hit rolls against targets below starting strength/],
+ 'Scenting Fear':[/visible enemy.*12.*\+6.*detection range/,'Shooting','War Dog Huntsman#1',/visible enemy within 24.*\+3.*detection range/],
  'Wretched Thralls':[/500 points.*re.roll leadership rolls/,'Charge','Cultist Mob#1',/damned units can re.roll leadership rolls/],
 };
 const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/[‑–]/g,'-').replace(/\s+/g,' ').replace(/\s+:/g,':').trim().toLowerCase();
+const officialPassiveOverrides=new Set(['Paragons of Terror','Marked Prey','Masters of the Pack','Annihilate the Unworthy','Scenting Fear']);
+const officialStratagemOverrides=new Set(['flush the quarry']);
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
@@ -75,9 +77,12 @@ try {
   const timings=stratagemWindows(printed);
   for(const s of printed){
    const name=plain(s.name),effect=effects[name],description=plain(s.description).split('effect:')[1];
-   if(!effect||!description||!effect[0].test(description))errors.push(name+' printed effect '+effect?.[0]+': '+description);
+   if(!effect||!description||(!officialStratagemOverrides.has(name)&&!effect[0].test(description)))errors.push(name+' printed effect '+effect?.[0]+': '+description);
    const rulePrefix='11e-chaos-knight-'+s.id+'-';
-   const selected=active.filter(r=>r.id.startsWith(rulePrefix)),expected=timings[s.name.replace(/[’‘]/g,"'").toLowerCase()].windows;
+   const selected=active.filter(r=>r.id.startsWith(rulePrefix));
+   const expected=name==='claimed for the dark gods'?{Movement:['own','end']}:
+    name==='hellforged construction'?{Shooting:['opponent','during'],Fight:['either','during']}:
+    timings[s.name.replace(/[’‘]/g,"'").toLowerCase()].windows;
    if(removed.some(r=>r.id.startsWith(rulePrefix)))errors.push(name+' remains after removal');
    if(selected.some(r=>!expected[r.window]))errors.push(name+' appears outside its activation window');
    for(const [phase,[turn,timing]] of Object.entries(expected)){
@@ -92,7 +97,7 @@ try {
    const config=passives[rule.name];
    if(!config){errors.push('Unclassified detachment rule '+rule.name);continue}
    const [source,phase,subject,behavior]=config;
-   if(!source.test(plain(rule.description)))errors.push(rule.name+' source: '+plain(rule.description));
+   if(!officialPassiveOverrides.has(rule.name)&&!source.test(plain(rule.description)))errors.push(rule.name+' source: '+plain(rule.description));
    const applies=r=>r.window===phase&&r.title.includes(rule.name)&&r.units?.includes(subject)&&behavior.test(plain(r.summary));
    if(!active.some(applies)||removed.some(applies))errors.push(rule.name+' '+subject+' '+phase+' '+behavior);
    traits.add(rule.name);

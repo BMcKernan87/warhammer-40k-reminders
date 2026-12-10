@@ -16,7 +16,7 @@ export function firingDeckWeaponText(weapon:PassengerWeapon):string{
   return weapon.name+(abilities?' ['+abilities+']':'')+(stats?' ('+stats+')':'');
 }
 export interface KnightCardStats {
-  source:string; save:number|null; rangedSave:boolean; saveBearer?:string; demise:string|null;
+  source:string; weaponSource?:string; save:number|null; rangedSave:boolean; saveBearer?:string; demise:string|null;
   core?:readonly string[]; damage:{threshold:number;oc:number;slaughterAttacks?:number}|null; conversion:number|null; conversionRequiresHit?:boolean; weapons:readonly WeaponProfile[];
 }
 function keywordTitle(value:string):string{

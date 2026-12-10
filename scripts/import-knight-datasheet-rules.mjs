@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {loadExport,parseExport} from './import-wahapedia-11e.mjs';
 import {printedWeaponStatline} from './printed-weapon-statline.mjs';
+import {applyChaosKnightOfficialOverrides} from './chaos-knight-official-overrides.mjs';
 
 const dir=process.argv[2];
 if(!dir)throw Error('Usage: node scripts/import-knight-datasheet-rules.mjs PATH_TO_11E_CSV_EXPORT');
@@ -65,6 +66,7 @@ for(const sheet of sheets.filter(s=>s.faction_id===(gsc?'GC':orks?'ORK':custodes
     conversion:conversion?Number(conversion):null, weapons};
 }
 if(shadow&&Object.keys(out).length!==14)throw Error('Unexpected Shadow Legion marine inventory');
+if(chaos)applyChaosKnightOfficialOverrides(out);
 const required=gsc?['Goliath Truck','Benefictus','Patriarch']:orks?['Nazdreg','Gargantuan Squiggoth','Big Mek Dakkarig','Wazdakka Gutsmek']:custodes?['Ares Gunship','Shield-Captain','Sentinel Guard Sodality','Caladius Annihilator Grav-Tank']:shadow?['Dark Apostle','Raptors','Chosen','Legionaries']:daemons?['Skarbrand','Be’lakor','Pink Horrors','Rendmaster On Blood Throne']:chaos?['Knight Ruinator','Dark Commune','Traitor Enforcer','Chaos Acastus Knight Porphyrion']:['Knight Destrier','Sir Hekhtur','Acastus Knight Porphyrion','Skitarii Marshal'];
 if(!revision||required.some(name=>!out[name]))throw Error('Incomplete Knight export');
 const destination=gsc?'src/gsc-card-data.generated.ts':orks?'src/ork-card-data.generated.ts':custodes?'src/custodes-card-data.generated.ts':shadow?'src/shadow-marine-card-data.generated.ts':daemons?'src/daemon-card-data.generated.ts':chaos?'src/chaos-knight-weapon-data.generated.ts':'src/imperial-knight-weapon-data.generated.ts';

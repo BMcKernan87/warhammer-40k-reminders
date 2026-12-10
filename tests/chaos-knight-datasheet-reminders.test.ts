@@ -20,7 +20,7 @@ const auras:AuraCase[]=[
  ['Chaos Questoris Knight Magaera','Huntmaster','Movement','after an Advance',6],
  ['Chaos Questoris Knight Styrix','Preysight','Movement','Ignores Cover',6],
  ['Knight Despoiler','Dread Dominion','Command','Leadership and OC by 1',9],
- ['Knight Tyrant','Infernal Aegis','Shooting','Benefit of Cover',6],
+ ['Knight Tyrant','Infernal Aegis','Shooting','Feel No Pain 6+',6],
  ['Knight Desecrator','Taskmaster','Shooting','ranged Hit rolls of 1',9],
  ['Knight Rampager','Frenzied Rampage','Fight','melee Hit rolls of 1',9],
  ['Knight Ruinator','Close-range Killers','Fight','closest eligible target',9],
@@ -35,13 +35,13 @@ describe('War Dog auras and their detachment interactions',()=>{
    expect(res.every(r=>r.units?.join()==='dog'&&r.summary.includes(distance+'″'))).toBe(true);
    expect(res.find(r=>r.window===window)?.summary).toContain(summary);
  });
- it('Helhunt extends the actual aura to its giver with two War Dogs and grants it to the specifically selected other Character with the Throne',()=>{
+ it('Helhunt extends the actual aura to its giver with one War Dog and grants it to a selected Character with the Throne',()=>{
    const giver=squad('Knight Desecrator','giver'),dog=squad('War Dog Executioner','a'),second=squad('War Dog Huntsman','b'),target=squad('Knight Ruinator','recipient'),excluded=squad('Chaos Acastus Knight Porphyrion','other');
    const r=(...units:RosterInstance[])=>named(chaosKnightDatasheetReminders({...army(...units),detachments2026:['Helhunt Lance'],upgrades2026:{giver:'Throne Tyrannicus'}},units),'Taskmaster (Aura)')[0];
-   expect(r(giver,target,excluded)?.units).toEqual(['recipient']);
-   expect(r(giver,dog,target)?.units).toEqual(['a','recipient']);
-   expect(r(giver,dog,second,target,excluded)?.units).toEqual(['a','b','giver','recipient']);
-   expect(r(giver,dog,second,target)?.summary).toMatch(/two War Dogs.*also applies it to giver.*within 9″/);
+   expect(r(giver,target,excluded)?.units).toEqual(['recipient','other']);
+   expect(r(giver,dog,target)?.units).toEqual(['a','giver','recipient']);
+   expect(r(giver,dog,second,target,excluded)?.units).toEqual(['a','b','giver','recipient','other']);
+   expect(r(giver,dog,target)?.summary).toMatch(/one or more War Dogs.*also applies it to giver.*within 9″/);
  });
 });
 
@@ -84,11 +84,27 @@ describe('datasheet timing, target restrictions and reaction profiles',()=>{
    const r=rules(squad('Knight Desecrator'));
    expect(named(r,'Ranged weapon profiles').every(r=>r.window==='Shooting')).toBe(true);
    expect(named(r,'Ranged weapon profiles')[0].summary).toContain('against a Monster or Vehicle only');
-   expect(named(r,'Obsessive Ruthlessness')[0].summary).toMatch(/Monster or Vehicle.*Ballistic Skill, Hit rolls and Wound rolls/);
+   expect(named(r,'Obsessive Ruthlessness').find(x=>x.window==='Fight')?.summary).toMatch(/Monster or Vehicle.*BS or WS.*Hit and Wound rolls/);
    const x=rules(squad('War Dog Executioner'));
    expect(named(x,'Executioner').find(r=>r.window==='Movement')).toMatchObject({timing:'end',turn:'opponent'});
    expect(named(x,'Executioner').find(r=>r.window==='Movement')?.summary).not.toContain('add 1 to Hit');
    expect(named(x,'Executioner').find(r=>r.window==='Movement')?.summary).toMatch(/3″.*before/);
+ });
+ it('uses every v1.3 weapon override through equipped roster reminders',()=>{
+   const profiles=(unit:string,phase:'Ranged'|'Melee')=>named(rules(squad(unit)),phase+' weapon profiles')[0]?.summary??'';
+   expect(profiles('Chaos Cerastus Knight Acheron','Ranged')).toMatch(/Acheron flame cannon.*Torrent.*18″, A D6\+6, BS –, S 10, AP -2, D 2/);
+   expect(profiles('Chaos Cerastus Knight Acheron','Ranged')).not.toContain('Ignores Cover');
+   expect(profiles('Chaos Cerastus Knight Acheron','Melee')).toMatch(/Reaper chainfist – strike.*A 5.*Reaper chainfist – sweep.*A 15/);
+   expect(profiles('Chaos Cerastus Knight Castigator','Ranged')).toMatch(/Castigator bolt cannon.*Ignores Cover.*Twin-Linked/);
+   expect(profiles('Chaos Cerastus Knight Castigator','Melee')).toMatch(/Tempest warblade – strike.*A 5.*Tempest warblade – sweep.*A 15/);
+   expect(profiles('Knight Desecrator','Melee')).toMatch(/Reaper chainsword – strike.*A 5.*Reaper chainsword – sweep.*A 15/);
+   const claw=named(rules({...squad('Knight Desecrator'),knightGear:{'Melee arm':'Warpstrike claw'}}),'Melee weapon profiles')[0].summary;
+   expect(claw).toMatch(/Warpstrike claw – strike.*A 5.*Warpstrike claw – sweep.*A 10/);
+   expect(profiles('Knight Ruinator','Ranged')).toMatch(/Darkflame lance.*Torrent.*A D6\+6.*S 8, AP -2.*Terrorpulse missiles.*18″, A D6\+6.*S 10/);
+   expect(profiles('Knight Ruinator','Ranged')).not.toContain('Ignores Cover');
+   expect(profiles('Knight Tyrant','Ranged')).toMatch(/Ectoplasma decimator – standard.*S 9.*supercharge.*S 10/);
+   const tyrant=named(rules({...squad('Knight Tyrant'),knightGear:{'Arm weapons':'Darkflame cannon + Warpshock harpoon'}}),'Ranged weapon profiles')[0].summary;
+   expect(tyrant).toMatch(/Darkflame cannon.*Torrent.*18″, A D6\+6.*S 10, AP -2/);
  });
  it('uses the Styrix fixed graviton crusher across both legal arm options and differentiates the Moirax and Asterius Conversion thresholds',()=>{
    const styrix=squad('Chaos Questoris Knight Styrix'),slot=knightLoadoutFor('Chaos Knights',styrix.unit)!.slots[0];
