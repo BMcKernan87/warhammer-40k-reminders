@@ -49,6 +49,8 @@ describe('Imperial Knights faction and detachment sheets',()=>{
   const b={...a,upgrades2026:{'Knight Paladin#1':name}};
   expect(cues(b).find(r=>r.title.includes(name))?.units).toEqual(['Knight Errant#1','Armiger Warglaive#1']);
   expect(eligibleKnightUpgrades(a,'Canis Rex')).toEqual([]);
+  expect(eligibleKnightUpgrades(a,'Acastus Knight Asterius')).toEqual([]);
+  expect(eligibleKnightUpgrades(a,'Acastus Knight Porphyrion')).toEqual([]);
   expect(eligibleKnightUpgrades(a,'Armiger Warglaive')).toEqual([]);
   const c=army('Throne-bonded Outriders','Armiger Warglaive');
   expect(eligibleKnightUpgrades(c,'Armiger Warglaive').every(u=>u.repeatable)).toBe(true);

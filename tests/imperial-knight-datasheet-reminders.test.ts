@@ -37,9 +37,10 @@ describe('individual profile choice, reaction timing and conditional damage',()=
     const r=rules(squad('Canis Rex','rex'));
     const pilot=effect(r,'Sir Hekhtur · emergency disembarkation');
     expect(pilot).toHaveLength(5);
-    expect(pilot.every(x=>x.units?.join()==='rex'&&/only when Sir Hekhtur.*only your Core Stratagems/.test(x.summary))).toBe(true);
+    expect(pilot.every(x=>x.units?.join()==='rex'&&/not considered destroyed or to have left the battlefield.*only your Core Stratagems/.test(x.summary))).toBe(true);
     expect(effect(r,'Invulnerable save').every(x=>x.window!=='Fight'&&x.summary.includes('5+'))).toBe(true);
     expect(effect(r,'Chainbreaker').every(x=>x.timing==='start')).toBe(true);
+    expect(effect(r,'Tactical Leader').every(x=>/once per battle round.*Core Stratagem.*CP cost by 1/i.test(x.summary))).toBe(true);
     expect(rules(squad('Sir Hekhtur'))).toEqual([]);
   });
   it('uses 3 separate conversion thresholds, with neither conversion nor additional critical hits on Moirax snap shooting',()=>{
@@ -75,7 +76,8 @@ describe('individual profile choice, reaction timing and conditional damage',()=
   it('only assigns Ion Aegis and Selfless Protector to eligible other model instances',()=>{
     expect(effect(rules(squad('Knight Valiant')),'Ion Aegis (Aura)')).toEqual([]);
     const r=rules(squad('Knight Defender','d'),squad(armiger,'a'),squad('Knight Valiant','v'),squad('Skitarii Vanguard','sk'));
-    expect(effect(r,'Ion Aegis (Aura)').every(x=>x.units?.join()==='a')).toBe(true);
+    expect(effect(r,'Ion Aegis (Aura)')).toHaveLength(5);
+    expect(effect(r,'Ion Aegis (Aura)').every(x=>x.units?.join()==='a'&&x.summary.includes('Feel No Pain 6+'))).toBe(true);
     expect(effect(r,'Selfless Protector').every(x=>x.units?.join()==='a,v'&&x.summary.includes('4+ invulnerable'))).toBe(true);
   });
   it('uses the actual Forgepact formation and equipment for each ally, including an optional unled Tech-priest',()=>{

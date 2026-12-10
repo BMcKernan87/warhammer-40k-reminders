@@ -75,7 +75,7 @@ describe('Knight datasheet effects for native rosters and legal Freeblades',()=>
   expect(profile(rows,id,'Movement')).toMatchObject({turn:'opponent',units:[id]});
   expect(rows.some(r=>r.title.includes('Code Chivalric')||r.title.endsWith('Super-heavy Walker'))).toBe(false);
   const solo=generate11thReminders(individualArmy({...newSelection(faction),units:{[pal]:1}}));
-  expect(solo.find(r=>r.title===pal+'#1 · Super-heavy Walker')).toMatchObject({turn:'own',window:'Movement',summary:expect.stringContaining('up to 4″')});
+  expect(solo.find(r=>r.title===pal+'#1 · Super-heavy Walker')).toMatchObject({turn:'own',window:'Movement',summary:expect.stringContaining('4″ or less')});
   expect(solo.some(r=>r.title.includes('(Bondsman)')||r.title.includes('Code Chivalric'))).toBe(false);
  });
  it('retains Helverin suppression and the Styrix pin but drops the Castigator penalty when the source leaves',()=>{

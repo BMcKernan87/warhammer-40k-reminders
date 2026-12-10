@@ -7,8 +7,8 @@ import {knightWeaponCount} from './knight-loadouts';
 import {IMPERIAL_KNIGHT_SHEETS} from './imperial-knights-data.generated';
 import {KNIGHT_STRATAGEMS,KNIGHT_TRAITS,KNIGHT_UPGRADES} from './imperial-knight-detachments.generated';
 
-const source='https://wahapedia.ru/wh40k11ed/factions/imperial-knights/';
-export const superHeavyWalkerText='On a Normal, Advance or Fall Back move, move through non-Titanic models and terrain sections up to 4″ tall. You may cross engagement range but cannot end engaged. If you move through taller terrain, roll a D6 after the move. On 1 the model is battle-shocked.';
+const source='https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_imperial_knights-wo4czeuoum-h6blilf4a0.pdf';
+export const superHeavyWalkerText='When making a Normal, Advance or Fall Back move, this model can move through enemy models other than Titanic models. It can move horizontally through terrain sections 4″ or less in height. Before moving, you can give all models in this unit the Mobile keyword until the move ends; after the move, roll one D6 and on a 1 this unit suffers D3 mortal wounds.';
 const norm=(s:string)=>s.replace(/[‑–]/g,'-').replaceAll('’',"'").toLowerCase();
 const traits=new Map(KNIGHT_TRAITS.map(t=>[norm(t.unit),t]));
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
@@ -17,9 +17,15 @@ type Turn='own'|'opponent'|'either';
 const forgeAllies=new Set(['tech-priest dominus','tech-priest manipulus','skitarii marshal','skitarii rangers','skitarii vanguard']);
 export function eligibleKnightUpgrades(army:ArmySelection,unit:string){
  if(army.faction!=='Imperial Knights')return [];
+ if(unit==='Acastus Knight Asterius'||unit==='Acastus Knight Porphyrion')return [];
  const selected=new Set(army.detachments2026?.map(norm));
  return KNIGHT_UPGRADES.filter(u=>selected.has(norm(u.detachment))&&u.units.includes(norm(unit)));
 }
+
+const strategicCommanders=new Set([
+ 'Acastus Knight Asterius','Acastus Knight Porphyrion','Canis Rex','Cerastus Knight Acheron','Cerastus Knight Atrapos','Cerastus Knight Castigator','Cerastus Knight Lancer',
+ 'Knight Castellan','Knight Crusader','Knight Defender','Knight Errant','Knight Gallant','Knight Paladin','Knight Preceptor','Knight Valiant','Knight Warden','Questoris Knight Magaera','Questoris Knight Styrix'
+]);
 
 function knightGroups(army:ArmySelection,roster:readonly RosterInstance[]){
  const native=roster.filter(s=>traits.get(norm(s.unit))?.chivalric);
@@ -100,8 +106,12 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
   rows.push(row);
  }
  const armyCue=(key:string,title:string,window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],text:string,targets=native)=>add(key,title,window,turn,timing,text,targets,'army');
- const oathReward='The first fulfilled Oath makes your army Honoured and grants 2CP, or 3CP if you randomly determined at least one part. This award is exempt from the normal CP gain cap.';
+ const oathReward='The first fulfilled Oath makes your army Honoured and grants 1CP, or 2CP if you randomly determined either the Deed or Quality. This award is exempt from the normal CP gain cap.';
  armyCue('oath','Code Chivalric · choose your Oath','Pre-battle','either','during','At the end of Read Mission Objectives, choose or randomly determine one Deed and one Quality independently. If you choose Lay Low the Tyrant, designate an enemy Character at the start of the battle. '+oathReward);
+ const explicitWarlord=army.warlordId?native.find(s=>s.id===army.warlordId):undefined;
+ const candidateWarlords=native.filter(s=>IMPERIAL_KNIGHT_SHEETS.find(card=>card.unit===s.unit)?.keywords?.includes('CHARACTER'));
+ const warlord=explicitWarlord??(candidateWarlords.length===1?candidateWarlords[0]:undefined);
+ if(warlord&&strategicCommanders.has(warlord.unit))add('strategic-commander','Strategic Commander','Start of battle round','either','start','If this model is still your Warlord, gain 1CP now.',[warlord],'army');
  const layLow='If Lay Low the Tyrant is your current Deed and the designated enemy Character model is destroyed, fulfil your Oath now. '+oathReward;
  add('deed','Code Chivalric · Lay Low the Tyrant','End of your turn','own','end',layLow,native,'army','Fight');
  armyCue('lay-low','Code Chivalric · Lay Low the Tyrant','End of opponent turn','opponent','end',layLow);

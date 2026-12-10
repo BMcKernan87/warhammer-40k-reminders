@@ -13,6 +13,7 @@ on:
       - src/knight-loadouts.ts
       - scripts/check-knight-weapon-effects.mjs
       - scripts/import-knight-datasheet-rules.mjs
+      - scripts/imperial-knight-official-overrides.mjs
       - scripts/printed-weapon-statline.mjs
       - .github/workflows/published-imperial-knight-weapons.yml
 permissions:
