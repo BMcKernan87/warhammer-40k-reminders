@@ -9,16 +9,24 @@ function army(detachment:string,...units:string[]){
  return {...newSelection('Chaos Knights'),units:counts,detachments2026:[detachment],instances};
 }
 describe('Chaos Knights faction and detachment reminders',()=>{
- it('resolves round one and later Dread choices before either turn and applies the bearer-only re-roll in its actual rounds',()=>{
-  const a=army('Traitoris Lance','Knight Desecrator','War Dog Brigand');
-  const rows=generate({...a,upgrades2026:{'Knight Desecrator#1':'Malevolent Heraldry'}});
-  const choices=rows.filter(r=>r.title.includes('Harbingers of Dread · round')||r.title==='Paragons of Terror'||r.title.includes('Malevolent Heraldry'));
-  expect(choices).toHaveLength(5);
+ it('uses the v1.3 Dread schedule and replaces selection with every Dread for Traitoris Lance',()=>{
+  const ordinary=generate(army('Infernal Lance','Knight Desecrator'));
+  const choices=ordinary.filter(r=>r.title.includes('Harbingers of Dread · round'));
+  expect(choices.map(r=>r.title)).toEqual(['Harbingers of Dread · round one','Harbingers of Dread · rounds two and four']);
   expect(choices.every(r=>r.window==='Start of battle round'&&r.timing==='start'&&r.previousSheetEntry)).toBe(true);
-  expect(new Set(choices.map(r=>r.id)).size).toBe(5);
-  expect(choices.filter(r=>r.title.includes('Malevolent Heraldry')).every(r=>r.units?.join()==='Knight Desecrator#1')).toBe(true);
-  expect(choices.find(r=>r.title==='Paragons of Terror')?.summary).toMatch(/round one.*after choosing or rolling/);
-  expect(generate(army('Infernal Lance','Knight Desecrator')).some(r=>r.title==='Paragons of Terror')).toBe(false);
+  expect(choices[0].summary).toContain('re-rolling duplicate results');
+  const traitoris=generate(army('Traitoris Lance','Knight Desecrator','War Dog Brigand'));
+  expect(traitoris.some(r=>r.title.includes('Harbingers of Dread · round'))).toBe(false);
+  expect(traitoris.find(r=>r.title==='Paragons of Terror')).toMatchObject({window:'Start of battle round',summary:expect.stringContaining('all Dread abilities')});
+ });
+ it('emits the revised v1.3 Dread effects without stale strength or cross-phase gates',()=>{
+  const rows=generate(army('Infernal Lance','Knight Desecrator'));
+  expect(rows.filter(r=>r.title==='Deathly Terror')).toHaveLength(5);
+  expect(rows.find(r=>r.title==='Deathly Terror')?.summary).toContain('not an Aura');
+  expect(rows.filter(r=>r.title==='Despair · force Battle-shock')).toEqual([expect.objectContaining({window:'Command',turn:'own',units:['Knight Desecrator#1'],summary:expect.stringContaining('within 12″')})]);
+  expect(rows.find(r=>r.title==='Delirium · failed Battle-shock')?.summary).toContain('no longer needs to be below half-strength');
+  const darkness=rows.filter(r=>r.title==='Darkness · Stealth');
+  expect(darkness).toEqual([expect.objectContaining({window:'Shooting',turn:'opponent',summary:expect.stringContaining('more than 12″')})]);
  });
  it.each([
   ['Traitoris Lance','Knight Desecrator','000008517002','Fight','Once per battle round'],
@@ -62,11 +70,23 @@ describe('Chaos Knights faction and detachment reminders',()=>{
   expect(generate(a).filter(r=>r.origin==='army').every(r=>r.units?.length===1&&r.units[0]==='Knight Desecrator#1')).toBe(true);
   expect(generate(army('Iconoclast Fiefdom','Accursed Cultists','Knight Tyrant')).some(r=>r.title.includes('Dark Sacrifice'))).toBe(false);
  });
- it('requires two War Dogs and a qualifying Titanic aura for Masters; excludes Acastus',()=>{
+ it('requires one War Dog and a qualifying Titanic aura for Masters; excludes Acastus',()=>{
   const a=army('Helhunt Lance','Knight Desecrator','Chaos Acastus Knight Asterius','War Dog Brigand','War Dog Huntsman');
   const masters=generate(a).filter(r=>r.title==='Masters of the Pack');
   expect(masters.length).toBeGreaterThan(0);expect(masters.every(r=>r.units?.join()==='Knight Desecrator#1')).toBe(true);
-  expect(generate(army('Helhunt Lance','Knight Desecrator','War Dog Brigand')).some(r=>r.title==='Masters of the Pack')).toBe(false);
+  expect(generate(army('Helhunt Lance','Knight Desecrator','War Dog Brigand')).find(r=>r.title==='Masters of the Pack')?.summary).toContain('one or more');
+  expect(generate(army('Helhunt Lance','Chaos Acastus Knight Asterius','War Dog Brigand')).some(r=>r.title==='Masters of the Pack')).toBe(false);
+ });
+ it('limits Acastus enhancements and awards Strategic Commander CP only to the actual Warlord',()=>{
+  const base=army('Infernal Lance','Chaos Acastus Knight Asterius','Knight Desecrator','War Dog Brigand');
+  const a={...base,warlordId:'Chaos Acastus Knight Asterius#1'};
+  expect(eligibleChaosKnightUpgrades(a,'Chaos Acastus Knight Asterius','Chaos Acastus Knight Asterius#1')).toEqual([]);
+  const commander=generate(a).filter(r=>r.title==='Strategic Commander');
+  expect(commander).toEqual([expect.objectContaining({units:['Chaos Acastus Knight Asterius#1'],window:'Start of battle round',summary:expect.stringContaining('gain 1CP')})]);
+  expect(generate({...a,warlordId:'War Dog Brigand#1'}).some(r=>r.title==='Strategic Commander')).toBe(false);
+  const houndpack=army('Houndpack Lance','War Dog Brigand','War Dog Karnivore','War Dog Stalker');
+  expect(generate({...houndpack,warlordId:'War Dog Brigand#1'}).filter(r=>r.title==='Strategic Commander'))
+   .toEqual([expect.objectContaining({units:['War Dog Brigand#1'],summary:expect.stringContaining('gain 1CP')})]);
  });
  it('prices and applies Panoply to the chosen War Dog instead of increasing its saving characteristic',()=>{
   const a=army('Houndpack Lance','War Dog Brigand','War Dog Karnivore','War Dog Stalker');
