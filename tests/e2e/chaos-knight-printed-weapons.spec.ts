@@ -29,7 +29,8 @@ test('restores the chosen Huntsman hull weapon, its effective range and the oppo
  await page.emulateMedia({media:'print'});
  const printed=page.getByRole('region',{name:'Printable army reminders'});
  const move=printed.locator('section').filter({has:page.getByRole('heading',{name:'Movement',exact:true})});
- await expect(move).toContainText('both Dread auras reach 12″');
+ await expect(move).toContainText('Deathly Terror is not an Aura ability, so Dominion does not extend its range');
+ await expect(move).toContainText('Dominion increases the aura range to 12″');
  const shoot=printed.locator('section').filter({has:page.getByRole('heading',{name:'Shooting',exact:true})});
  await expect(shoot).toContainText('half range 9″');
  await verifyPrint(page,info);
