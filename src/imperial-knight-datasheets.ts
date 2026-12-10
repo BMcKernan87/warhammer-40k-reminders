@@ -12,15 +12,16 @@ import {KNIGHT_CARD_STATS} from './imperial-knight-weapon-data.generated';
 import {equippedWeaponText} from './knight-card-rules';
 
 const titanic=new Set(IMPERIAL_KNIGHT_SHEETS.filter(card=>card.keywords?.includes('TITANIC')).map(card=>card.unit));
+const factionPack='https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_imperial_knights-wo4czeuoum-h6blilf4a0.pdf';
 export function knightHasRangedWeapon(squad:RosterInstance):boolean{
   return KNIGHT_CARD_STATS[squad.unit]?.weapons.some(w=>w.phase==='Shooting'&&knightWeaponCount(squad,w.name)>0)??false;
 }
 
 type Timing=GeneratedReminder['timing'];
-type Rule={name:string;windows:readonly ReminderWindow[];summary:string; timing?:Timing;turn?:GeneratedReminder['turn']};
+type Rule={name:string;windows:readonly ReminderWindow[];summary:string; timing?:Timing;turn?:GeneratedReminder['turn'];source?:string};
 const shooting=['Shooting'] as const, attacks=['Shooting','Fight'] as const, fight=['Fight'] as const;
 const movingAndShooting=['Movement','Shooting'] as const;
-const duty=(name:string,windows:Rule['windows'],summary:string,timing?:Timing,turn?:GeneratedReminder['turn']):Rule=>({name,windows,summary,timing,turn});
+const duty=(name:string,windows:Rule['windows'],summary:string,timing?:Timing,turn?:GeneratedReminder['turn'],source?:string):Rule=>({name,windows,summary,timing,turn,source});
 
 // These affect the selected Armiger model. The provider's own effect is separate.
 const bondsman:Readonly<Record<string,Rule>>={
@@ -63,12 +64,12 @@ const personal:Readonly<Record<string,Rule[]>>={
   'Cerastus Knight Lancer':[duty('Shock Charge',['Charge'],'This model may use Crushing Impact for 0 CP, including after another unit used it this phase.',undefined,'either')],
   'Questoris Knight Magaera':[duty('Repair Auto-simulacra',['Command'],'At the end of your Command phase this Knight regains up to D3 lost wounds.','end')],
   'Questoris Knight Styrix':[duty('Grav-pinned',shooting,'In your Shooting phase, enemy Infantry hit by this model’s graviton crusher have −2 Move and −2 to Charge rolls until the end of the opponent’s next turn.')],
-  'Acastus Knight Porphyrion':[duty('Bastion of Firepower',movingAndShooting,'After remaining stationary, the model’s ranged weapons have Lethal Hits for the rest of the turn.')],
-  'Acastus Knight Asterius':[duty('Sunderer of Fortresses',attacks,'Add 1 to Strength and Damage against a Vehicle, or 2 to both against a Fortification instead.')],
+  'Acastus Knight Porphyrion':[duty('A Class of Their Own',['Pre-battle'],'This Character cannot be given Enhancements.',undefined,undefined,factionPack),duty('Bastion of Firepower',movingAndShooting,'After remaining stationary, the model’s ranged weapons have Lethal Hits for the rest of the turn.')],
+  'Acastus Knight Asterius':[duty('A Class of Their Own',['Pre-battle'],'This Character cannot be given Enhancements.',undefined,undefined,factionPack),duty('Sunderer of Fortresses',attacks,'Add 1 to Strength and Damage against a Vehicle, or 2 to both against a Fortification instead.')],
   'Armiger Helverin':[duty('Suppression Protocols',shooting,'In your Shooting phase, after shooting, select one non-Monster, non-Vehicle enemy hit by an Armiger autocannon. Its attacks take −1 to Hit until the start of your next turn.')],
   'Armiger Warglaive':[duty('Impetuous Glory',['Charge','Fight'],'If the Warglaive charged this turn, its reaper chain-cleaver gains +1 Attack on strike or +2 Attacks on sweep until turn end.',undefined,'either')],
   'Armiger Moirax':[duty('Protection Protocols',['Charge'],'At the end of the enemy Charge phase, this unit can use Heroic Intervention at −1 CP even after another use. Its use leaves other units eligible for that Stratagem.','end','opponent')],
-  'Canis Rex':[duty('Legendary Freeblade',PHASES,'Once per turn, when your Stratagem targets Canis Rex, you may reduce that use’s CP cost by 1.',undefined,'either'),duty('Chainbreaker',PHASES,'Once per battle at the start of either player’s phase, clear Battle-shock from one friendly Imperium unit within 12″ of Canis Rex.','start','either')],
+  'Canis Rex':[duty('Tactical Leader',PHASES,'Once per battle round for your army, when a Core Stratagem targets this unit, reduce that use’s CP cost by 1.',undefined,'either',factionPack),duty('Chainbreaker',PHASES,'Once per battle at the start of either player’s phase, clear Battle-shock from one friendly Imperium unit within 12″ of Canis Rex.','start','either')],
   'Skitarii Rangers':[duty('Objective Scouted',['Command'],'At the end of your Command phase, an objective you control within range of this unit stays yours until the opponent beats your Level of Control at a phase end.','end')],
   'Skitarii Vanguard':[duty('Rad-saturation (Aura)',PHASES,'Enemy units without the Vehicle keyword within 3″ of this unit subtract 1 from their models’ OC.',undefined,'either')],
   'Tech-priest Dominus':[duty('Data-spike',fight,'At the start of either Fight phase choose an enemy Vehicle engaged with this model’s unit. On a 4+ it suffers D6 mortal wounds and worsens its melee Weapon Skill by 1 for the phase.','start')],
@@ -101,9 +102,9 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
     const emit=(name:string,window:ReminderWindow,summary:string,timing:Timing='during',targets:string[]=[s.id],source=stats.source,turn?:GeneratedReminder['turn'])=>{
       output.push({id:['11e-knight-card',s.id,name,window].join(':'),title:s.id+' · '+name,window,timing,turn,summary,units:targets,source,origin:'unit'});
     };
-    const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing,[s.id],stats.source,r.turn??(window==='Fight'||window==='Pre-battle'?'either':'own'))};
+    const rule=(r:Rule)=>{for(const window of r.windows)emit(r.name,window,r.summary,r.timing,[s.id],r.source??stats.source,r.turn??(window==='Fight'||window==='Pre-battle'?'either':'own'))};
     for(const r of personal[s.unit]??[])rule(r);
-    if(!native&&KNIGHT_TRAITS.some(t=>t.unit===s.unit&&t.walker))emit('Super-heavy Walker','Movement',superHeavyWalkerText,'during',[s.id],stats.source,'own');
+    if(!native&&KNIGHT_TRAITS.some(t=>t.unit===s.unit&&t.walker))emit('Super-heavy Walker','Movement',superHeavyWalkerText,'during',[s.id],factionPack,'own');
     if(stats.save){
       const windows:ReminderWindow[]=stats.rangedSave?['Movement','Shooting']:['Movement','Shooting','Fight'];
       for(const window of windows)emit('Invulnerable save',window,'When an eligible '+(stats.rangedSave?'ranged ':'')+'attack is allocated to this model, you may use its '+stats.save+'+ invulnerable save.'+(window==='Movement'?' Applies to incoming shooting reactions.':''));
@@ -131,10 +132,10 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
         });
         context.push('Impetuous Glory only after this model charged this turn: '+charged.join(', ')+'. Otherwise use the printed Attacks.');
       }
-      emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,[...context,descriptions].join(' '),snap?'end':'during',[s.id],stats.source,snap?'opponent':phase==='Fight'?'either':'own');
+      emit(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',window,[...context,descriptions].join(' '),snap?'end':'during',[s.id],stats.weaponSource??stats.source,snap?'opponent':phase==='Fight'?'either':'own');
     }
     if(thundercharge)emit('Thundercharge','Fight','With both the thundershock spear and bellatus reaper chainsword equipped, add 2 to this model’s melee weapon Attacks.');
-    if((s.unit==='Knight Castellan'||s.unit==='Knight Valiant')&&armigers.length)for(const window of movingAndShooting)emit('Ion Aegis (Aura)',window,'An Armiger within 6″ of this model gains cover against ranged attacks. Eligible models: '+armigers.join(', ')+'.','during',armigers);
+    if((s.unit==='Knight Castellan'||s.unit==='Knight Valiant')&&armigers.length)for(const window of PHASES)emit('Ion Aegis (Aura)',window,'A friendly Armiger model within 6″ of this model has Feel No Pain 6+. Eligible models: '+armigers.join(', ')+'.','during',armigers,factionPack,'either');
     if(s.unit==='Knight Defender'){
       const targets=eligible.filter(t=>t.id!==s.id&&!/^(?:Skitarii|Tech-priest)/.test(t.unit)).map(t=>t.id);
       if(targets.length)for(const window of movingAndShooting)emit('Selfless Protector',window,'If at least one attacking model cannot fully see the Imperial Knights model because of this Defender, that target model gets cover and a 4+ invulnerable save against that ranged attack. Eligible models: '+targets.join(', ')+'.','during',targets);
@@ -147,7 +148,7 @@ export function imperialKnightDatasheetReminders(army:ArmySelection,roster:reado
         const timing=snap?'After a legal Fire Overwatch selection at the end of enemy Movement, use snap shooting. ':'';
         emit('Sir Hekhtur · '+(phase==='Fight'?'melee':'ranged')+' weapon profiles',window,'Only while Sir Hekhtur is alive on foot after Canis Rex was destroyed. '+timing+profiles,snap?'end':'during',[s.id],pilot,snap?'opponent':phase==='Fight'?'either':'own');
       }
-      for(const window of PHASES)emit('Sir Hekhtur · emergency disembarkation',window,'If Canis Rex is destroyed, the pilot must make an Emergency Disembarkation. The unit counts as destroyed only when Sir Hekhtur is also destroyed. While the pilot is on foot, only your Core Stratagems may target him.','during',[s.id],pilot);
+      for(const window of PHASES)emit('Sir Hekhtur · emergency disembarkation',window,'If Canis Rex is destroyed, the pilot must make an Emergency Disembarkation. The Canis Rex model and unit are not considered destroyed or to have left the battlefield until Sir Hekhtur is also destroyed. While the pilot is on foot, only your Core Stratagems may target him.','during',[s.id],factionPack);
       for(const window of movingAndShooting)emit('Sir Hekhtur · Lone Operative',window,'If the pilot has disembarked and is alive, enemy models outside 12″ cannot see him or target him with indirect shooting. His pistol can be used for close-quarters shooting.','during',[s.id],pilot);
     }
     if(s.unit==='Skitarii Rangers'&&formation.length===1)emit('Scouts 6″','Pre-battle','In Resolve Pre-battle Abilities, if wholly in your deployment zone Scout up to 6″ and finish more than 8″ horizontally from enemies, or enter your own deployment zone from Strategic Reserves.');
