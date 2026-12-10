@@ -89,8 +89,8 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     const {id,unit}=squad,stats=KNIGHT_CARD_STATS[unit];
     const group=formations.byMember.get(id)!,formation=group.root.id;
     const leads=group.leaders.has(id),attached=group.leaders.size>0;
-    function add(name:string,when:Stage,summary:string,units:string[]=[id]){
-      result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source:stats.source,origin:'unit'});
+    function add(name:string,when:Stage,summary:string,units:string[]=[id],source=stats.source){
+      result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source,origin:'unit'});
     }
     for(const rule of personal[unit]??[])for(const when of rule.stages)add(rule.name,when,rule.text);
     if(unit==='Chaos Cerastus Knight Castigator'){
@@ -113,7 +113,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
       if(when===snap&&hasKeyword(squad,'TITANIC'))continue;
       const phase=when===fight?'Fight':'Shooting';
       const text=equippedWeaponText(squad,stats,phase,when===snap,knightWeaponCount,bonuses);
-      if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text);
+      if(text)add(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles',when,(when===snap?'When firing Overwatch: ':'')+text,[id],stats.weaponSource??stats.source);
     }
     if(!dreadblades&&hasKeyword(squad,'WAR DOG')&&army.detachments2026?.includes('Houndpack Lance')){
       const attacking=personal[unit]?.find(rule=>rule.name===unit.replace('War Dog ','')&&rule.stages.includes(shoot));
