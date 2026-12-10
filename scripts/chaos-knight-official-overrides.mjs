@@ -40,7 +40,7 @@ export function applyChaosKnightOfficialOverrides(cards){
  for(const [unit,weaponOverrides] of Object.entries(overrides)){
   const card=cards[unit];
   if(!card)throw Error('Missing official Chaos Knight card '+unit);
-  card.source=CHAOS_KNIGHT_FACTION_PACK;
+  card.weaponSource=CHAOS_KNIGHT_FACTION_PACK;
   for(const [name,override] of Object.entries(weaponOverrides)){
    const weapon=card.weapons.find(candidate=>candidate.name===name);
    if(!weapon)throw Error('Missing official Chaos Knight weapon '+unit+' · '+name);
