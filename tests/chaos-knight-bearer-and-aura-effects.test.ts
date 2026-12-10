@@ -32,19 +32,18 @@ describe('equipped Chaos Knight enhancements across turns',()=>{
   expect(rows.find(r=>r.window==='Movement')).toMatchObject({turn:'opponent',timing:'end',units:[dog+'#1',dog+'#2'],summary:expect.stringMatching(/fires Overwatch.*scored a hit.*12″/)});
   expect(rows.find(r=>r.window==='Shooting')?.units).toEqual([dog+'#1',dog+'#2',abominant+'#1']);
   const remaining=chaosKnightDetachmentReminders(a,expandRoster(a).filter(s=>s.id!==dog+'#2'));
-  expect(remaining.find(r=>r.title.includes('Octagram')&&r.window==='Shooting')?.units).toEqual([dog+'#1']);
+  expect(remaining.find(r=>r.title.includes('Octagram')&&r.window==='Shooting')?.units).toEqual([dog+'#1',abominant+'#1']);
   expect(chaosKnightDetachmentReminders(a,expandRoster(a).filter(s=>s.unit!==abominant)).some(r=>r.title.includes('Octagram'))).toBe(false);
  });
- it('distinguishes army-wide Dreads from the bearer’s temporary choice wherever it resolves',()=>{
+ it('applies the revised Aspect of the Beast aura only to War Dogs in its attack windows',()=>{
   const a=selectUpgrade2026(army('Helhunt Lance',{[tyrant]:2,[dog]:1}),tyrant+'#2','Aspect of the Beast');
   const list=generate11thReminders(a);
-  for(const word of ['Deathly Terror and Despair','Dismay · Battle-shock step','Delirium · failed Battle-shock','Darkness · Stealth','Doom · attacking a battle-shocked unit']){
-   const rows=list.filter(r=>r.title===word&&!(word.startsWith('Doom')&&r.window==='Movement'));
-   expect(rows.length).toBeGreaterThan(0);
-   for(const r of rows)expect(r.summary).toContain('bearer that chose it (Knight Tyrant#2) until the start of your next Command phase');
-  }
-  expect(list.find(r=>r.title.startsWith('Doom')&&r.window==='Movement')?.summary).not.toContain('Knight Tyrant#2');
-  expect(generate11thReminders(selectUpgrade2026(a,tyrant+'#2',null)).some(r=>r.summary.includes('bearer that chose it'))).toBe(false);
+  const rows=list.filter(r=>r.title===tyrant+'#2 · Aspect of the Beast');
+  expect(rows.map(r=>[r.window,r.turn,r.units])).toEqual([
+   ['Shooting','own',[dog+'#1']],['Fight','either',[dog+'#1']],['Movement','opponent',[dog+'#1']]
+  ]);
+  expect(rows.every(r=>r.summary.includes('re-roll Wound rolls of 1'))).toBe(true);
+  expect(rows.some(r=>r.summary.includes('additional Dread'))).toBe(false);
  });
  it('uses the actual bearer for Wounds and Toughness and the reserves rule in both Movement phases',()=>{
   const base=army('Infernal Lance',{[tyrant]:1});
