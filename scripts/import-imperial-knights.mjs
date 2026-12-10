@@ -4,14 +4,14 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {parse as parseYaml} from 'yaml';
 import {loadExport,modelProfile,parseCosts,rosterMetadata} from './import-wahapedia-11e.mjs';
+import {IMPERIAL_KNIGHT_FACTION_PACK,applyImperialKnightOfficialDatasheetOverrides} from './imperial-knight-official-overrides.mjs';
 
 const nameKey=name=>name.toLowerCase().replace(/[’‘]/g,"'").trim();
 const fail=message=>{throw Error('Knight datasheet import: '+message);};
 const forgepactAllies=['Tech-priest Dominus','Tech-priest Manipulus','Skitarii Marshal','Skitarii Rangers','Skitarii Vanguard'];
-const imperialPack='https://assets.warhammer-community.com/eng_wh40k_faction_pack_imperial_knights-n1irjnjygs-w8jfnk8kdn.pdf';
 
 const knightFactions={
- 'imperial-knights':{faction:'Imperial Knights',id:'QI',allyId:'AdM',allySlug:'adeptus-mechanicus',publisherPack:imperialPack},
+ 'imperial-knights':{faction:'Imperial Knights',id:'QI',allyId:'AdM',allySlug:'adeptus-mechanicus',publisherPack:IMPERIAL_KNIGHT_FACTION_PACK},
  'chaos-knights':{faction:'Chaos Knights',id:'QT',allyId:'CSM',allySlug:'chaos-space-marines',
   publisherPack:'https://assets.warhammer-community.com/eng_wh40k_faction_pack_chaos_knights-87ywk2jovh-xk68yzyb18.pdf'},
 };
@@ -104,6 +104,7 @@ export function importKnights(tables,manual,allyManual){
   if(costs.sizes[0]!==min||costs.sizes.at(-1)!==max)fail(d.name+' composition and MFM disagree');
   return {faction,unit:d.name,source:d.link,pointsSource:d.link,verified:'sizes-and-points',...costs,...metadata,...profiles};
  }).sort((a,b)=>a.unit<b.unit?-1:1);
+ if(spec.id==='QI')applyImperialKnightOfficialDatasheetOverrides(datasheets);
  return {revision:tables.Last_update[0].last_update,mfmVersion:manual.version,publisherPack,datasheets};
 }
 
