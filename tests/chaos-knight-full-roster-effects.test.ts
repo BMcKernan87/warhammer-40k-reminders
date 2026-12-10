@@ -32,7 +32,8 @@ describe('Chaos Knight Dreads and equipped weapons on mustered armies',()=>{
    expect(r.summary).toMatch(/Daemonbreath spear.*18″, A 2, BS 3\+, S 12, AP -4, D D6/);
    expect(r.summary).toMatch(/Reaper chaintalon – strike.*A 4, WS 3\+.*Reaper chaintalon – sweep.*A 8, WS 3\+/);
   }
-  expect(list.find(r=>r.title==='Marked Prey · Animalistic Rage')).toMatchObject({turn:'opponent',summary:expect.stringContaining('visible to the attacking model')});
+  expect(list.find(r=>r.title==='Marked Prey · attacks')).toMatchObject({summary:expect.stringContaining('choose Lethal Hits or Sustained Hits 1')});
+  expect(list.some(r=>r.title==='Marked Prey · Animalistic Rage')).toBe(false);
   expect(new Set(list.map(r=>r.id)).size).toBe(list.length);
  });
  it('uses 2,000 actual points, bearer-only ranges, and current control for qualifying Characters',()=>{
@@ -56,16 +57,16 @@ describe('Chaos Knight Dreads and equipped weapons on mustered armies',()=>{
  });
  it('applies Dread auras to the actual Knight models in every phase and keeps Damned allies outside them',()=>{
   const list=generate11thReminders(army(['Iconoclast Fiefdom'],{'Knight Desecrator':1,[hunter]:1,'Cultist Mob':1},'Knight Desecrator'));
-  const terror=list.filter(r=>r.title==='Deathly Terror and Despair');
+  const terror=list.filter(r=>r.title==='Deathly Terror');
   expect(terror).toHaveLength(5);
   for(const r of terror){
    expect(r.turn).toBe('either');
    expect(r.units).toEqual(['Knight Desecrator#1',hunter+'#1']);
-   expect(r.summary).toMatch(/9″.*further 1.*once regardless of overlapping.*12″/);
+   expect(r.summary).toMatch(/9″.*not an Aura.*Dominion does not extend/);
   }
   const dark=list.filter(r=>r.title==='Darkness · Stealth');
-  expect(dark.map(r=>r.window)).toEqual(['Movement','Shooting','Fight']);
-  expect(dark.every(r=>r.turn==='either'&&r.summary.includes('BS by 1')&&r.summary.includes('Ignores Cover')&&r.summary.includes('unmodified Hit roll'))).toBe(true);
+  expect(dark).toEqual([expect.objectContaining({window:'Shooting',turn:'opponent',summary:expect.stringContaining('more than 12″')})]);
+  expect(list.find(r=>r.title==='Despair · force Battle-shock')).toMatchObject({turn:'own',window:'Command',units:['Knight Desecrator#1']});
   expect(list.find(r=>r.title==='Dismay · Battle-shock step')).toMatchObject({turn:'opponent',window:'Command'});
  });
  it('restricts a War Dog upgrade and the reactive Charge reroll to the chosen copy and legal phase',()=>{
