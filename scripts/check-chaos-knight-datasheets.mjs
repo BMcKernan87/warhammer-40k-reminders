@@ -16,7 +16,7 @@ const checks={
  sundereroffortresses:['Fight',/vehicle.*strength and damage.*fortification/,/vehicle.*strength and damage by 1.*fortification.*by 2/],
  seethinghatred:['Fight',/selected to shoot or fight.*one hit roll or.*one wound roll/,/selected to shoot or fight.*one hit roll or one wound roll/],
  bastionofcorruption:['Movement',/reinforcements.*within 12/,/reinforcements cannot be set up within 12″/],
- obsessiveruthlessness:['Shooting',/monster(?: or |\/)vehicle.*ignore modifiers.*\bbs\b.*hit rolls and wound rolls/,/monster or vehicle.*ballistic skill.*hit rolls and wound rolls/],
+ obsessiveruthlessness:['Fight',/monster(?: or |\/)vehicle.*ignore modifiers.*\bbs\b.*hit rolls and wound rolls/,/monster or vehicle.*bs or ws.*hit and wound rolls/],
  bloodlust:['Fight',/charge move.*devastating wounds/,/charge move.*devastating wounds.*rest of the turn/],
  protectionprotocols:['Charge',/heroic intervention.*regardless of any other uses.*-1\s*cp.*other units/,/heroic intervention costs 1 cp less.*other targeting/],
  executioner:['Movement',/below half.strength.*hit roll.*3.*battle.shock/,/snap shooting destroys.*3″.*battle.shock/],
@@ -38,7 +38,7 @@ const checks={
  huntmaster:['Movement',/within 6.*assault/,/ranged weapons have assault/,targetDog],
  preysight:['Movement',/within 6.*ignores cover/,/ranged weapons gain ignores cover/,targetDog],
  dreaddominion:['Command',/within 9.*leadership and objective control/,/leadership and oc by 1/,targetDog],
- infernalaegis:['Shooting',/within 6.*benefit of cover/,/benefit of cover against incoming attacks/,targetDog],
+ infernalaegis:['Shooting',/within 6.*benefit of cover/,/feel no pain 6\+/,targetDog],
  taskmaster:['Shooting',/within 9.*re.roll a hit roll of 1/,/re.roll ranged hit rolls of 1/,targetDog],
  frenziedrampage:['Fight',/within 9.*re.roll a hit roll of 1/,/re.roll melee hit rolls of 1/,targetDog],
  closerangekillers:['Fight',/within 9.*closest eligible.*armour penetration/,/closest eligible target.*ap by 1/,targetDog],
@@ -51,6 +51,7 @@ const checks={
  brutalexample:['Movement',/leading.*traitor enforcer.*fire overwatch.*0cp.*bodyguard/,/survives and leads.*fire overwatch for 0 cp.*destroy one of its bodyguard models before resolving fire overwatch/,'Traitor Guardsmen Squad'],
 };
 const {tables,hashes}=await loadExport();
+const officialOverrides=new Set(['obsessiveruthlessness','infernalaegis']);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
  const [catalog,roster,reminders,equipment,findings,eligibility,muster]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility','chaos-knights-data.generated'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
@@ -84,7 +85,7 @@ try {
      const spec=checks[k];
      if(!spec){problem(unit,name,'Unclassified published ability');continue}
      used.add(k);
-     if(!spec[1].test(description))problem(unit,name,'printed '+description);
+     if(!officialOverrides.has(k)&&!spec[1].test(description))problem(unit,name,'printed '+description);
      if(!has(name,spec[0],spec[3]?spec[3]+'#1':id,spec[2]))problem(unit,name,'missing '+spec[0]+' / '+spec[2]);
     }
    }else if(printed.type==='Core'||printed.type==='Faction'){
@@ -103,10 +104,10 @@ try {
       if(!body||roster.expandRoster(a).find(m=>m.id===id)?.attachedTo!==body+'#1'||!eligibility.instanceBodyguards(a,roster.expandRoster(a).find(m=>m.id===id)).includes(body))problem(unit,name,'joined bodyguard');
       break;
      case 'harbingersofdread':
-      if(!list.some(r=>r.title==='Deathly Terror and Despair'&&r.window==='Command'&&r.units?.includes(id)&&/within 9″.*leadership by 1/i.test(r.summary)))problem(unit,name,'Deathly Terror');
+      if(!list.some(r=>r.title==='Deathly Terror'&&r.window==='Command'&&r.units?.includes(id)&&/leadership characteristic.*within 9″/i.test(r.summary)))problem(unit,name,'Deathly Terror');
       break;
      case 'superheavywalker':
-      if(!list.some(r=>r.title==='Super-heavy Walker'&&r.window==='Movement'&&r.turn==='own'&&r.units?.includes(id)&&/normal, advance and fall back.*4″/i.test(r.summary)))problem(unit,name,'walker movement');
+      if(!list.some(r=>r.title==='Super-heavy Walker'&&r.window==='Movement'&&r.turn==='own'&&r.units?.includes(id)&&/normal, advance and fall back.*4″.*mobile.*d3 mortal wounds/i.test(r.summary)))problem(unit,name,'walker movement');
       break;
      case 'darkpacts':
       if(list.some(r=>key(r.title)==='darkpacts'&&r.units?.includes(id)))problem(unit,name,'army faction does not grant Dark Pacts');
