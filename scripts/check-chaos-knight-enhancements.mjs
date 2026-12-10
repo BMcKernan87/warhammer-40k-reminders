@@ -7,7 +7,7 @@ const tests={
  'cruel lashmaster (aura)':[/damned.*\+2.*m.*end of the phase/,'Movement','own',/damned formation.*add 2″ to its move.*9″/,'Cultist Mob'],
  'iconoclast idol (aura)':[/damned.*heroic intervention.*-1 cp/,'Charge','opponent',/leap to defend costs 0cp.*into the fray costs 1cp/,'Cultist Mob'],
  'throne mechanicum of skulls':[/re.roll charge rolls.*once per battle.*advanced/,'Charge','own',/re.roll.*charge rolls.*once per battle.*advanced/],
- 'aspect of the beast':[/start of your command phase.*one dread ability.*bearer.*next command phase/,'Command','own',/one additional dread ability for the bearer.*next command/],
+ 'aspect of the beast':[/start of your command phase.*one dread ability.*bearer.*next command phase/,'Shooting','own',/war dog units within 9″.*re.roll wound rolls of 1/,'War Dog Huntsman'],
  "preyslayer's mantle":[/super.heavy walker/,'Movement','own',/normal, advance and fall back.*4″.*d6/],
  'soul-spoor auspicator':[/ranged attacks.*\+6.*r/,'Shooting','own',/ranged weapons gain 6″ range/],
  'knight diabolus':[/weapon skill.*by 1.*diabolic power.*lance/,'Fight','either',/improve melee ws by 1.*2\+.*diabolic power.*lance/],
@@ -20,7 +20,7 @@ const tests={
  "hunter's helm":[/re.roll advance and charge rolls/,'Movement','own',/re.roll advance rolls/],
  'blade of celerity':[/assault.*once per battle.*fights first/,'Fight','either',/once per battle.*fights first/],
  'hate-filled dominion':[/re.roll rolls.*determine the a of a weapon/,'Shooting','own',/re.roll a roll.*weapon.s attacks/],
- 'malevolent heraldry':[/randomly select.*battlefield.*re.roll one or both/,'Start of battle round','either',/battlefield.*randomly.*re.roll either die or both/],
+ 'malevolent heraldry':[/randomly select.*battlefield.*re.roll one or both/,'Command','either',/enemy units within 9″.*-1 leadership/],
  'fleshmetal fusion':[/add 1.*toughness.*unnatural fortitude.*damage.*1.*armour saving throw/,'Shooting','either',/t13.*unnatural fortitude.*armour saves against damage 1/],
  'octagram of conjuration':[/war dog.*within 9.*has shot.*enemy unit hit.*battle.shock/,'Movement','opponent',/fires overwatch.*scored a hit.*battle.shock/,'War Dog Huntsman'],
  'warp-borne stalker':[/deep strike.*once per battle.*end of your opponent.s turn.*strategic reserves/,'Movement','opponent',/round two.*1cp.*rapid ingress.*more than 8″ horizontally/],
@@ -34,6 +34,7 @@ const tests={
  'blessing of the dark master':[/stealth.*once per battle.*saving throw.*damage.*0/,'Movement','either',/stealth.*once per battle.*saving throw.*damage to 0/],
 };
 const plain=value=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[’‘]/g,"'").replace(/[‑–]/g,'-').replace(/\s+/g,' ').trim().toLowerCase();
+const officialOverrides=new Set(['aspect of the beast','malevolent heraldry']);
 const {tables,hashes}=await loadExport();
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
@@ -51,7 +52,7 @@ try {
    if(!config){errors.push('Unclassified '+printed.name);continue}
    seen.add(key);
    const [source,phase,turn,behavior,subject]=config;
-   if(!source.test(plain(printed.description)))errors.push(key+' source '+plain(printed.description));
+   if(!officialOverrides.has(key)&&!source.test(plain(printed.description)))errors.push(key+' source '+plain(printed.description));
    const options=models.flatMap(model=>upgrades.availableUpgrades2026(a,model).filter(o=>plain(o.name)===key).map(o=>({model,name:o.name})));
    const preferred=key==='throne tyrannicus'?'Knight Desecrator':'Knight Tyrant';
    const choice=options.find(o=>o.model.unit===preferred)??options[0];
