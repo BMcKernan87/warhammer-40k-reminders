@@ -1,4 +1,4 @@
-import official from '../data/tyranid-december-2026-overrides.json';
+import official from '../data/tyranid-december-2026-overrides.json' with {type:'json'};
 import {TYRANID_CARDS as EXPORTED_CARDS,type TyranidCardStats} from './tyranid-card-profiles.generated';
 
 type Weapon=TyranidCardStats['weapons'][number];
