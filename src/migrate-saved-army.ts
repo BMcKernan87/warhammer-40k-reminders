@@ -4,7 +4,7 @@ import {currentSpaceMarineDetachment} from './space-marines-upgrades';
 import {currentAeldariDetachment} from './aeldari-upgrades';
 import {currentDrukhariDetachment} from './drukhari-upgrades';
 import {currentCsmDetachment} from './csm-detachment-data';
-import {currentTyranidDetachment} from './tyranid-detachment-data';
+import {currentTyranidDetachment,currentTyranidUpgrade} from './tyranid-detachment-data';
 import {currentTauDetachment} from './tau-detachment-data';
 import {currentDeathGuardDetachment} from './death-guard-detachment-data';
 import {currentMechanicusDetachment} from './mechanicus-detachment-data';
@@ -25,6 +25,10 @@ export function migrateSavedArmy(value:unknown):unknown{
  const drukhari=migrateSavedDetachments(aeldari,'Drukhari',currentDrukhariDetachment);
  const csm=renameSavedUnit(migrateSavedDetachments(drukhari,'Chaos Space Marines',currentCsmDetachment),'Chaos Space Marines','Abaddon the Despoiler','Abaddon The Despoiler');
  let tyranids=migrateSavedDetachments(csm,'Tyranids',currentTyranidDetachment);
+ if(tyranids&&typeof tyranids==='object'&&'faction' in tyranids&&tyranids.faction==='Tyranids'&&'upgrades2026' in tyranids&&tyranids.upgrades2026&&typeof tyranids.upgrades2026==='object'&&!Array.isArray(tyranids.upgrades2026)){
+  const upgrades=Object.fromEntries(Object.entries(tyranids.upgrades2026).flatMap(([key,name])=>name==='Null Nodules'?[]:[[key,typeof name==='string'?currentTyranidUpgrade(name):name]]));
+  if(Object.keys(upgrades).length!==Object.keys(tyranids.upgrades2026).length||Object.entries(tyranids.upgrades2026).some(([key,name])=>upgrades[key]!==name))tyranids={...tyranids,upgrades2026:upgrades};
+ }
  for(const [oldName,newName] of [['Biovore','Biovores'],['Pyrovore','Pyrovores'],['Screamer-Killer','Screamer-killer']])tyranids=renameSavedUnit(tyranids,'Tyranids',oldName,newName);
  const tau=migrateSavedDetachments(tyranids,'T’au Empire',currentTauDetachment);
  const mechanicus=migrateSavedDetachments(tau,'Adeptus Mechanicus',currentMechanicusDetachment);

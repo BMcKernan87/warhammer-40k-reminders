@@ -1,0 +1,37 @@
+name: Published Tyranid rules
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - data/tyranid-december-2026-overrides.json
+      - src/tyranid-*.ts
+      - scripts/sync-tyranid*.mjs
+      - scripts/check-tyranid-december.mjs
+      - tests/tyranid-*.test.ts
+      - .github/workflows/published-tyranid-rules.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - name: Reproduce the current intrinsic inventory
+        run: |
+          node scripts/sync-tyranid-intrinsic.mjs - "$RUNNER_TEMP/tyranid-intrinsic.generated.ts"
+          cmp src/tyranid-intrinsic.generated.ts "$RUNNER_TEMP/tyranid-intrinsic.generated.ts"
+      - name: Read the official December Faction Pack
+        run: |
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 'https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_tyranids-yy7qi2avxd-rbuenp5xtj.pdf' -o "$RUNNER_TEMP/tyranids.pdf"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdftotext -layout "$RUNNER_TEMP/tyranids.pdf" "$RUNNER_TEMP/tyranids.txt"
+          node scripts/check-tyranid-december.mjs "$RUNNER_TEMP/tyranids.txt"
+      - name: Exercise source fields and official overrides through the builder and phase sheet
+        run: npx vitest run tests/tyranid-intrinsic-inventory.test.ts tests/tyranid-december-2026.test.ts tests/tyranid-native-reminders.test.ts tests/tyranid-detachments.test.ts

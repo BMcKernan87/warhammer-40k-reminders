@@ -2,12 +2,12 @@ import type {ArmySelection} from './catalog';
 import {PHASES} from './engine';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {TYRANID_SHEETS} from './tyranid-data.generated';
-import {TYRANID_CARDS} from './tyranid-card-profiles.generated';
+import {TYRANID_CARDS,TYRANID_PACK} from './tyranid-current-rules';
 import {tyranidMusterUnits} from './tyranid-data';
 import {tyranidKeywords} from './tyranid-keywords';
 import {tyranidHasRangedWeapon,tyranidModelLoadouts,tyranidWeaponCount} from './tyranid-loadouts';
 import {tyranidFormations} from './tyranid-transports';
-import {TYRANID_PACK,tyranidSynapseSources} from './tyranid-synapse';
+import {tyranidSynapseSources} from './tyranid-synapse';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
 type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing'],GeneratedReminder['timing']?];
@@ -22,6 +22,13 @@ const cards=new Map(TYRANID_SHEETS.map(s=>[s.unit,s]));
 const unitPassives=new Set(['Vanguard Predator','Guardian Organism','Warp Field','Foul Spores','Adaptive Instincts','Adaptable Predators','Alpha Invader','Alpha Warrior']);
 const key=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const auditedDefences=new Set(['Foul Spores','Warp Field','Resilient Organism','Encephalic Diffusion','Psychological Saboteur · Enemy attacks']);
+export const TYRANID_DELEGATED_INTRINSIC:Readonly<Record<string,Readonly<Record<string,string>>>>={
+ 'Deathleaper':{'HUNTER ORGANISM':'Muster keyword and target restrictions are enforced by the Tyranid roster and detachment paths.'},
+ 'Tyrannocyte':{'Aerial Seeding':'The transport generator owns reserves, arrival and passenger disembarkation reminders.'},
+ 'Hive Tyrant':{'Will of the Hive Mind':'Superseded by official Faction Pack v1.4 Tactical Leader.'},
+ 'Winged Hive Tyrant':{'Will of the Hive Mind':'Superseded by official Faction Pack v1.4 Tactical Leader.'},
+ 'The Swarmlord':{'Hive Commander':'Superseded by official Faction Pack v1.4 Tactical Leader.'}
+};
 
 export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Tyranids')return [];
@@ -59,7 +66,7 @@ export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=cards.get(unit)!.source){
    const expiry=bodyguardSource&&unitPassives.has(title)?' The original '+unit+' source must survive; if its last model dies to an attack, this benefit lasts until the attacking unit finishes its attacks.':'';
    if(!recipients.length||auditedDefences.has(title)&&!validDefensiveSource(squad))return;
-   const sharedDiscount=title==='Will of the Hive Mind'||title==='Pheromone Trail'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
+   const sharedDiscount=title==='Tactical Leader'||title==='Pheromone Trail'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
    for(const [window,turn,timing,identityTiming=timing] of steps)result.push({id:['11e-tyranid-native',id,title,window,turn,identityTiming].join(':'),title,window,turn,timing,summary:summary+expiry,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
   }
   const source=' The originally attached source must survive; its own leading benefit continues after its Bodyguard is destroyed. If the source dies to an attack, retain the benefit until that attacking unit finishes.';
@@ -72,13 +79,13 @@ export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   switch(unit){
    case 'Hive Tyrant':
    case 'Winged Hive Tyrant':
-    add('Will of the Hive Mind',eachPhase,'Once per battle round, one model in your army with this ability may reduce a friendly Tyranids formation’s Stratagem cost by 1CP when it is targeted within 12″ of that source model. This is one shared use per battle round across all Hive Tyrants and Winged Hive Tyrants, measured from the actual surviving model.',all);
+    add('Tactical Leader',eachPhase,'Once per battle round for your army, when a Core Stratagem targets this Hive Tyrant formation, reduce that use’s CP cost by 1. This does not discount Stratagems targeting another formation and is shared across every Tactical Leader in your army.',formation,TYRANID_PACK);
     if(unit==='Hive Tyrant'){
      add('Onslaught',[move,shoot],'While within 6″ of this surviving Hive Tyrant model, ranged weapons in friendly Tyranids formations have Assault and Lethal Hits. After Advancing, use assault shooting only with Assault weapons, and do not then start an action that phase. Lethal Hits cannot trigger during snap shooting.',guns);
     }else add('Paroxysm',[['Fight','either','start']],'Choose one visible enemy unit within 12″ of this Winged Hive Tyrant and roll a D6. On 1, this Psyker suffers D3 mortal wounds; on 2+, reduce the Attacks of that enemy unit’s weapons by 1 for this Fight phase.');
     break;
    case 'The Swarmlord':
-    add('Hive Commander',[['Command','own','start']],'While this Swarmlord is on the battlefield, gain 1CP at the start of your Command phase, subject to the normal limit on additional CP.');
+    add('Tactical Leader',eachPhase,'Once per battle round for your army, when a Core Stratagem targets this Swarmlord formation, reduce that use’s CP cost by 1. This is the same shared Tactical Leader use as Hive Tyrants and Winged Hive Tyrants.',formation,TYRANID_PACK);
     // Publisher v1.3 p18 replaces the stale CSV Warlord-only, unlimited aura.
     add('Malign Presence',eachPhase,'Once per turn, when your opponent targets one of their units within 12″ of this Swarmlord model with a Stratagem, you may increase that use’s CP cost by 1CP. This current rule does not require the Swarmlord to be your Warlord.',[id],TYRANID_PACK);
     add('Domination of the Hive Mind',eachPhase,'A friendly Tyranids formation within 9″ of this surviving Swarmlord model is within your army’s Synapse Range. This gives the Synapse Battle-shock and melee Strength benefits, but does not give nearby models the SYNAPSE keyword.',all);break;

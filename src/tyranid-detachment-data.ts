@@ -1,9 +1,20 @@
 import type {ArmySelection} from './catalog';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {tyranidKeywords} from './tyranid-keywords';
-import {TYRANID_CARDS} from './tyranid-card-profiles.generated';
-import {TYRANID_DETACHMENTS,TYRANID_UPGRADES} from './tyranid-detachments.generated';
-export {TYRANID_DETACHMENTS,TYRANID_UPGRADES} from './tyranid-detachments.generated';
+import {TYRANID_CARDS} from './tyranid-current-rules';
+import {TYRANID_DETACHMENTS,TYRANID_STRATAGEMS as EXPORTED_STRATAGEMS,TYRANID_UPGRADES as EXPORTED_UPGRADES} from './tyranid-detachments.generated';
+export {TYRANID_DETACHMENTS} from './tyranid-detachments.generated';
+
+export const TYRANID_UPGRADES=EXPORTED_UPGRADES.map(upgrade=>upgrade.id==='000008404004'
+ ?{...upgrade,name:'Enhanced Senses',repeatable:true,units:['Carnifexes'] as readonly string[]}
+ :upgrade);
+export const TYRANID_STRATAGEMS=EXPORTED_STRATAGEMS.map(stratagem=>stratagem.id==='000008422007'
+ ?{...stratagem,name:'SUBDERMAL CYSTS',cp:2,windows:[{phase:'Shooting',turn:'opponent'},{phase:'Fight',turn:'either'}] as const,timing:'during' as const}
+ :stratagem.id==='000008422005'
+ ?{...stratagem,windows:[{phase:'Movement',turn:'own'},{phase:'Charge',turn:'own'}] as const}
+ :stratagem);
+
+export const currentTyranidUpgrade=(name:string)=>name==='Null Nodules'?'Enhanced Senses':name;
 
 const normalize=(name:string)=>name.trim().toLowerCase().replace(/[’']/g,'’');
 export function currentTyranidDetachment(name:string):string{

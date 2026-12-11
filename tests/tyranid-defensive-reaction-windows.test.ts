@@ -17,7 +17,7 @@ import {tyranidDetachmentReminders} from '../src/tyranid-detachments';
 // https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf
 // Astra Militarum v1.3 p24 Servo-sentry permits own-Movement arrival shooting.
 // https://assets.warhammer-community.com/eng_30-09_wh40k_faction_pack_astra_militarum-1hevkhdpmv-stfkch2tsz.pdf#page=24
-// Complete November 23 reproduced 11e native cards and enhancement clauses:
+// Complete reproduced 11e native cards and enhancement clauses:
 // https://wahapedia.ru/wh40k11ed/factions/tyranids/datasheets.html
 // https://wahapedia.ru/wh40k11ed/factions/tyranids/
 const id=(unit:string,n=1)=>unit+'#'+n;
@@ -118,7 +118,6 @@ describe('Tyranid native defenses during attacks outside Shooting',()=>{
 
 describe('Tyranid defensive enhancements and formation lifetimes',()=>{
  it.each([
-  ['Crusher Stampede','Hive Tyrant','Null Nodules','000008404004',true],
   ['Synaptic Nexus','Neurotyrant','Synaptic Control','000008421004',true],
   ['Talons of the Norn Queen','Norn Assimilator','Synaptoprescience','000010940003',true],
   ['Ambush Predators','Von Ryan’s Leapers','Cryptophotaic Camouflage','000010936003',false],
@@ -150,7 +149,7 @@ describe('Tyranid defensive enhancements and formation lifetimes',()=>{
   expect(rows.find(r=>r.window==='Shooting')?.id).toBe('11e-tyranid-det-000008417003-Broodlord#1-Shooting-either-during');
   expect(rows.every(r=>r.units?.join()===id('Genestealers')&&r.summary.includes('Stealth and receives the Benefit of Cover')&&r.summary.includes('snap shooting'))).toBe(true);
   expect(rows.some(r=>/−1 to Hit|fixed Hit requirement/.test(r.summary))).toBe(false);
-  expect(rows.every(r=>r.source.endsWith('eng_14-10_wh40k_faction_pack_tyranids-an12izciwp-np2hnkcsje.pdf'))).toBe(true);
+  expect(rows.every(r=>r.source.endsWith('eng_09-12_warhammer_40000_faction_pack_tyranids-yy7qi2avxd-rbuenp5xtj.pdf'))).toBe(true);
   const alone=a.instances!.filter(s=>s.unit==='Broodlord');
   expect(enhanced(a,'Chameleonic',alone).every(r=>r.units?.join()===id('Broodlord'))).toBe(true);
   expect(enhanced(a,'Chameleonic',a.instances!.filter(s=>s.unit!=='Broodlord'))).toEqual([]);

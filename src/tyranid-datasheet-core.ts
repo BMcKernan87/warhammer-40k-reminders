@@ -1,6 +1,6 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder} from './generated-reminders';
-import {TYRANID_CARDS,type TyranidCardStats} from './tyranid-card-profiles.generated';
+import {TYRANID_CARDS,type TyranidCardStats} from './tyranid-current-rules';
 import {tyranidMusterUnits} from './tyranid-data';
 import {tyranidKeywords} from './tyranid-keywords';
 import {tyranidWeaponCount} from './tyranid-loadouts';
@@ -36,7 +36,8 @@ export function tyranidProfileReminders(army:ArmySelection,roster:readonly Roste
   const card=TYRANID_CARDS[squad.unit],group=groups.find(g=>g.root.id===squad.id),formation=groups.find(g=>g.members.some(s=>s.id===squad.id));if(!formation)continue;
   const tags=tyranidKeywords(current,squad);
   function emit(title:string,[window,turn,timing,savedTiming=timing]:ProfileStage,summary:string,units=[squad.id]){
-   result.push({id:['11e-tyranid-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source:card.source});
+   const source=(title==='Ranged weapon profiles'||title==='Melee weapon profiles')?card.weaponSource??card.source:card.source;
+   result.push({id:['11e-tyranid-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source});
   }
   printCombatProfiles(squad,card,tags.has('TITANIC'),tyranidWeaponCount,(title,stage,summary,units)=>{
    if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')summary=(stage[0]==='Movement'?'When firing Overwatch, use snap shooting. ':'')+fullWeapons(squad,card,title==='Melee weapon profiles'?'Fight':'Shooting',stage[0]==='Movement');

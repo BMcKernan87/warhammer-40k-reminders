@@ -20,7 +20,8 @@
     "import:emperors-children-intrinsic": "node scripts/import-emperors-children-intrinsic.mjs",
     "import:death-guard-intrinsic": "node scripts/import-death-guard-intrinsic.mjs",
     "import:chaos-daemons-intrinsic": "node scripts/import-chaos-daemons-intrinsic.mjs",
-    "import:csm-intrinsic": "node scripts/import-csm-intrinsic.mjs"
+    "import:csm-intrinsic": "node scripts/import-csm-intrinsic.mjs",
+    "sync:tyranid-intrinsic": "node scripts/sync-tyranid-intrinsic.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",

@@ -2,8 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {newSelection,type ArmySelection} from '../src/catalog';
 import type {RosterInstance} from '../src/roster-instances';
 import {TYRANID_SHEETS} from '../src/tyranid-data';
-import {TYRANID_DETACHMENTS,TYRANID_STRATAGEMS,TYRANID_TRAITS,TYRANID_UPGRADES} from '../src/tyranid-detachments.generated';
-import {currentTyranidDetachment,eligibleTyranidUpgrades,tyranidHasDeepStrike,tyranidSelectedDetachments} from '../src/tyranid-detachment-data';
+import {TYRANID_TRAITS} from '../src/tyranid-detachments.generated';
+import {TYRANID_DETACHMENTS,TYRANID_STRATAGEMS,TYRANID_UPGRADES,currentTyranidDetachment,eligibleTyranidUpgrades,tyranidHasDeepStrike,tyranidSelectedDetachments} from '../src/tyranid-detachment-data';
 import {tyranidDetachmentReminders} from '../src/tyranid-detachments';
 import {tyranidLoadout} from '../src/tyranid-loadouts';
 import {tyranidKeywords} from '../src/tyranid-keywords';
@@ -31,7 +31,7 @@ describe('current Tyranid detachment source and execution',()=>{
   expect(TYRANID_DETACHMENTS).toHaveLength(10);expect(TYRANID_STRATAGEMS).toHaveLength(51);expect(TYRANID_UPGRADES).toHaveLength(34);expect(TYRANID_TRAITS).toHaveLength(10);
   expect(TYRANID_DETACHMENTS.find(d=>d.name===invasion)).toMatchObject({dp:3,disposition:'Take and Hold',additionalDispositions:['Priority Assets']});
   expect(TYRANID_DETACHMENTS.find(d=>d.name===subterranean)).toMatchObject({dp:3,disposition:'Disruption',additionalDispositions:['Reconnaissance']});
-  expect(TYRANID_UPGRADES.filter(u=>u.repeatable).map(u=>u.name)).toEqual(['Encircling Horrors','Destabilising Predation','Cryptophotaic Camouflage','Synaptoprescience']);
+  expect(TYRANID_UPGRADES.filter(u=>u.repeatable).map(u=>u.name)).toEqual(['Encircling Horrors','Destabilising Predation','Cryptophotaic Camouflage','Synaptoprescience','Enhanced Senses']);
   expect([...TYRANID_STRATAGEMS,...TYRANID_UPGRADES,...TYRANID_TRAITS].every(r=>/^[0-9a-f]{64}$/.test(r.sourceHash))).toBe(true);
   const a=force(TYRANID_DETACHMENTS.map(d=>d.name),...all);
   for(const rule of [...TYRANID_STRATAGEMS,...TYRANID_TRAITS])expect(by(a,rule.id).length,rule.name).toBeGreaterThan(0);
@@ -40,6 +40,11 @@ describe('current Tyranid detachment source and execution',()=>{
  it.each(TYRANID_UPGRADES)('executes the source-backed $name enhancement or upgrade',u=>{
   let a=force([u.detachment],...all),bearer=u.name==='Power of the Hive Mind'?neuro:u.name==='Vanguard Intellect'?prime:u.name==='Regenerating Monstrosity'?brood:u.units[0];
   if(bearer==='Trygon')a=edit(a,bearer,{characterPromotion:true});
+  if(u.name==='Enhanced Senses'){
+   const field=tyranidLoadout(bearer)!.slots.find(slot=>slot.choices.some(choice=>choice.items.includes('Heavy venom cannon')))!;
+   const choice=field.choices.find(option=>option.items.includes('Heavy venom cannon'))!;
+   a=edit(a,bearer,{knightGear:{[field.name]:choice.name}});
+  }
   a=equip(a,bearer,u.name);
   expect(eligibleTyranidUpgrades(a,bearer,id(bearer)).some(x=>x.name===u.name)).toBe(true);
   expect(by(a,u.id).length).toBeGreaterThan(0);
@@ -81,9 +86,9 @@ describe('current Tyranid detachment source and execution',()=>{
   expect(named(a,'Enraged Behemoths · objective control')[0].summary).toMatch(/all models.*including attached non-Monster/);
   expect(named(force([crusher],'Exocrine'),'Enraged Behemoths · snap shooting')[0].summary).toMatch(/retain \+1 to Wound.*ignores the Hit modifier/);
  });
- it('targets actual charging or dying Monster models rather than attached Infantry',()=>{
+ it('targets the actual Monster formation for Subdermal Cysts and the destroyed model for Corrosive Viscera',()=>{
   const a=join(force([crusher],hive,guard,'Winged Hive Tyrant','Exocrine'),hive,guard);
-  expect(by(a,'000008422007')[0].units).toContain(id(hive));expect(by(a,'000008422007')[0].units).not.toContain(id(guard));
+  expect(by(a,'000008422007')[0].units).toContain(id(guard));expect(by(a,'000008422007')[0].summary).toMatch(/formation.*subtract 1 from Damage.*finished its attacks/);
   expect(by(a,'000008422002')[0].units).not.toContain(id('Winged Hive Tyrant'));
   expect(by(a,'000008422002')[0].units).toContain(id('Exocrine'));
   expect(by(a,'000008422002')[0].summary).toMatch(/actual destroyed model.*not every model/);
