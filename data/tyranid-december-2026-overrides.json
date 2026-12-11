@@ -1,0 +1,39 @@
+{
+  "source": "https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_tyranids-yy7qi2avxd-rbuenp5xtj.pdf",
+  "version": "1.4",
+  "legalFrom": "2026-12-09",
+  "weapons": {
+    "Broodlord": {
+      "Broodlord claws and talons": {"damage": "3"}
+    },
+    "Carnifexes": {
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]},
+      "Carnifex crushing claws": {"skill": "3"},
+      "Carnifex scything talons": {"skill": "3"},
+      "Carnifex extra scything talons": {"skill": "3"}
+    },
+    "Exocrine": {
+      "Bio-plasmic cannon": {"strength": 10}
+    },
+    "Genestealers": {
+      "Genestealer claws and talons": {"strength": 6}
+    },
+    "Harpy": {
+      "Twin heavy venom cannon": {"attacks": "2", "skill": "4", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Twin stranglethorn cannon": {"attacks": "4", "skill": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2", "twin-linked"]}
+    },
+    "Hive Tyrant": {
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]}
+    },
+    "Old One Eye": {
+      "Old One Eye’s claws and talons – strike": {"skill": "2"},
+      "Old One Eye’s claws and talons – sweep": {"skill": "2", "damage": "2"}
+    },
+    "Winged Hive Tyrant": {
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]}
+    }
+  }
+}

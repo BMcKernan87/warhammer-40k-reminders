@@ -8,8 +8,9 @@ import {tyranidModelLoadouts} from './tyranid-loadouts';
 import {tyranidFormations} from './tyranid-transports';
 import {tyranidHasDetachment} from './tyranid-muster-data';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {TYRANID_PACK} from './tyranid-current-rules';
 
-export const TYRANID_PACK='https://assets.warhammer-community.com/eng_14-10_wh40k_faction_pack_tyranids-an12izciwp-np2hnkcsje.pdf';
+export {TYRANID_PACK};
 const key=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 
 /** Actual native/equipped sources. Being within Synapse Range does not grant SYNAPSE. */
@@ -49,6 +50,8 @@ export function tyranidFactionReminders(army:ArmySelection,roster:readonly Roste
   if(units.length)result.push({id:'11e-tyranid-faction:'+id,title,window,turn,timing,summary,units:[...new Set(units)],source:TYRANID_PACK,origin:'army'});
  }
  const sourceText=conduits.map(s=>s.squad.id+' ('+s.models.join(', ')+')').join('; ');
+ const warlord=roster.find(s=>s.id===army.warlordId&&['Hive Tyrant','Tervigon','The Swarmlord','Winged Hive Tyrant'].includes(s.unit));
+ if(warlord)add('strategic-commander','Strategic Commander','Start of battle round','either','start','At the start of each battle round, because this surviving model is your Warlord, gain 1CP.',[warlord.id]);
  const condition='A Tyranids formation is within Synapse Range while within 6″ of a surviving friendly SYNAPSE model. Measure from the actual Synapse models, not every model in their attached formation. '+(sourceText?'Native or equipped conduits: '+sourceText+'. ':'')+(temporary.length?'Adaptive Optimisation can temporarily grant SYNAPSE to an eligible Mawloc or Trygon; use that model as a conduit only while the grant is active. ':'')+(expandRoster(army).some(s=>s.unit==='Neurotyrant')?'A previously selected Neuroloids effect lasts until the start of your next Command phase, including if its Neurotyrant has since been destroyed. ':'');
  if(tyranidSynapsePossible(army,roster)){
   for(const phase of PHASES)add('battle-shock-'+phase,'Synapse · Battle-shock',phase,'either','during',condition+'When a formation within Synapse Range takes a Battle-shock test, roll 3D6 instead of 2D6. Neuroloids can make a selected formation count as within army Synapse Range without giving its models the SYNAPSE keyword.',all);

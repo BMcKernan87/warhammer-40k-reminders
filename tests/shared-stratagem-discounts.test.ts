@@ -13,7 +13,7 @@ const cases=[
  ['Necrons','Overlord','Overlord with translocation shroud','My Will Be Done'],
  ['Aeldari','Autarch','Autarch Wayleaper','Path of Command'],
  ['Drukhari','Archon','Archon','Devious Mastermind'],
- ['Tyranids','Hive Tyrant','Winged Hive Tyrant','Will of the Hive Mind'],
+ ['Tyranids','Hive Tyrant','Winged Hive Tyrant','Tactical Leader'],
  ['T’au Empire','Kroot War Shaper','Kroot War Shaper','War Leader'],
  ['Chaos Space Marines','Chaos Lord','Chaos Lord with Jump Pack','Lord of Chaos'],
 ] as const;

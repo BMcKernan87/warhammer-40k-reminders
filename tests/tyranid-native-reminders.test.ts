@@ -24,16 +24,16 @@ function equip(a:ArmySelection,unit:string,prefix:string,items:string[]){
  const knightGear={...s.knightGear,[slot.name]:slot.choices.find(c=>key(c.items)===key(items))!.name};expect(validTyranidGear(unit,knightGear,s.models)).toBe(true);
  return {...a,instances:a.instances!.map(x=>x.id===s.id?{...x,knightGear}:x)};
 }
-// Current native ability names are independently enumerated from the November
-// source snapshot. Hunter Organism is validated by the shared muster path;
+// Current native ability names are independently enumerated from the source
+// snapshot. Hunter Organism is validated by the shared muster path;
 // Tyrannocyte Aerial Seeding is owned by the transport generator.
 const expected:Record<string,string[]>={
  "Hive Tyrant": [
-  "Will of the Hive Mind",
+  "Tactical Leader",
   "Onslaught"
  ],
  "The Swarmlord": [
-  "Hive Commander",
+  "Tactical Leader",
   "Malign Presence",
   "Domination of the Hive Mind"
  ],
@@ -148,7 +148,7 @@ const expected:Record<string,string[]>={
   "Stalking Forward"
  ],
  "Winged Hive Tyrant": [
-  "Will of the Hive Mind",
+  "Tactical Leader",
   "Paroxysm"
  ],
  "Parasite Of Mortrex": [
@@ -243,13 +243,13 @@ it('grants Guardian Organism to the actual attached Character and expires it wit
 it('uses publisher Malign Presence once per turn without a Warlord requirement',()=>{
  const a={...army(['The Swarmlord','Hive Tyrant']),warlordId:id('Hive Tyrant')};
  const rows=get(a,'Malign Presence');expect(rows).toHaveLength(5);
- expect(rows.every(r=>r.summary.includes('Once per turn')&&r.summary.includes('within 12″')&&r.source.endsWith('an12izciwp-np2hnkcsje.pdf'))).toBe(true);
- expect(rows[0].summary).toContain('does not require');expect(get(a,'Hive Commander')[0]).toMatchObject({window:'Command',turn:'own',timing:'start'});
+ expect(rows.every(r=>r.summary.includes('Once per turn')&&r.summary.includes('within 12″')&&r.source.endsWith('yy7qi2avxd-rbuenp5xtj.pdf'))).toBe(true);
+ expect(rows[0].summary).toContain('does not require');expect(get(a,'Tactical Leader')[0]).toMatchObject({window:'Command',turn:'either',timing:'during'});
 });
 it('uses current Foul Spores on Monster-containing formations and current Stealth cover',()=>{
  const a=join(army(['Venomthropes','Hive Tyrant','Tyrant Guard','Tyrannofex']),'Hive Tyrant','Tyrant Guard');
  const rows=get(a,'Foul Spores');expect(rows).toHaveLength(4);expect(rows[0].units).toEqual(expect.arrayContaining([id('Hive Tyrant'),id('Tyrant Guard'),id('Tyrannofex')]));
- expect(rows[0].summary).toContain('Benefit of Cover');expect(rows[0].source).toContain('an12izciwp-np2hnkcsje.pdf');
+ expect(rows[0].summary).toContain('Benefit of Cover');expect(rows[0].source).toContain('yy7qi2avxd-rbuenp5xtj.pdf');
  expect(get(a,'Foul Spores',a.instances!.filter(s=>s.unit!=='Venomthropes'))).toEqual([]);
 });
 it('separates normal attack bonuses from snap shots and keeps applicable Wound effects',()=>{

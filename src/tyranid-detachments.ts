@@ -3,19 +3,18 @@ import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
 import {expandRoster,type RosterInstance} from './roster-instances';
 import {TYRANID_SHEETS} from './tyranid-data';
-import {TYRANID_CARDS} from './tyranid-card-profiles.generated';
+import {TYRANID_CARDS,TYRANID_PACK} from './tyranid-current-rules';
 import {tyranidKeywords} from './tyranid-keywords';
 import {tyranidFormations} from './tyranid-transports';
 import {tyranidSynapsePossible} from './tyranid-synapse';
 import {tyranidModelLoadouts,tyranidWeaponCount} from './tyranid-loadouts';
-import {eligibleTyranidUpgrades,tyranidHasDeepStrike,tyranidSelectedDetachments} from './tyranid-detachment-data';
-import {TYRANID_STRATAGEMS} from './tyranid-detachments.generated';
+import {eligibleTyranidUpgrades,tyranidHasDeepStrike,tyranidSelectedDetachments,TYRANID_STRATAGEMS,currentTyranidUpgrade} from './tyranid-detachment-data';
 
 type Turn=NonNullable<GeneratedReminder['turn']>;
 type Timing=GeneratedReminder['timing'];
 type Form={root:RosterInstance;members:readonly RosterInstance[]};
 const source='https://wahapedia.ru/wh40k11ed/factions/tyranids/';
-const pack='https://assets.warhammer-community.com/eng_14-10_wh40k_faction_pack_tyranids-an12izciwp-np2hnkcsje.pdf';
+const pack=TYRANID_PACK;
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 // The third field retains existing saved completion identities.
 const defence=[['Movement','own','end'],['Movement','opponent','during'],['Shooting','either','during'],['Fight','either','during']] as const;
@@ -23,7 +22,7 @@ const native=new Set(TYRANID_SHEETS.map(s=>s.unit));
 const key=(name:string)=>name.split(/\s+[–—-]\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g,'');
 const regeneration='Regenerate using Feed the Swarm: heal one model by up to D3+1 lost wounds, or return one destroyed Infantry model other than a Character; return up to three models instead for an Endless Multitude unit. A formation normally regenerates only once per phase, and destroyed Characters cannot be restored to Attached units.';
 const destruction='For an Attached unit, destruction triggers only when the last model that started the battle in that formation is destroyed; losing only a Bodyguard or Character does not trigger it.';
-const effects:Record<typeof TYRANID_STRATAGEMS[number]['id'],string>={
+const effects:Record<string,string>={
  '000008349003':'Before fighting, select up to two eligible Tyranids formations within Synapse Range, or one other eligible Tyranids formation. Their attacks score Critical Hits on unmodified Hit rolls of 5+ until this Fight phase ends.',
  '000008349002':'After an enemy selects this formation as an attack target, its models gain Feel No Pain 6+, improved to 5+ if it is within Synapse Range, until phase end. This cannot be activated by mortal-wound abilities such as Doombolt that do not select attack targets.',
  '000008349004':'After enemy Fight target selection, each model in this formation destroyed before it has fought may fight on a 4+, after the attacking unit finishes its attacks and before removing that model. This applies until this Fight phase ends.',
@@ -33,9 +32,9 @@ const effects:Record<typeof TYRANID_STRATAGEMS[number]['id'],string>={
  '000008422003':'Before this Tyranids Monster formation fights, its models re-roll Hit rolls until this Fight phase ends.',
  '000008422004':'After an enemy selects this Monster formation as a Fight target, that enemy takes a Battle-shock test. Its attacks targeting this formation suffer −1 to Hit until phase end, and also −1 to Wound if that test failed.',
  '000008422006':'Before this Monster formation shoots in your Shooting phase, its ranged weapons gain Ignores Cover, and its attacks may ignore any or all Ballistic Skill and Hit-roll modifiers, until phase end.',
- '000008422007':'Just after this actual Tyranids Monster model finishes a Charge move, select one enemy within its Engagement Range. Roll six D6; each 4+ inflicts one mortal wound. Measure from the Monster model, not an attached Infantry model.',
+ '000008422007':'After enemy target selection in the opponent’s Shooting phase or either Fight phase, attacks targeting this Tyranids Monster formation subtract 1 from Damage until that attacking unit has finished its attacks.',
  '000008422002':'When this non-Flying Tyranids Monster model with Deadly Demise is destroyed, its Deadly Demise automatically inflicts mortal wounds without the triggering D6 roll. This targets the actual destroyed model, not every model in its attached formation.',
- '000008422005':'Before this Monster formation moves, its models can pass through non-Titanic models and terrain sections up to 4″ high on Normal, Advance and Fall Back moves this phase. They may cross enemy Engagement Range but cannot finish there. They may also pass through taller terrain; after doing so, roll one D6 for the formation and it becomes Battle-shocked on a 1.',
+ '000008422005':'When selected to move in your Movement phase or when it declares a charge, this Tyranids Monster formation has MOBILE for that move or charge. Apply the current Mobile terrain and model-crossing rules only for that selected movement.',
  '000008409004':'After enemy target selection, attacks targeting this Endless Multitude formation suffer −1 to Hit until this phase ends.',
  '000008409005':'Before this Endless Multitude formation shoots or fights, its weapons gain Sustained Hits 1 until phase end. While the formation contains at least 15 models, unmodified Hit rolls of 5+ are Critical Hits.',
  '000008409006':'Select this Endless Multitude formation in your Movement phase. When it Advances this phase, add 6″ to its models’ Move instead of rolling an Advance die.',
@@ -122,7 +121,7 @@ export function tyranidDetachmentReminders(army:ArmySelection,roster:readonly Ro
  const synapsePossible=tyranidSynapsePossible(army,active);
  const originalHarvester=original.some(s=>tyranidKeywords(army,s).has('HARVESTER'));
  const tunnelPossible=original.some(s=>tyranidKeywords(army,s).has('BURROWER'));
- const selected=(s:RosterInstance)=>current.upgrades2026?.[s.id]??current.upgrades2026?.[s.unit]??s.enhancement;
+ const selected=(s:RosterInstance)=>currentTyranidUpgrade(current.upgrades2026?.[s.id]??current.upgrades2026?.[s.unit]??s.enhancement??'');
  const rows:GeneratedReminder[]=[];
  const emit=(id:string,title:string,window:ReminderWindow,turn:Turn,timing:Timing,summary:string,units:readonly RosterInstance[],rule?:string,reference=source,identityTiming:Timing=timing)=>{
   if(units.length)rows.push({id:'11e-tyranid-det-'+id+'-'+window+'-'+turn+'-'+identityTiming,title,window,turn,timing,summary,units:[...new Set(units.map(s=>s.id))],source:reference,sourceRuleId:rule,origin:'detachment'});
@@ -182,9 +181,9 @@ export function tyranidDetachmentReminders(army:ArmySelection,roster:readonly Ro
     case '000008349007':case '000008409004':case '000008409006':case '000008409007':case '000008409003':targets=endless;break;
     case '000008422003':case '000008422004':targets=monsters.filter(melee);break;
     case '000008422006':targets=monsters.filter(ranged);break;
-    case '000008422007':actors=active.filter(s=>tag(s,'TYRANIDS')&&tag(s,'MONSTER'));break;
+    case '000008422007':targets=monsters;break;
     case '000008422002':actors=active.filter(s=>tag(s,'TYRANIDS')&&tag(s,'MONSTER')&&!tag(s,'FLY')&&TYRANID_CARDS[s.unit]?.demise);break;
-    case '000008422005':targets=monsters.filter(movable);break;
+    case '000008422005':targets=monsters;break;
     case '000008409005':targets=endless.filter(phase==='Fight'?melee:rangedHits);break;
     case '000008409002':
      // The current Endless Multitude surge permission is Insurmountable Odds,
@@ -222,7 +221,7 @@ export function tyranidDetachmentReminders(army:ArmySelection,roster:readonly Ro
   const upgrade=eligibleTyranidUpgrades(current,bearer.unit,bearer.id).find(u=>u.name===selected(bearer));
   if(!upgrade)continue;
   const f=forms.find(g=>g.members.some(s=>s.id===bearer.id));if(!f)continue;
-  const defensive=['Perfectly Adapted','Null Nodules','Naturalised Camouflage','Chameleonic','Synaptic Control','Cryptophotaic Camouflage','Synaptoprescience'].includes(upgrade.name);
+  const defensive=['Perfectly Adapted','Naturalised Camouflage','Chameleonic','Synaptic Control','Cryptophotaic Camouflage','Synaptoprescience'].includes(upgrade.name);
   if(defensive&&(!original.some(s=>sameIdentity(s,bearer))||!originalFormation(f)))continue;
   const title=bearer.id+' · '+upgrade.name;
   const add=(p:ReminderWindow,t:Turn,body:string,timing:Timing='during',units:readonly RosterInstance[]=[f.root],reference=source,identityTiming:Timing=timing)=>emit(upgrade.id+'-'+bearer.id,title,p,t,timing,body,units,upgrade.id,reference,identityTiming);
@@ -256,8 +255,8 @@ export function tyranidDetachmentReminders(army:ArmySelection,roster:readonly Ro
     add('Command','either',body,'start',[bearer]);for(const p of phases)add(p,'either',body,'during',[bearer]);break;
    }
    case '000008404002':for(const p of phases)add(p,'either',owner+' gains +3 Objective Control; attached models do not gain this bonus.','during',[bearer]);break;
-   case '000008404003':if(blades.length)add('Fight','either',owner+', if destroyed by a melee attack before fighting this phase, may fight on a 3+ after the attacking unit finishes its attacks, then is removed. This does not grant fight-on-death to Bodyguard models.','during',[bearer]);break;
-   case '000008404004':ownDefence('Once per battle, when a Psychic attack is allocated to the Character bearer, give only that bearer Feel No Pain 5+ against Psychic attacks until phase end.');break;
+   case '000008404003':if(blades.length)add('Fight','either',owner+', if destroyed by a melee attack before fighting this phase, may fight on a 2+ after the attacking model’s unit finishes its attacks, then is removed. This does not grant fight-on-death to Bodyguard models.','during',[bearer],pack);break;
+   case '000008404004':if(guns.length)add('Shooting','own','This upgraded Carnifexes formation improves the Ballistic Skill of its ranged weapons by 1. Apply that characteristic improvement to the actual equipped guns; it does not change snap-shot accuracy.','during',[f.root],pack);break;
    case '000008404005':if(blades.length)add('Fight','either',owner+' gains +1 to Wound for melee attacks targeting a Monster or Vehicle unit; Bodyguard attacks do not gain it.','during',[bearer]);break;
    case '000008408002':add('Movement','own','While the Character bearer survives, every model in its actual attached formation gains +2″ Move.','during',[f.root]);break;
    case '000008408003':{if(endless.length){
