@@ -12,7 +12,10 @@ const expected=new Map(snapshot.datasheets.map(s=>[s.unit,s.source]));
 const facts={};
 const title=k=>k.split(/( |[-])/).map(word=>/^d\d/i.test(word)?word.toUpperCase():word[0]?.toUpperCase()+word.slice(1).toLowerCase()).join('');
 for(const sheet of review.records){
- if(!expected.has(sheet.unit)||expected.get(sheet.unit)!==sheet.source)throw Error('Unexpected card '+sheet.unit);
+ // Wahapedia occasionally changes only the capitalization of an existing
+ // datasheet slug. Treat that as the same reviewed card while still rejecting
+ // a different host, edition, faction or path.
+ if(!expected.has(sheet.unit)||expected.get(sheet.unit).toLowerCase()!==sheet.source.toLowerCase())throw Error('Unexpected card '+sheet.unit);
  expected.delete(sheet.unit);
  const rows=[];
  for(const w of sheet.wargear){
