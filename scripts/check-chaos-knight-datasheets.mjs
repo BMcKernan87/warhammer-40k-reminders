@@ -7,6 +7,7 @@ const key=value=>norm(value).replace(/\s*\((psychic|aura)\)/g,'').replace(/[^a-z
 const targetDog='War Dog Huntsman',lord='Knight Desecrator';
 // Independent source signature and actual use on a specific recipient and phase.
 const checks={
+ aclassoftheirown:['Pre-battle',/cannot be given enhancements/,/cannot be given enhancements/],
  searingflames:['Shooting',/acheron flame cannon.*end of the phase.*benefit of cover/,/hit by its acheron flame cannon.*cover.*rest of the phase/],
  shockcharge:['Charge',/crushing impact stratagem for 0cp.*already targeted a different unit/,/finishes a charge.*crushing impact.*0 cp/],
  stormofbolts:['Shooting',/excluding monsters and vehicles.*on the battlefield.*suppressed/,/neither a monster nor a vehicle.*next turn.*on the battlefield/],
@@ -51,7 +52,7 @@ const checks={
  brutalexample:['Movement',/leading.*traitor enforcer.*fire overwatch.*0cp.*bodyguard/,/survives and leads.*fire overwatch for 0 cp.*destroy one of its bodyguard models before resolving fire overwatch/,'Traitor Guardsmen Squad'],
 };
 const {tables,hashes}=await loadExport();
-const officialOverrides=new Set(['obsessiveruthlessness','infernalaegis']);
+const officialOverrides=new Set(['aclassoftheirown','obsessiveruthlessness','infernalaegis']);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 try {
  const [catalog,roster,reminders,equipment,findings,eligibility,muster]=await Promise.all(['catalog','roster-instances','reminders-11th','knight-loadouts','roster-findings','leader-eligibility','chaos-knights-data.generated'].map(n=>app.ssrLoadModule('/src/'+n+'.ts')));
@@ -61,8 +62,9 @@ try {
  let named=0,common=0,saveProfiles=0,brackets=0;
  const problem=(s,n,what)=>errors.push(s+' / '+n+' / '+what);
  for(const card of cards){
-  const unit=card.name,id=unit+'#1',body=leaders[unit],units=[lord,targetDog,unit,...(body?[body]:[])];
-  let a=roster.individualArmy({...catalog.newSelection('Chaos Knights'),units:Object.fromEntries(units.map(n=>[n,1])),detachments2026:['Iconoclast Fiefdom'],warlordId:lord+'#1'});
+  const unit=card.name,id=unit+'#1',body=leaders[unit],fields=tables.Datasheets_abilities.filter(r=>r.datasheet_id===card.id),units=[lord,targetDog,unit,...(body?[body]:[])];
+  const strategic=fields.some(r=>key(r.name||shared.get(r.ability_id))==='strategiccommander');
+  let a=roster.individualArmy({...catalog.newSelection('Chaos Knights'),units:Object.fromEntries(units.map(n=>[n,1])),detachments2026:['Iconoclast Fiefdom'],warlordId:(strategic?unit:lord)+'#1'});
   if(body)a=roster.setInstanceAttachment(a,id,body+'#1');
   if(unit==='War Dog Moirax'){
    const slot=equipment.knightLoadoutFor('Chaos Knights',unit).slots.find(s=>s.choices.some(o=>o.name==='Conversion beam cannon'));
@@ -72,7 +74,7 @@ try {
   const list=reminders.generate11thReminders(a),own=list.filter(r=>r.title.startsWith(id+' · '));
   const has=(title,phase,subject,match)=>own.some(r=>key(r.title.slice(id.length+3))===key(title)&&r.window===phase&&r.units?.includes(subject)&&match.test(norm(r.summary)));
   inventory.add(unit);
-  for(const printed of tables.Datasheets_abilities.filter(r=>r.datasheet_id===card.id)){
+  for(const printed of fields){
    const name=printed.name||shared.get(printed.ability_id),k=key(name),description=norm(printed.description);
    if(printed.type==='Datasheet'||printed.type==='Wargear'||printed.type==='Wargear profile'){
     named++;
@@ -111,6 +113,9 @@ try {
       break;
      case 'darkpacts':
       if(list.some(r=>key(r.title)==='darkpacts'&&r.units?.includes(id)))problem(unit,name,'army faction does not grant Dark Pacts');
+      break;
+     case 'strategiccommander':
+      if(!list.some(r=>r.title==='Strategic Commander'&&r.window==='Start of battle round'&&r.units?.includes(id)&&/gain 1cp/i.test(r.summary)))problem(unit,name,'Warlord-only CP generation');
       break;
      default:problem(unit,name,'Unclassified '+printed.type);
     }
