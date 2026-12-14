@@ -52,7 +52,7 @@ export function ReminderSheet({profile, onCompleted}: Props) {
   const keysFor = (rule: GeneratedReminder) => {
     const sheetKey = (window: ReminderWindow, units: string[], id=rule.id) => 'sheet:' + JSON.stringify([window, id, units]);
     const keys = [sheetKey(rule.window, rule.units ?? []), completionKey(rule.id, battle)];
-    if (rule.previousSheetEntry) keys.push(sheetKey(rule.previousSheetEntry.window, rule.previousSheetEntry.units));
+    if (rule.previousSheetEntry) keys.push(sheetKey(rule.previousSheetEntry.window, rule.previousSheetEntry.units, rule.previousSheetEntry.id ?? rule.id));
     for (const entry of rule.mergedSheetEntries ?? []) keys.push(sheetKey(entry.window, entry.units, entry.id), completionKey(entry.id, battle));
     return keys;
   };
