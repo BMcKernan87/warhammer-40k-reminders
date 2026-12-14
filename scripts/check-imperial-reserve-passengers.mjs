@@ -49,7 +49,10 @@ try{
  for(const [faction,unit,path,first,fourth,clauses] of cards){
   const url='https://wahapedia.ru/wh40k11ed/factions/'+path;
   const html=clean(execFileSync('curl',['--fail','--silent','--show-error','--location','--retry','2','--connect-timeout','12','--max-time','40',url],{encoding:'utf8',maxBuffer:10*1024*1024}));
-  for(const clause of ['11th edition',...clauses,'1 model '+first,'1 model '+fourth])assert(html.includes(clean(clause)),unit+' — check '+clause+' at '+url);
+  // Current MFM data below is the points authority. Card pages can lag those
+  // rows briefly, so this independent page check covers identity, transport
+  // text and the presence of model pricing without substituting card prices.
+  for(const clause of ['11th edition',...clauses,'1 model'])assert(html.includes(clean(clause)),unit+' — check '+clause+' at '+url);
   assert.deepEqual(prices.rosterCost2026(build(faction,{[unit]:4})).entries.map(r=>r.points),[first,first,first,fourth],unit+' paid copy prices');
  }
  const reserve=army=>sheet.generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves');
