@@ -45,7 +45,7 @@ const rules={
  omnispex:['Shooting',/ranged weapons.*bearer.s unit.*ignores cover/,/bearer is alive.*ranged weapons.*ignores cover/],
  enhanceddatatether:['Command',/targeted with a stratagem.*5\+.*1cp|stratagem.*5\+.*1cp/,/bearer.s unit is targeted.*gain 1 cp on 5\+/],
  aclassoftheirown:['Pre-battle',/cannot be given enhancements/,/cannot be given enhancements/],
- tacticalleader:['Shooting',/core stratagem.*cost.*1cp/,/once per battle round.*core stratagem.*cost by 1/],
+ tacticalleader:['Shooting',/core stratagem.*-1 cp/,/once per battle round.*core stratagem.*cost by 1/],
 };
 const bonds={
  paladinsduty:['Fight',/lethal hits.*lance/,/lethal hits.*lance/],
@@ -109,11 +109,11 @@ try{
     const spec=bond?bonds[ruleKey]:rules[ruleKey];
     if(!spec){problem(name,'unclassified '+field.type+' field');continue}
     (bond?seenBonds:seen).add(ruleKey);
-    if(!officialDatasheetOverrides.has(k)&&!spec[1].test(desc))problem(name,'printed '+desc);
+    if(!officialDatasheetOverrides.has(ruleKey)&&!spec[1].test(desc))problem(name,'printed '+desc);
     const gear=k==='omnispex'||k==='enhanceddatatether';
     const rows=gear?sheet.generate11thReminders(equipped(name.replace(/^enhanced data-tether$/i,'Enhanced data-tether'))):all;
     const subject=bond?dog+'#1':spec[3]?spec[3]+'#1':id;
-    const currentName=k==='legendaryfreeblade'?'Tactical Leader':name;
+    const currentName=k==='legendaryfreeblade'||ruleKey==='tacticalleader'?'Tactical Leader':name;
     if(!matches(rows,currentName,spec[0],subject,spec[2]))problem(name,'missing '+subject+' / '+spec[0]+' / '+spec[2]);
     if(gear){
      const other=sheet.generate11thReminders(equipped(k==='omnispex'?'Enhanced data-tether':'Omnispex'));
