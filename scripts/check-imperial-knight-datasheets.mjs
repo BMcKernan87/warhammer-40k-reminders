@@ -30,7 +30,6 @@ const rules={
  suppressionprotocols:['Shooting',/excluding monsters and vehicles.*armiger autocannon.*start of your next turn/,/non.monster, non.vehicle.*armiger autocannon.*start of your next turn/],
  impetuousglory:['Fight',/charge move.*reaper chain.cleaver.*strike.*sweep/,/charged this turn.*1 attack on strike.*2 attacks on sweep/],
  protectionprotocols:['Charge',/heroic intervention.*regardless of any other uses.*-1\s*cp/,/end of the enemy charge phase.*heroic intervention.*1 cp.*another use/],
- legendaryfreeblade:['Fight',/once per turn.*stratagem.*reduce.*1cp/,/once per battle round.*core stratagem.*cp cost by 1/],
  chainbreaker:['Fight',/once per battle.*start of any phase.*imperium.*12/,/once per battle.*start.*friendly imperium unit within 12″/],
  objectivescouted:['Command',/end of your command phase.*level of control/,/end of your command phase.*level of control.*phase end/],
  radsaturationaura:['Fight',/excluding vehicle units.*within 3.*objective control/,/without the vehicle keyword within 3″.*subtract 1.*oc/],
