@@ -11,7 +11,7 @@ function army(faction:Faction,...units:string[]){
 }
 const cases=[
  ['Necrons','Overlord','Overlord with translocation shroud','My Will Be Done'],
- ['Aeldari','Autarch','Autarch Wayleaper','Path of Command'],
+ ['Aeldari','Autarch','Autarch Wayleaper','Tactical Leader'],
  ['Drukhari','Archon','Archon','Devious Mastermind'],
  ['Tyranids','Hive Tyrant','Winged Hive Tyrant','Tactical Leader'],
  ['T’au Empire','Kroot War Shaper','Kroot War Shaper','War Leader'],
@@ -50,14 +50,13 @@ it('keeps the Daemon Prince’s defensive aura separate from the identically nam
  expect(discount?.summary).toContain('reduce a Stratagem');expect(discount?.units).not.toContain('Heretic Astartes Daemon Prince#1');
  expect(shooting.some(r=>!r.sharedDiscount&&r.summary.includes('Lone Operative'))).toBe(true);
 });
-it('keeps the Ynnari Archons’ Reborn Mastermind allowance independent of Path of Command',()=>{
+it('combines every current Aeldari Tactical Leader into the one army-wide allowance',()=>{
  let a:ArmySelection={...army('Aeldari','Yvraine'),detachments2026:['Devoted of Ynnead']};
  for(const name of ['Autarch','Autarch Wayleaper','Ynnari Archon','Ynnari Archon'])a=addSelectionUnit(a,name);
  const command=grouped11thReminders(a).find(g=>g.window==='Command')!.reminders;
  const discounts=command.filter(r=>r.sharedDiscount);
- expect(discounts.map(r=>r.title).sort()).toEqual(['Path of Command','Reborn Mastermind']);
- expect(discounts.find(r=>r.title==='Reborn Mastermind')?.units).toEqual(['Ynnari Archon#1','Ynnari Archon#2']);
- expect(discounts.find(r=>r.title==='Path of Command')?.units).toEqual(['Autarch#1','Autarch Wayleaper#1']);
+ expect(discounts.map(r=>r.title)).toEqual(['Tactical Leader']);
+ expect(discounts[0].units).toEqual(['Autarch#1','Autarch Wayleaper#1','Ynnari Archon#1','Ynnari Archon#2']);
 });
 it('offers one free Hexmark Overwatch per turn while retaining the 2+ snap-shot ability of each model',()=>{
  const movement=grouped11thReminders(army('Necrons','Hexmark Destroyer','Hexmark Destroyer')).find(g=>g.window==='Movement')!.reminders;

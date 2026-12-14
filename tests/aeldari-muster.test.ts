@@ -131,11 +131,11 @@ it('uses model-weighted Wraith capacity and different actual faction requirement
  expect(cargo(a,'Wave Serpent').find(g=>g.root.unit==='Wraithguard')).toMatchObject({models:5,spaces:10});
  expect(cargo(a,'Falcon').some(g=>g.root.unit==='Wraithguard')).toBe(false);
  expect(cargo(a,'Falcon').some(g=>g.root.unit==='Yvraine')).toBe(true);
- expect(cargo(a,'Wave Serpent').some(g=>g.root.unit==='Yvraine')).toBe(false);
+ expect(cargo(a,'Wave Serpent').some(g=>g.root.unit==='Yvraine')).toBe(true);
  const troupe=join(a,'Troupe Master','Troupe');
  expect(cargo(troupe,'Falcon').some(g=>g.root.unit==='Troupe')).toBe(true);
  expect(cargo(troupe,'Starweaver').find(g=>g.root.unit==='Troupe')?.models).toBe(6);
- expect(cargo(troupe,'Wave Serpent').some(g=>g.root.unit==='Troupe')).toBe(false);
+ expect(cargo(troupe,'Wave Serpent').some(g=>g.root.unit==='Troupe')).toBe(true);
  expect(aeldariCargoFits(troupe,squad(troupe,'Falcon'),[id('Troupe'),id('Yvraine')])).toBe(false);
 });
 it('splits a Ynnari formation once including its Leader and Support and never reuses passengers',()=>{
@@ -165,7 +165,8 @@ it('generates current Battle Focus rather than the Legends army Strands of Fate'
  const a=build(['Farseer','Dire Avengers','Falcon','Revenant Titan'],['Warhost'],'Incursion');
  const rows=aeldariBattleFocusReminders(a);
  expect(rows.find(r=>r.title.includes('receive tokens'))?.summary).toContain('receive 3 Battle Focus tokens');
- expect(rows.find(r=>r.title==='Star Engines')?.summary).toContain('Assault');
+ expect(rows.find(r=>r.title==='Star Engines')?.summary).toContain('D6+1″');
+ expect(rows.find(r=>r.title==='Star Engines')?.summary).not.toContain('Assault');
  expect(rows.find(r=>r.title==='Sudden Strike')?.summary).toContain('ends a charge move');
  expect(rows.find(r=>r.title==='Swift as the Wind')?.summary).toContain('3″');
  expect(rows.find(r=>r.title==='Fade Back')?.summary).toContain('D6+2″');

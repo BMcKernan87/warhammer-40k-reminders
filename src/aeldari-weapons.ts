@@ -52,7 +52,7 @@ export function aeldariWeaponReminders(army:ArmySelection,roster:readonly Roster
    const text=aeldariWeaponText(army,squad,phase,snap,undefined,roster);if(!text)continue;
    result.push({id:['11e-aeldari-weapons',squad.id,window,turn].join(':'),title:squad.id+' · '+(phase==='Fight'?'Melee weapon profiles':'Ranged weapon profiles'),window,turn,timing:snap?'end':'during',
     summary:(snap?'Only when firing permitted Overwatch: use snap shooting with its fixed Hit rolls. ':phase==='Fight'?'Each model selects one melee weapon, plus any weapons with Extra Attacks. ':'')+text,
-    source:card.source,origin:'unit',units:[squad.id]});
+    source:card.weaponSource??card.source,origin:'unit',units:[squad.id]});
   }
  }
  return result;

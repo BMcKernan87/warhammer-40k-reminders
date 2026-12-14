@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {newSelection,type ArmySelection} from '../src/catalog';
 import {AELDARI_SHEETS} from '../src/aeldari-data';
 import {AELDARI_CARDS,aeldariLoadout,aeldariModelLoadouts,aeldariWeaponCount,validAeldariGear} from '../src/aeldari-loadouts';
-import {AELDARI_INTRINSIC_INVENTORY} from '../src/aeldari-intrinsic.generated';
+import {AELDARI_INTRINSIC_INVENTORY} from '../src/aeldari-current-intrinsic';
 import {aeldariIntrinsicReminders,AELDARI_DELEGATED_INTRINSIC} from '../src/aeldari-intrinsic';
 import {aeldariDatasheetCoreReminders,aeldariFormationHasDeepStrike,aeldariFormationHasInfiltrators,aeldariFormationScoutRange} from '../src/aeldari-datasheet-core';
 import {aeldariWeaponReminders,aeldariFullWeaponProfiles} from '../src/aeldari-weapons';
@@ -41,6 +41,7 @@ function fixture(unit:string){
  if(['D-cannon Platform','Shadow Weaver Platform','Vibro Cannon Platform'].includes(unit))a={...a,instances:a.instances!.map(s=>s.unit===unit?{...s,retinueTo:id('Guardian Defenders')}:s)};
  if(unit==='Corsair Voidscarred')a=size(a,unit,10);
  if(unit==='Fire Prism')a={...a,units:{...a.units,'Fire Prism':2},instances:[...a.instances!,{...a.instances!.find(s=>s.unit===unit)!,id:'Fire Prism#2'}]};
+ if(['Autarch','Autarch Wayleaper','Eldrad Ulthran','Prince Yriel'].includes(unit))a={...a,warlordId:id(unit)};
  return a;
 }
 
@@ -88,12 +89,12 @@ describe('Aeldari current source inventory and executable coverage',()=>{
   expect(rows[0].summary).toContain('Move characteristic by 2″');
   expect(rows[1].summary).toContain('Heroic Intervention');
  });
- it('reconciles all 76 cards, 159 named rules and 364 complete weapon profiles',()=>{
+ it('reconciles all 76 cards, 163 current named rules and 363 complete weapon profiles',()=>{
   expect(AELDARI_SHEETS).toHaveLength(76);
   expect(Object.keys(AELDARI_INTRINSIC_INVENTORY).sort()).toEqual(AELDARI_SHEETS.map(s=>s.unit).sort());
-  expect(Object.values(AELDARI_INTRINSIC_INVENTORY).flat()).toHaveLength(159);
-  expect(Object.values(AELDARI_CARDS).flatMap(c=>c.weapons)).toHaveLength(364);
-  for(const entries of Object.values(AELDARI_INTRINSIC_INVENTORY))for(const entry of entries){expect(entry.source).toContain('/wh40k11ed/');expect(entry.sourceHash).toMatch(/^[a-f0-9]{64}$/);}
+  expect(Object.values(AELDARI_INTRINSIC_INVENTORY).flat()).toHaveLength(163);
+  expect(Object.values(AELDARI_CARDS).flatMap(c=>c.weapons)).toHaveLength(363);
+  for(const entries of Object.values(AELDARI_INTRINSIC_INVENTORY))for(const entry of entries){expect(entry.source).toMatch(/(?:\/wh40k11ed\/|warhammer-community\.com\/)/);expect(entry.sourceHash).toMatch(/^[a-f0-9]{64}$/);}
  });
  for(const unit of Object.keys(AELDARI_INTRINSIC_INVENTORY))it(unit+' covers every named source rule or delegates it explicitly',()=>{
   const a=fixture(unit),squad=a.instances!.find(s=>s.unit===unit)!;
@@ -154,7 +155,7 @@ describe('Aeldari leading, Support and source lifetime',()=>{
  it('retains applied target effects after source loss and stops fresh activations',()=>{
   const a=army(['Eldrad Ulthran','Farseer','Farseer Skyrunner','Spiritseer','Vypers','Night Spinner','War Walkers','Shroud Runners','Lhykhis','Kharseth','Starfangs','Yvraine','Stonesinger','Wraithguard','Guardian Defenders']);
   const live=a.instances!.filter(s=>['Wraithguard','Guardian Defenders'].includes(s.unit));
-  for(const title of ['Doom · chosen enemy','Guide · chosen enemy','Misfortune · chosen enemy','Spirit Mark · chosen targets','Harassment Fire · suppressed enemy','Monofilament Web · pinned enemy','Crystalline Targeting · chosen enemy','Target Acquisition · chosen enemy','Whispering Web · chosen enemy','Fury of the Void · riven enemy','Hallucinogen Grenades · selected infantry','Herald of Ynnead · chosen enemy','Elemental Ensnarement · ensnared enemy'])expect(rule(a,title,live).length,title).toBeGreaterThan(0);
+  for(const title of ['Doom · chosen enemy','Guide · chosen enemy','Misfortune · chosen enemy','Spirit Mark · chosen targets','Monofilament Web · pinned enemy','Crystalline Targeting · chosen enemy','Target Acquisition · chosen enemy','Whispering Web · chosen enemy','Fury of the Void · riven enemy','Hallucinogen Grenades · selected infantry','Herald of Ynnead · chosen enemy','Elemental Ensnarement · ensnared enemy'])expect(rule(a,title,live).length,title).toBeGreaterThan(0);
   for(const title of ['Doom (Psychic)','Guide (Psychic)','Misfortune (Psychic)','Spirit Mark (Psychic)','Harassment Fire','Monofilament Web','Crystalline Targeting','Target Acquisition','Whispering Web','Fury of the Void (Psychic)','Hallucinogen Grenades','Herald of Ynnead','Elemental Ensnarement'])expect(rule(a,title,live),title).toEqual([]);
  });
 });
