@@ -10,12 +10,13 @@ import {daemonLoadout} from '../src/daemonic-pact-loadouts';
 import {knightEquippedItems,validKnightGear} from '../src/knight-loadouts';
 import type {RosterInstance} from '../src/roster-instances';
 
-const sheets=new Map(DAEMONIC_PACT_SHEETS.map(s=>[s.unit,s]));
+const unitKey=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+const sheets=new Map(DAEMONIC_PACT_SHEETS.map(s=>[unitKey(s.unit),s]));
 const units=DAEMONIC_PACT_SHEETS.map(s=>s.unit);
-const model=(unit:string,id=unit+'#1'):RosterInstance=>({unit,id,models:sheets.get(unit)!.sizes[0],keepUnattached:true});
+const model=(unit:string,id=unit+'#1'):RosterInstance=>{const sheet=sheets.get(unitKey(unit))!;return {unit:sheet.unit,id,models:sheet.sizes[0],keepUnattached:true}};
 const canon=(value:string)=>value.replace(/\([^)]*\)/g,'').replace(/^[^·]+#\d+\s*·\s*/,'').normalize('NFKD').replace(/[’‘]/g,"'").toLowerCase().replace(/[^a-z0-9]/g,'');
 function fixture(unit:string):ArmySelection{
- const instances=units.map(name=>model(name)),target=instances.find(s=>s.unit===unit)!,sheet=sheets.get(unit)!;
+ const sheet=sheets.get(unitKey(unit))!,instances=units.map(name=>model(name)),target=instances.find(s=>unitKey(s.unit)===unitKey(unit))!;
  if(sheet.attachmentRole==='leader'&&sheet.bodyguards?.length){
   const body=instances.find(s=>s.unit===sheet.bodyguards![0])!;
   target.attachedTo=body.id;target.keepUnattached=false;
@@ -23,7 +24,7 @@ function fixture(unit:string):ArmySelection{
  return {...newSelection('Chaos Daemons'),instances,detachments2026:['Daemonic Incursion']};
 }
 function variants(unit:string):ArmySelection[]{
- const base=fixture(unit),target=base.instances!.find(s=>s.unit===unit)!,result=[base];
+ const base=fixture(unit),target=base.instances!.find(s=>unitKey(s.unit)===unitKey(unit))!,result=[base];
  if(target.attachedTo)result.push({...base,instances:base.instances!.map(s=>s.id===target.id?{...s,attachedTo:undefined,keepUnattached:true}:s)});
  for(const slot of daemonLoadout(unit,target.models)?.slots??[])for(const choice of slot.choices){
   const knightGear={[slot.name]:choice.name},candidate={...target,knightGear};
@@ -34,7 +35,7 @@ function variants(unit:string):ArmySelection[]{
 
 describe('Chaos Daemons current source inventory and executable coverage',()=>{
  it('audits all 53 matched-play cards and all 136 named intrinsic rules from the December 4 export',()=>{
-  expect(Object.keys(CHAOS_DAEMONS_INTRINSIC_INVENTORY).sort()).toEqual(units.sort());
+  expect(Object.keys(CHAOS_DAEMONS_INTRINSIC_INVENTORY).map(unitKey).sort()).toEqual(units.map(unitKey).sort());
   expect(Object.values(CHAOS_DAEMONS_INTRINSIC_INVENTORY).flat()).toHaveLength(136);
   for(const entries of Object.values(CHAOS_DAEMONS_INTRINSIC_INVENTORY))for(const entry of entries){expect(entry.source).toContain('/wh40k11ed/');expect(entry.sourceHash).toMatch(/^[a-f0-9]{64}$/);}
  });

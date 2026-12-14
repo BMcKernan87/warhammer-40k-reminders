@@ -7,7 +7,7 @@ import {gscTransportOptions} from '../src/gsc-army-transports';
 const build=(units:string[])=>units.reduce((a,unit)=>addSelectionUnit(a,unit),individualArmy({...newSelection('Genestealer Cults'),detachments2026:['Brood Brothers Auxilia']}));
 const id=(u:string)=>u+'#1';
 it('applies the bodyguard’s printed exception to allied Guard squads, calculates the whole formation size and rejects two Command Squads',()=>{
- for(const [body,command] of [['Cadian Shock Troops','Cadian Command Squad'],['Death Korps Of Krieg','Krieg Command Squad'],['Catachan Jungle Fighters','Catachan Command Squad']]){
+ for(const [body,command] of [['Cadian Shock Troops','Cadian Command Squad'],['Death Korps of Krieg','Krieg Command Squad'],['Catachan Jungle Fighters','Catachan Command Squad']]){
   let a=build([body,command,command,'Primaris Psyker','Chimera','Stormlord']);
   a=setInstanceAttachment(a,id(command),id(body));a=setInstanceAttachment(a,id('Primaris Psyker'),id(body));
   expect(gscFormations(a,a.instances!).find(g=>g.body.id===id(body))?.members).toHaveLength(3);

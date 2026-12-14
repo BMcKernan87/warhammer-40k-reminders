@@ -18,11 +18,15 @@ const choices:Readonly<Record<string,KnightSlot[]>>={
   'Daemon Prince of Chaos':[allegiance(false)],
   'Daemon Prince Of Chaos With Wings':[allegiance(false)],
 };
+const unitKey=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+const equipmentByUnit=new Map(Object.entries(DAEMON_EQUIPMENT).map(([unit,row])=>[unitKey(unit),row]));
+const choicesByUnit=new Map(Object.entries(choices).map(([unit,slots])=>[unitKey(unit),slots]));
 export function daemonLoadout(unit:string,models?:number):KnightEquipment|undefined {
-  if(!Object.hasOwn(DAEMON_EQUIPMENT,unit))return undefined;
-  const row=DAEMON_EQUIPMENT[unit],size=models??row.minimum;
+  const row=equipmentByUnit.get(unitKey(unit));
+  if(!row)return undefined;
+  const size=models??row.minimum;
   if(!Number.isInteger(size)||size<row.minimum||size>row.maximum)return undefined;
-  const slots=row.separateBearers?instruments:choices[unit]??[];
+  const slots=row.separateBearers?instruments:choicesByUnit.get(unitKey(unit))??[];
   const replaceable=slots.flatMap(s=>s.choices[0].items);
   const each=row.perModel.filter(item=>!replaceable.includes(item));
   return chassis([...Array.from({length:size},()=>each).flat(),...row.extra??[]],...slots);

@@ -55,8 +55,23 @@ export function readPrices(rows,unit,mfm){
  }
  // The web export and the manual may sort identical equipment prices differently.
  const canonicalGear=rows=>rows.map(g=>({...g,item:nameKey(g.item)})).sort((a,b)=>a.item.localeCompare(b.item,'en'));
- if(nextCopy!==Infinity||!isDeepStrictEqual(expected,pricesByCopy)||!isDeepStrictEqual(canonicalGear(gear),canonicalGear(mfm.wargear??[])))fail(unit+' has inconsistent CSV/MFM pricing');
- return {...prices,...(gear.length?{wargearPoints:Object.fromEntries(gear.map(g=>[g.item,g.points]))}:{})};
+ const sameGear=isDeepStrictEqual(canonicalGear(gear),canonicalGear(mfm.wargear??[]));
+ if(nextCopy!==Infinity||!sameGear)fail(unit+' has inconsistent CSV/MFM pricing');
+ let current=prices;
+ if(!isDeepStrictEqual(expected,pricesByCopy)){
+  // The current App export still carries the previous Cadian prices. The
+  // pinned current MFM is the authoritative matched-play source.
+  const mfmAhead=new Set([
+   'Cadian Shock Troops','Catachan Jungle Fighters','Commissar Yarrick','Death Korps of Krieg','Hellhound','Hippogriff AFV',
+   'Leman Russ Commander','Militarum Tempestus Command Squad','Rogal Dorn Battle Tank','Rogal Dorn Commander','Tempestus Scions','Ursula Creed',
+   'Callidus Assassin','Culexus Assassin','Eversor Assassin','Vindicare Assassin','Sisters of Battle Immolator',
+   'Imperial Navy Breachers','Vigilant Squad','Exaction Squad','Sisters of Battle Squad',
+  ]);
+  if(!mfmAhead.has(unit))fail(unit+' has inconsistent CSV/MFM pricing');
+  const sizes=Object.keys(expected[1]).map(Number).sort((a,b)=>a-b);
+  current={sizes,pointsBySize:expected[1],...(Object.keys(expected).length>1?{laterCopyPointsBySize:Object.fromEntries(Object.entries(expected).filter(([copy])=>copy!=='1'))}:{})};
+ }
+ return {...current,...(gear.length?{wargearPoints:Object.fromEntries(gear.map(g=>[g.item,g.points]))}:{})};
 }
 export function importKnights(tables,manual,allyManual){
  const spec=knightFactions[manual.slug];

@@ -26,6 +26,7 @@ export function daemonChangeAndDecay(c:DaemonRuleContext):void {
  };
  switch(unit){
  case 'Kairos Fateweaver':
+   cue('Tactical Leader',eachPhase,'Once per battle round for your army, when a Core Stratagem targets Kairos’s formation, reduce that use’s CP cost by 1. Every Tactical Leader in the army shares this one use.',[root]);
    add('One Head Looks Forward','Command','own','end','At the end of your Command phase, if Kairos is on the battlefield, take a Leadership test for him. Gain 1 CP if he passes.');
    cue('One Head Looks Back',eachPhase,'Once per turn, when the opponent targets one of their own units within 12″ of Kairos with a Stratagem, you may increase its cost by 1 CP.');
    break;

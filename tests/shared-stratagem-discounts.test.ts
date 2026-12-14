@@ -15,7 +15,7 @@ const cases=[
  ['Drukhari','Archon','Archon','Devious Mastermind'],
  ['Tyranids','Hive Tyrant','Winged Hive Tyrant','Tactical Leader'],
  ['T’au Empire','Kroot War Shaper','Kroot War Shaper','War Leader'],
- ['Chaos Space Marines','Chaos Lord','Chaos Lord with Jump Pack','Lord of Chaos'],
+ ['Chaos Space Marines','Chaos Lord','Chaos Lord with Jump Pack','Tactical Leader'],
 ] as const;
 it.each(cases)('%s prints one army-wide discount per phase with both actual bearers and recognizes former checkmarks',(faction,first,second,title)=>{
  const a=army(faction,first,second),raw=generate11thReminders(a);
@@ -43,12 +43,12 @@ it('identifies the unit of each attached Overlord and leaves the two personal Re
  expect(discount[0].summary).toContain('Overlord with translocation shroud#2 in Necron Warriors#1');
  expect(command.filter(r=>r.title.includes('Resurrection Orb'))).toHaveLength(2);
 });
-it('keeps the Daemon Prince’s defensive aura separate from the identically named Chaos Lord discount',()=>{
+it('keeps the Daemon Prince’s Lord of Chaos aura separate from the Tactical Leader discount',()=>{
  const a=army('Chaos Space Marines','Chaos Lord','Chaos Lord In Terminator Armour','Heretic Astartes Daemon Prince','Legionaries');
- const shooting=grouped11thReminders(a).find(g=>g.window==='Shooting')!.reminders.filter(r=>r.title==='Lord of Chaos');
- const discount=shooting.find(r=>r.sharedDiscount);
- expect(discount?.summary).toContain('reduce a Stratagem');expect(discount?.units).not.toContain('Heretic Astartes Daemon Prince#1');
- expect(shooting.some(r=>!r.sharedDiscount&&r.summary.includes('Lone Operative'))).toBe(true);
+ const shooting=grouped11thReminders(a).find(g=>g.window==='Shooting')!.reminders;
+ const discount=shooting.find(r=>r.title==='Tactical Leader'&&r.sharedDiscount);
+ expect(discount?.summary).toMatch(/Core Stratagem.*reduce that use’s CP cost/);expect(discount?.units).not.toContain('Heretic Astartes Daemon Prince#1');
+ expect(shooting.some(r=>r.title==='Lord of Chaos'&&!r.sharedDiscount&&r.summary.includes('Lone Operative'))).toBe(true);
 });
 it('combines every current Aeldari Tactical Leader into the one army-wide allowance',()=>{
  let a:ArmySelection={...army('Aeldari','Yvraine'),detachments2026:['Devoted of Ynnead']};

@@ -1,0 +1,13 @@
+{
+  "source": "https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_chaos_space_marines-ogecatfbce-zfeeb9fpbp.pdf",
+  "version": "1.4",
+  "legalFrom": "2026-12-09",
+  "weapons": {
+    "Chaos Bikers": {
+      "Combi-weapon": {"strength": 5, "ap": -1}
+    },
+    "Nemesis Claw": {
+      "Close combat weapon": {"strength": 5}
+    }
+  }
+}

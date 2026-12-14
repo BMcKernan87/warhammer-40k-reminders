@@ -56,7 +56,7 @@ for(const [slug,id,excluded] of [['astra-militarum','AM',guardExcluded],['tyrani
   selected.push({d,price});
  }
  for(const {d,price} of selected){
-  const copies=proxies.filter(s=>s.name===d.name);
+  const copies=proxies.filter(s=>key(s.name)===key(d.name));
   if((!nativeGuard||borrowedNames.has(d.name))&&copies.length!==1)throw Error(d.name+' missing GSC ally card or duplicate source');
   const costs=readPrices(costRows(d.id),d.name,price);
   if(copies.length&&!isDeepStrictEqual(costs,readPrices(costRows(copies[0].id),d.name,price)))throw Error(d.name+' allied points differ');

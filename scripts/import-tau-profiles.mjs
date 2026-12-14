@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import official from '../data/tau-december-2026-overrides.json' with {type:'json'};
 import {loadExport} from './import-wahapedia-11e.mjs';
 
 const [csv,directory,destination]=process.argv.slice(2);
@@ -9,7 +10,16 @@ const read=name=>JSON.parse(readFileSync(join(directory,name+'.json'),'utf8'));
 const units=read('units'),compositions=read('unit-compositions'),weaponIndex=new Map(read('weapons').map(w=>[w.id,w]));
 const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
-const source=tables.Source.find(s=>s.id==='000000028'&&s.name==='T’au Empire'&&s.edition==='11'&&s.version==='1.2');
+const applyOfficialProfiles=(unit,profiles)=>{
+ for(const [name,override] of Object.entries(official.weapons[unit]??{})){
+  const id=[...profiles.keys()].find(id=>id.endsWith(key(name)));
+  if(!id)throw Error('Missing publisher override source '+unit+' / '+name);
+  const profile=profiles.get(id),next={...profile,stats:{...profile.stats}};
+  for(const [field,column] of [['attacks','A'],['strength','S'],['ap','AP'],['damage','D']])if(field in override)next.stats[column]=override[field];
+  profiles.set(id,next);
+ }
+};
+const source=tables.Source.find(s=>s.id==='000000028'&&s.name==='T’au Empire'&&s.edition==='11'&&s.version==='1.3');
 if(!source)throw Error('Review the current Tau 11th edition faction pack');
 const native=tables.Datasheets.filter(s=>s.faction_id==='TAU'&&(s.source_id===source.id||s.source_id==='000000382'&&['Ta’unar Supremacy Armour','Tiger Shark','AX-1-0 Tiger Shark','Manta'].includes(s.name))),cards={};
 for(const sheet of native){
@@ -57,13 +67,14 @@ for(const sheet of native){
    // The two current exports label the same checked ion-accelerator mode
    // "supercharge" and "Overcharge"; keep the printed card's title below.
    const mode=item.id==='ion-accelerator'&&p.name==='Overcharge'?'supercharge':p.name;
-   const printedBase=sheet.name==='Krootox Rampagers'?({'hunting-blades':'Close combat weapon','rampager-fists':'Krootox fists'}[item.id]??item.name):item.name;
+   const printedBase=item.name;
    const name=key(mode)===key(item.name)||['ranged','melee'].includes(mode.toLowerCase())?printedBase:printedBase+' '+mode;
    const phase=p.range==='Melee'?'Melee':'Ranged',id=phase+key(name);
    if(independent.has(id))throw Error('Ambiguous weapon profile '+sheet.name+' / '+name);
    independent.set(id,p);
   }
  }
+ applyOfficialProfiles(sheet.name,independent);
  const weapons=printedWeapons.map(w=>{
   const id=w.type+key(w.name),p=independent.get(id);
   if(!p)throw Error('Missing independent profile for '+sheet.name+' / '+w.name);

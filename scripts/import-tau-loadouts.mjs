@@ -90,7 +90,7 @@ try{
  const manualPath=join(prepared,'tau-empire.yaml');writeFileSync(manualPath,stringify(manual));
  await importFactionLoadouts({
   slug:'tau-empire',title:'T’au Empire',factionId:'TAU',sourceId:'000000028',packAircraftOrModels:['Ta’unar Supremacy Armour','Tiger Shark','AX-1-0 Tiger Shark','Manta'],table:'TAU_KITS',expected:43,paid:7,
-  itemNames:{'hunting-blades':'Close combat weapon','rampager-fists':'Krootox fists'},
+  itemNames:{'hunting-blades':'Hunting blades','rampager-fists':'Rampager fists'},
   conditionalProfiles:{'Strike Team':['Support turret'],'Breacher Team':['Support turret']},
   adjustRole,adjustEquipment,
  },[args[0],manualPath,prepared,args[3]]);

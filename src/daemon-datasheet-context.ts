@@ -14,6 +14,9 @@ export interface DaemonRuleContext {
   add:(name:string,window:ReminderWindow,turn:NonNullable<GeneratedReminder['turn']>,timing:GeneratedReminder['timing'],summary:string,targets?:string[])=>void;
 }
 
+const cardKey=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+const cardsByUnit=new Map(Object.entries(cards).map(([unit,card])=>[cardKey(unit),card]));
+
 export function daemonFortification(c:DaemonRuleContext,coverName:string):void {
   for(const window of ['Movement','Shooting'] as const){
     c.add(coverName,window,'either','during','When this Fortification blocks full visibility of a model from any model of the attacking unit, that model gets the Benefit of Cover against the ranged attack.');
@@ -22,5 +25,5 @@ export function daemonFortification(c:DaemonRuleContext,coverName:string):void {
 }
 
 export function daemonHasRangedWeapon(s:RosterInstance):boolean {
-  return cards[s.unit]?.weapons.some(w=>w.phase==='Shooting'&&knightWeaponCount(s,w.name)>0)??false;
+  return cardsByUnit.get(cardKey(s.unit))?.weapons.some(w=>w.phase==='Shooting'&&knightWeaponCount(s,w.name)>0)??false;
 }

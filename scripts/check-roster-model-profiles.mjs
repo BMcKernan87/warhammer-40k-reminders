@@ -3,7 +3,7 @@ import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 
 const {tables}=await loadExport({directory:process.argv[2]});
-const source=new Map(tables.Datasheets.map(s=>[s.link,s]));
+const source=new Map(tables.Datasheets.map(s=>[s.link.toLowerCase(),s]));
 const models=Map.groupBy(tables.Datasheets_models,m=>m.datasheet_id);
 const norm=value=>String(value).replace(/[″"’′+\s]/g,'').replaceAll('–','-');
 const chars=(...stats)=>stats.map(norm).join('/');
@@ -13,7 +13,7 @@ try{
  const distinct=new Set(),single=new Set(),factions=new Set(),missing=new Set();
  let configurations=0,displayed=0;
  for(const sheet of data.DATASHEETS_2026){
-  const printed=source.get(sheet.source);
+  const printed=source.get(sheet.source.toLowerCase());
   assert(printed,sheet.source);
   const sourceModels=models.get(printed.id);
   const values=new Set(sourceModels.map(m=>chars(m.m,m.t,m.sv,m.w,m.ld,m.oc)));

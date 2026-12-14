@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import official from '../data/tyranid-december-2026-overrides.json' with {type:'json'};
 import {loadExport} from './import-wahapedia-11e.mjs';
 import {tyranidWeapons} from './import-tyranid-relational.mjs';
 
@@ -10,7 +11,17 @@ const read=name=>JSON.parse(readFileSync(join(directory,name+'.json'),'utf8'));
 const units=read('units'),weaponIndex=new Map(tyranidWeapons(read('weapons')).map(w=>[w.id,w]));
 const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
-const source=tables.Source.find(s=>s.id==='000000020'&&s.name==='Tyranids'&&s.edition==='11'&&s.version==='1.3');
+const applyOfficialProfiles=(unit,profiles)=>{
+ for(const [name,override] of Object.entries(official.weapons[unit]??{})){
+  const found=[...profiles].find(([id])=>id.endsWith(key(name)));
+  if(!found)throw Error('Missing publisher override source '+unit+' / '+name);
+  const [oldId,profile]=found, next={...profile,stats:{...profile.stats}};profiles.delete(oldId);
+  for(const [field,column] of [['attacks','A'],['skill',profile.range==='Melee'?'WS':'BS'],['strength','S'],['ap','AP'],['damage','D']])if(field in override)next.stats[column]=override[field];
+  if('abilities' in override)next.officialAbilities=override.abilities;
+  profiles.set((profile.range==='Melee'?'Melee':'Ranged')+key(name),next);
+ }
+};
+const source=tables.Source.find(s=>s.id==='000000020'&&s.name==='Tyranids'&&s.edition==='11'&&s.version==='1.4');
 if(!source)throw Error('Review the current Tyranid 11th edition faction pack');
 const native=tables.Datasheets.filter(s=>s.faction_id==='TYR'&&(s.source_id===source.id||s.source_id==='000000380'&&['Harridan','Hierophant'].includes(s.name))),cards={};
 for(const sheet of native){
@@ -41,11 +52,12 @@ for(const sheet of native){
    independent.set(id,p);
   }
  }
+ applyOfficialProfiles(sheet.name,independent);
  const weapons=printedWeapons.map(w=>{
   const id=w.type+key(w.name),p=independent.get(id);
   if(!p)throw Error('Missing independent profile for '+sheet.name+' / '+w.name);
   const abilities=w.description?w.description.split(/,\s*/).map(a=>a.toLowerCase()):[];
-  const expected=(p.keywords??[]).map(k=>key(k.keyword_id+' '+Object.values(k.parameters??{}).join(' '))).sort();
+  const expected=(p.officialAbilities??(p.keywords??[]).map(k=>k.keyword_id+' '+Object.values(k.parameters??{}).join(' '))).map(key).sort();
   if(JSON.stringify(abilities.map(key).sort())!==JSON.stringify(expected))throw Error('Compare native abilities '+sheet.name+' / '+w.name);
   for(const [column,value] of [['range',p.range],['a',p.stats.A],['bs_ws',p.stats.BS??p.stats.WS??'-'],['s',p.stats.S],['ap',p.stats.AP],['d',p.stats.D]]){
    const printed=column==='ap'&&w[column]==='-'?'0':w[column];

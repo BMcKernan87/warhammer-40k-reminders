@@ -7,7 +7,7 @@
       "Broodlord claws and talons": {"damage": "3"}
     },
     "Carnifexes": {
-      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3", "abilities": []},
       "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]},
       "Carnifex crushing claws": {"skill": "3"},
       "Carnifex scything talons": {"skill": "3"},
@@ -20,11 +20,11 @@
       "Genestealer claws and talons": {"strength": 6}
     },
     "Harpy": {
-      "Twin heavy venom cannon": {"attacks": "2", "skill": "4", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Twin heavy venom cannon": {"attacks": "2", "skill": "4", "strength": 12, "ap": -3, "damage": "D3+3", "abilities": ["twin-linked"]},
       "Twin stranglethorn cannon": {"attacks": "4", "skill": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2", "twin-linked"]}
     },
     "Hive Tyrant": {
-      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3", "abilities": []},
       "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]}
     },
     "Old One Eye": {
@@ -32,7 +32,7 @@
       "Old One Eye’s claws and talons – sweep": {"skill": "2", "damage": "2"}
     },
     "Winged Hive Tyrant": {
-      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3"},
+      "Heavy venom cannon": {"attacks": "2", "strength": 12, "ap": -3, "damage": "D3+3", "abilities": []},
       "Stranglethorn cannon": {"attacks": "4", "strength": 8, "ap": -2, "damage": "2", "abilities": ["blast 2"]}
     }
   }

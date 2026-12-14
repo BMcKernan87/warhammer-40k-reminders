@@ -17,7 +17,7 @@ import {expandRoster,type RosterInstance} from './roster-instances';
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'];
 const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponent','during'],returnFire:Step=['Shooting','own','during'];
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']),endPhase=PHASES.map((p):Step=>[p,'either','end']);
-const pack='https://assets.warhammer-community.com/eng_wh40k_faction_pack_chaos_space_marines-vs0xkzuia9-omgej8huqu.pdf';
+const pack='https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_chaos_space_marines-ogecatfbce-zfeeb9fpbp.pdf';
 export const CSM_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
  'Khorne Berzerkers':['Icon of Khorne'],
  'Nemesis Claw':['ATTACHED UNIT'],
@@ -77,7 +77,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
    const condition=copy?'Only if '+id+' chose '+copy.source.id+' for Soul Link in your Command phase, until your next Command phase: ':ownSoulLink?'Uses from this Soul Link bearer require that ability not to have been replaced; other surviving models keep their own rules. ':'';
-   const lordDiscount=title==='Lord of Chaos'&&!copy&&['Chaos Lord','Chaos Lord In Terminator Armour','Chaos Lord with Jump Pack'].includes(unit);
+   const lordDiscount=title==='Tactical Leader'&&!copy&&['Abaddon The Despoiler','Chaos Lord','Chaos Lord In Terminator Armour','Chaos Lord with Jump Pack'].includes(unit);
    const sharedDiscount=lordDiscount?{name:title,bearer:id,formation:group!.root.id,summary:condition+summary}:undefined;
    const expiry=bodySource&&unitPassives.has(title)?' The original '+unit+' source must survive; if its last source model dies to an attack, keep this benefit until the attacking unit finishes its attacks.':'';
    for(const [window,turn,timing,savedTiming=timing] of steps){
@@ -97,6 +97,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
   switch(unit){
    case 'Abaddon The Despoiler':{
     add('SUPREME COMMANDER',[['Pre-battle','either','during']],'Abaddon must be your Warlord if he is included in this army.');
+    add('Tactical Leader',eachPhase,'Once per battle round for your army, when a Core Stratagem targets this formation, reduce that use’s CP cost by 1. Abaddon and every Chaos Lord share this one army-wide use.',formation,pack);
     add('The Warmaster',[['Command','own','during']],'Choose one of Abaddon’s three Warmaster abilities. Only that chosen aura applies until the start of your next Command phase; every aura requires this Abaddon model to remain on the battlefield.');
     const elite=tagged(['HERETIC ASTARTES'],['DAMNED']),eliteIds=ids(elite),eliteGuns=ids(elite.filter(g=>g.members.some(hits)));
     add('Paragon of Hatred',[fight],'Only while Paragon of Hatred is the selected Warmaster aura: models in friendly Heretic Astartes formations within 6″ of this Abaddon model may re-roll attack Hit rolls. Damned formations are excluded.',eliteIds);
@@ -113,7 +114,7 @@ function reminders(army:ArmySelection,roster:readonly RosterInstance[],copy?:Cop
     add('Assault Ramp',[move,['Charge','own','during']],'When a unit disembarks after this Land Raider makes a Normal move, use Assault Disembark: set it up wholly within 3″ and unengaged. Those passengers remain eligible to charge. This permission is for a Normal move; an ingress move still requires Rapid Disembark.',targets);break;
    }
    case 'Chaos Lord':case 'Chaos Lord In Terminator Armour':case 'Chaos Lord with Jump Pack':
-    add('Lord of Chaos',eachPhase,'Once per battle round, one unit in your army with the Chaos Lord discount version of Lord of Chaos may reduce a Stratagem targeting its own formation by 1CP. Chaos Lords, Terminator Lords and Jump Pack Lords share this one use.',formation);
+    add('Tactical Leader',eachPhase,'Once per battle round for your army, when a Core Stratagem targets this formation, reduce that use’s CP cost by 1. Abaddon and every Chaos Lord share this one army-wide use.',formation,pack);
     if(unit==='Chaos Lord')add('Chance for Glory',[['Fight','either','start']],'Once per battle, at the start of a Fight phase, improve the Strength, Attacks, Armour Penetration and Damage of this bearer model’s melee weapons by 1 until phase end. Other models in its formation do not gain these bonuses.');
     else if(unit==='Chaos Lord In Terminator Armour')add('Formidably Resilient',defence,'Each time an attack is allocated to this bearer model, halve that attack’s Damage characteristic, rounding up. Other models in the formation are not protected by this personal rule.');
     else led('Cruel Hunter',[fight],'Models in this formation may Pile In or Consolidate up to 6″ instead of 3″, following the normal movement requirements.');

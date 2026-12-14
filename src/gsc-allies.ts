@@ -8,20 +8,22 @@ import type {RosterFinding} from './roster-findings';
 import {expandRoster,type RosterInstance} from './roster-instances';
 export {GSC_ALLIED_SHEETS} from './gsc-allies-data.generated';
 
-const sheets=new Map(GSC_ALLIED_SHEETS.map(s=>[s.unit,s]));
+const unitKey=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+const sheets=new Map(GSC_ALLIED_SHEETS.map(s=>[unitKey(s.unit),s]));
+const alliedCore=new Map(Object.entries(GSC_ALLIED_CORE).map(([unit,core])=>[unitKey(unit),core]));
 type Ally='Astra Militarum'|'Tyranids';
 export function gscAllyFaction(unit:string):Ally|undefined{
- const sheet=sheets.get(unit);
+ const sheet=sheets.get(unitKey(unit));
  if(sheet?.keywords?.includes('ASTRA MILITARUM'))return 'Astra Militarum';
  if(sheet?.keywords?.includes('TYRANIDS'))return 'Tyranids';
  return undefined;
 }
 export function gscAlliedKeywords(squad:RosterInstance,model?:string):Set<string>{
- const sheet=sheets.get(squad.unit),byModel=sheet?.modelKeywords??{};
+ const sheet=sheets.get(unitKey(squad.unit)),byModel=sheet?.modelKeywords??{};
  return new Set([...sheet?.keywords??[],...(model?byModel[model]??[]:Object.values(byModel).flat())]);
 }
 export const gscAllyHasRangedWeapon=(squad:RosterInstance)=>!!gscAllyFaction(squad.unit)&&gscHasRangedWeapon(squad);
-export const gscAllyHasDeepStrike=(squad:RosterInstance)=>GSC_ALLIED_CORE[squad.unit]?.includes('Deep Strike')??false;
+export const gscAllyHasDeepStrike=(squad:RosterInstance)=>alliedCore.get(unitKey(squad.unit))?.includes('Deep Strike')??false;
 export function gscAlliedMusterUnits(army:ArmySelection):string[]{
  if(army.faction!=='Genestealer Cults')return [];
  const detachments=army.detachments2026?.map(currentGscDetachment)??[],guard=detachments.includes('Brood Brothers Auxilia'),tyranids=detachments.includes('Final Day');
@@ -29,10 +31,10 @@ export function gscAlliedMusterUnits(army:ArmySelection):string[]{
 }
 export function gscAllyFindings(army:ArmySelection):RosterFinding[]{
  if(army.faction!=='Genestealer Cults')return [];
- const permitted=new Set(gscAlliedMusterUnits(army)),out:RosterFinding[]=[];
+ const permitted=new Set(gscAlliedMusterUnits(army).map(unitKey)),out:RosterFinding[]=[];
  const roster=expandRoster(army),allies=roster.filter(s=>gscAllyFaction(s.unit));
  if(!allies.length)return [];
- for(const name of new Set(allies.map(s=>s.unit)))if(!permitted.has(name)){
+ for(const name of new Set(allies.map(s=>s.unit)))if(!permitted.has(unitKey(name))){
   const required=gscAllyFaction(name)==='Tyranids'?'Final Day':'Brood Brothers Auxilia';
   out.push({code:'gsc-allied-detachment',unit:name,severity:'error',message:name+' requires the '+required+' detachment.'});
  }

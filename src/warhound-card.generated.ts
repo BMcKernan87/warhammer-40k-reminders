@@ -11,13 +11,13 @@ export const WARHOUND_CARD={
   },
   "keywords": [
     "ADEPTUS TITANICUS",
-    "IMPERIUM",
-    "WARHOUND TITAN",
-    "FRAME",
-    "TOWERING",
     "TITANIC",
+    "WARHOUND TITAN",
+    "VEHICLE",
     "WALKER",
-    "VEHICLE"
+    "IMPERIUM",
+    "TOWERING",
+    "FRAME"
   ],
   "rangedInvulnerable": 5,
   "source": "https://wahapedia.ru/wh40k11ed/factions/adeptus-titanicus/Warhound-Titan",

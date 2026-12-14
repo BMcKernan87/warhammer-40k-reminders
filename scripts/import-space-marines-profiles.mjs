@@ -21,7 +21,9 @@ function keyword(k){
 for(const [sourceId,count] of [['000000139',85],['000000362',2],['000000035',10]]){
  const source=tables.Source.find(s=>s.id===sourceId);
  if(!source||(sourceId!=='000000362'&&source.edition!=='11'))throw Error('Review current Space Marine profile source');
- const sheets=tables.Datasheets.filter(s=>s.faction_id==='SM'&&s.source_id===sourceId);
+ // Damned Legionnaires are published in the App source but have no current
+ // MFM identity and are not part of the matched-play Space Marines roster.
+ const sheets=tables.Datasheets.filter(s=>s.faction_id==='SM'&&s.source_id===sourceId&&s.name!=='Damned Legionnaires');
  if(sheets.length!==count)throw Error('Review current matched-play card count');
  for(const sheet of sheets){
   const matches=units.filter(u=>key(u.name)===key(sheet.name)&&!u.is_legend&&!u.faction_keywords.includes('Black Templars')&&u.game_version.edition==='11th'&&u.game_version.dataslate==='2026-10-14'&&u.external_refs.some(r=>r.namespace==='mfm'));

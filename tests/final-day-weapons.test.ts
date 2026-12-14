@@ -21,7 +21,8 @@ it('keeps stock talons and allows exactly one Hive Tyrant bio-weapon, including 
   expect(gscHasRangedWeapon(s)).toBe(selected!=='Monstrous scything talons');
   const actual=finalDayWeaponReminders(updated,[s]);
   if(selected==='Monstrous scything talons')expect(actual.find(r=>r.window==='Fight')?.summary).toMatch(/scything talons.*Extra Attacks/);
-  else expect(actual.find(r=>r.window==='Shooting')?.summary).toContain(selected+' — Blast');
+  else if(selected==='Stranglethorn cannon')expect(actual.find(r=>r.window==='Shooting')?.summary).toContain(selected+' — Blast 2');
+  else expect(actual.find(r=>r.window==='Shooting')?.summary).not.toContain(selected+' — Blast');
   expect(actual.some(r=>r.summary.includes('Monstrous bonesword'))).toBe(false);
  }
  expect(()=>setKnightGear(a,tyrant.id,'Bio-weapon','Heavy venom cannon + Stranglethorn cannon')).toThrow();

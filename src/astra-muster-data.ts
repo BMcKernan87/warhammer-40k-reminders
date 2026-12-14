@@ -63,7 +63,7 @@ export function astraAdditionalBodyguards(army:ArmySelection,leader:{id:string;u
   (upgrade==='Exemplar of Duty'&&army.detachments2026?.includes('Abhuman Auxiliaries'))))return ['Ogryn Squad','Bullgryn Squad'];
  return [];
 }
-const twoLeaders=new Set(['Cadian Shock Troops','Death Korps Of Krieg','Catachan Jungle Fighters','Tempestus Scions']);
+const twoLeaders=new Set(['Cadian Shock Troops','Death Korps of Krieg','Catachan Jungle Fighters','Tempestus Scions']);
 export function usesAstraAttachmentSlots(army:ArmySelection,body:RosterInstance):boolean{
  return army.faction==='Astra Militarum'||army.faction==='Genestealer Cults'&&twoLeaders.has(body.unit);
 }

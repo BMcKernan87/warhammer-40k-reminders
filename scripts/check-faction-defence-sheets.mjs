@@ -3,7 +3,10 @@ import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 
 const {tables}=await loadExport({directory:process.argv[2]});
-const byLink=new Map(tables.Datasheets.map(sheet=>[sheet.link,sheet]));
+// Datasheet URL path casing is presentation-only and occasionally changes in
+// the publisher export (for example, Translocation-Shroud). Keep the source
+// identity strict while treating that casing as equivalent.
+const byLink=new Map(tables.Datasheets.map(sheet=>[sheet.link.toLowerCase(),sheet]));
 const models=Map.groupBy(tables.Datasheets_models,model=>model.datasheet_id);
 const app=await createServer({logLevel:'silent',server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
 const slug=faction=>({'T’au Empire':'t-au-empire','Emperor’s Children':'emperor-s-children'}[faction]??faction.toLowerCase().replaceAll(' ','-'));
@@ -37,7 +40,7 @@ try{
  for(const sheet of data.DATASHEETS_2026){
   const {faction,unit}=sheet,marine=marines.isSpaceMarineFaction(faction);
   if(!sheet.source.includes('/factions/'+(marine?'space-marines':slug(faction))+'/'))continue;
-  const source=byLink.get(sheet.source);
+  const source=byLink.get(sheet.source.toLowerCase());
   assert(source,sheet.source);
   const profiles=models.get(source.id);
   assert(profiles?.length,source.name);
@@ -51,7 +54,7 @@ try{
   }
   army=roster.individualArmy(catalog.addSelectionUnit(army,unit));
   const id=army.instances[0].id;
-  const rows=reminders.generate11thReminders(army).filter(r=>r.units?.includes(id)&&r.source===sheet.source&&/invulnerable save/i.test(r.title));
+  const rows=reminders.generate11thReminders(army).filter(r=>r.units?.includes(id)&&r.source?.toLowerCase()===sheet.source.toLowerCase()&&/invulnerable save/i.test(r.title));
   const applies=(row,[window,turn])=>row.window===window&&[turn,'either',undefined].includes(row.turn)&&row.timing==='during';
   for(const {shots,melee,bearer} of saves)for(const stage of [...ranged,fight]){
    const expected=stage===fight?melee:shots;

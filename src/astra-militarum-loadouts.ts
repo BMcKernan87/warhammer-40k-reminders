@@ -5,10 +5,10 @@ import type {RosterInstance} from './roster-instances';
 
 export type {ModelEquipmentTable as GuardKit} from './model-equipment-slots';
 import {resolveModelEquipment,resizeModelEquipment,validModelEquipment,type Gear,type ResolvedKit} from './model-equipment-slots';
-const broodNames=new Set(ASTRA_MILITARUM_KITS.map(r=>r.unit));
-const kits=new Map([...ASTRA_MILITARUM_KITS,...ASTRA_MILITARUM_NATIVE_ONLY_KITS].map(r=>[r.unit,r]));
-const cache=new Map<string,ResolvedKit>();
 const norm=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const broodNames=new Set(ASTRA_MILITARUM_KITS.map(r=>norm(r.unit)));
+const kits=new Map([...ASTRA_MILITARUM_KITS,...ASTRA_MILITARUM_NATIVE_ONLY_KITS].map(r=>[norm(r.unit),r]));
+const cache=new Map<string,ResolvedKit>();
 
 function reconKit():ResolvedKit{
  // The second long-las competes with a two-model team. Keeping their weapons
@@ -25,7 +25,7 @@ function reconKit():ResolvedKit{
  return {equipment:{fixed,slots},models:[],limits:[]};
 }
 function resolve(unit:string,models?:number):ResolvedKit|undefined {
- const kit=kits.get(unit);
+ const kit=kits.get(norm(unit));
  if(!kit)return;
  const size=models??Number(Object.keys(kit.tiers)[0]),tier=kit.tiers[size];
  if(!tier)return;
@@ -75,13 +75,13 @@ export function kasrkinProfileConflict(squad:RosterInstance):boolean{
  return squad.unit==='Kasrkin'&&astraMilitarumModelLoadouts(squad).some(b=>b.model==='Kasrkin Sergeant'&&b.items.includes('Power weapon'));
 }
 export function astraMilitarumHasRangedWeapon(squad:RosterInstance):boolean{
- const kit=kits.get(squad.unit);
+ const kit=kits.get(norm(squad.unit));
  if(!kit)return false;
  const ranged=new Set(kit.ranged.map(norm));
  return equippedItems(astraMilitarumLoadout(squad.unit,squad.models),squad.knightGear).some(name=>ranged.has(norm(name)));
 }
 export function astraMilitarumWargearPoints(squad:RosterInstance):number{
- const costs=kits.get(squad.unit)?.costs;
+ const costs=kits.get(norm(squad.unit))?.costs;
  if(!costs||!Object.keys(costs).length)return 0;
  const prices=new Map(Object.entries(costs).map(([name,points])=>[norm(name),points]));
  return equippedItems(astraMilitarumLoadout(squad.unit,squad.models),squad.knightGear).reduce((total,name)=>total+(prices.get(norm(name))??0),0);
@@ -91,9 +91,9 @@ export function astraMilitarumWeaponCount(squad:RosterInstance,name:string):numb
  const key=norm(name.split(/\s+[–—-]\s+/)[0]);
  return equippedItems(astraMilitarumLoadout(squad.unit,squad.models),squad.knightGear).filter(item=>norm(item)===key).length;
 }
-export const broodBrotherLoadout=(unit:string,models?:number)=>broodNames.has(unit)?astraMilitarumLoadout(unit,models):undefined;
-export const validBroodBrotherGear=(unit:string,gear:Gear,models?:number)=>!broodNames.has(unit)||validAstraMilitarumGear(unit,gear,models);
-export const resizeBroodBrotherGear=(unit:string,gear:Gear,models:number)=>broodNames.has(unit)?resizeAstraMilitarumGear(unit,gear,models):undefined;
-export const broodBrotherModelLoadouts=(s:RosterInstance)=>broodNames.has(s.unit)?astraMilitarumModelLoadouts(s):[];
-export const broodBrotherHasRangedWeapon=(s:RosterInstance)=>broodNames.has(s.unit)&&astraMilitarumHasRangedWeapon(s);
-export const broodBrotherWargearPoints=(s:RosterInstance)=>broodNames.has(s.unit)?astraMilitarumWargearPoints(s):0;
+export const broodBrotherLoadout=(unit:string,models?:number)=>broodNames.has(norm(unit))?astraMilitarumLoadout(unit,models):undefined;
+export const validBroodBrotherGear=(unit:string,gear:Gear,models?:number)=>!broodNames.has(norm(unit))||validAstraMilitarumGear(unit,gear,models);
+export const resizeBroodBrotherGear=(unit:string,gear:Gear,models:number)=>broodNames.has(norm(unit))?resizeAstraMilitarumGear(unit,gear,models):undefined;
+export const broodBrotherModelLoadouts=(s:RosterInstance)=>broodNames.has(norm(s.unit))?astraMilitarumModelLoadouts(s):[];
+export const broodBrotherHasRangedWeapon=(s:RosterInstance)=>broodNames.has(norm(s.unit))&&astraMilitarumHasRangedWeapon(s);
+export const broodBrotherWargearPoints=(s:RosterInstance)=>broodNames.has(norm(s.unit))?astraMilitarumWargearPoints(s):0;

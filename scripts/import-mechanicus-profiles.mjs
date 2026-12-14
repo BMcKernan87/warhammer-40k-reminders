@@ -9,7 +9,7 @@ const read=name=>JSON.parse(readFileSync(join(directory,name+'.json'),'utf8'));
 const units=read('units'),weaponIndex=new Map(read('weapons').map(w=>[w.id,w]));
 const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
-const source=tables.Source.find(s=>s.id==='000000015'&&s.name==='Adeptus Mechanicus'&&s.edition==='11'&&s.version==='1.4');
+const source=tables.Source.find(s=>s.id==='000000015'&&s.name==='Adeptus Mechanicus'&&s.edition==='11'&&s.version==='1.5');
 if(!source)throw Error('Review the current Mechanicus 11th edition faction pack');
 const native=tables.Datasheets.filter(s=>s.faction_id==='AdM'&&s.source_id===source.id),cards={};
 for(const sheet of native){

@@ -3,6 +3,7 @@ import {AELDARI_CARDS as EXPORTED_CARDS,type AeldariCardStats} from './aeldari-c
 
 type Weapon=AeldariCardStats['weapons'][number];
 type WeaponOverride=Partial<Omit<Weapon,'mode'>> & {name?:string;mode?:boolean};
+const key=(name:string)=>name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 
 export const AELDARI_PACK=official.source;
 export const AELDARI_PACK_VERSION=official.version;
@@ -23,7 +24,15 @@ function currentCards():Record<string,AeldariCardStats>{
    if(override.mode===false)delete next.mode;
    return [next];
   });
-  for(const name of Object.keys(overrides))if(!seen.has(name))throw Error('Missing official Aeldari weapon '+unit+' · '+name);
+  for(const [name,override] of Object.entries(overrides))if(!seen.has(name)){
+   // The reproducible current export may already contain the replacement.
+   if(!override)continue;
+   const index=weapons.findIndex(weapon=>key(weapon.name)===key(override.name??name));
+   if(index<0)throw Error('Missing official Aeldari weapon '+unit+' · '+name);
+   const next={...weapons[index],...override} as Weapon&{mode?:boolean};
+   if(override.mode===false)delete next.mode;
+   weapons[index]=next;
+  }
   cards[unit]={...card,weapons,weaponSource:AELDARI_PACK};
  }
  return cards;

@@ -3,7 +3,7 @@ import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 
 const {tables}=await loadExport({directory:process.argv[2]});
-const printedCards=new Map(tables.Datasheets.map(card=>[card.link,card.id]));
+const printedCards=new Map(tables.Datasheets.map(card=>[card.link.toLowerCase(),card.id]));
 const fields=Map.groupBy(tables.Datasheets_abilities,entry=>entry.datasheet_id);
 const definitions=new Map(tables.Abilities.map(def=>[def.id,def]));
 const plain=text=>text.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
@@ -34,10 +34,10 @@ try{
  let clauses=0,comparisons=0,exclusions=0;
  function rule(army,unit,title,printed,output,stages,{recipients,exclude,absent,legacy,ignore}={}){
   const source=data.DATASHEETS_2026.find(card=>card.faction===army.faction&&card.unit===unit).source;
-  const entry=fields.get(printedCards.get(source)).find(row=>(row.name||definitions.get(row.ability_id)?.name||'').replace(/ \(Psychic\)$/,'')===title);
+  const entry=fields.get(printedCards.get(source.toLowerCase())).find(row=>(row.name||definitions.get(row.ability_id)?.name||'').replace(/ \(Psychic\)$/,'')===title);
   assert(entry,unit+' / '+title+' missing from 11e source');
   assert.match(plain(entry.description||definitions.get(entry.ability_id)?.description),printed);
-  const matches=a=>sheets.generate11thReminders(a).filter(r=>(r.title===title||r.title===id(unit)+' · '+title)&&r.source===source&&r.units?.includes(id(unit)));
+  const matches=a=>sheets.generate11thReminders(a).filter(r=>(r.title===title||r.title===id(unit)+' · '+title)&&r.source?.toLowerCase()===source.toLowerCase()&&r.units?.includes(id(unit)));
   const found=matches(army);
   assert.equal(new Set(found.map(r=>r.id)).size,found.length,title+' duplicate completion identifiers');
   const effective=found.filter(r=>!ignore||!ignore.test(r.summary));
