@@ -28,6 +28,11 @@ describe('Imperial Knights Faction Pack v1.3 (9 December 2026)',()=>{
   expect(cue?.summary).toContain('gain 1CP');
  });
 
+ it('allows a Questor Forgepact Tech-priest Warlord to use Strategic Commander',()=>{
+  const rows=generate11thReminders(individualArmy({...newSelection('Imperial Knights'),units:{'Tech-priest Dominus':1,'Skitarii Rangers':1,'Knight Paladin':1},detachments2026:['Questor Forgepact'],warlordId:'Tech-priest Dominus#1'}));
+  expect(rows.find(r=>r.title==='Strategic Commander')).toMatchObject({units:['Tech-priest Dominus#1'],source:pack});
+ });
+
  it('uses the revised Oath reward and Mobile Super-heavy Walker risk',()=>{
   const rows=generate11thReminders(army({'Knight Paladin':1},'Knight Paladin'));
   const oath=rows.find(r=>r.title==='Code Chivalric · choose your Oath')!;

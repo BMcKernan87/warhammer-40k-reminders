@@ -123,7 +123,7 @@ test('a printed Custodes defense covers return fire and survives reopening on a 
  await expect(all.getByText(title,{exact:true})).toHaveCount(4);
 });
 
-test('a prior Autarch checkmark carries to one shared Path of Command card and its printed bearer list',async({page})=>{
+test('a prior Autarch checkmark carries to one shared Tactical Leader card and its printed bearer list',async({page})=>{
  await page.goto('./');
  await page.getByLabel('Army faction',{exact:true}).selectOption('Aeldari');
  await add(page,'Autarch');await add(page,'Autarch Wayleaper');
@@ -136,7 +136,7 @@ test('a prior Autarch checkmark carries to one shared Path of Command card and i
  await page.reload();await page.getByRole('button',{name:'Play reminders',exact:true}).click();
  const sheet=page.getByRole('region',{name:'Phase reminders'});
  await sheet.getByLabel('Show phase').selectOption('Command');
- const shared=sheet.locator('.check').filter({has:page.getByText('Path of Command',{exact:true})});
+ const shared=sheet.locator('.check').filter({has:page.getByText('Tactical Leader',{exact:true})});
  await expect(shared).toHaveCount(0);
  await sheet.getByLabel('Show completed reminders').check();
  await expect(shared).toHaveCount(1);await expect(shared.getByRole('checkbox')).toBeChecked();
@@ -146,7 +146,7 @@ test('a prior Autarch checkmark carries to one shared Path of Command card and i
  await sheet.getByLabel('Show phase').selectOption('Command');await expect(shared).toHaveCount(1);
  await page.emulateMedia({media:'print'});
  const printed=page.getByRole('region',{name:'Printable army reminders'});
- await expect(printed.getByText('Path of Command',{exact:true})).toHaveCount(5);
+ await expect(printed.getByText('Tactical Leader',{exact:true})).toHaveCount(5);
 });
 
 test('the completed-reminder filter fits on one line and works on small phones',async({page})=>{

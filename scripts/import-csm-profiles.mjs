@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import official from '../data/csm-december-2026-overrides.json' with {type:'json'};
 import {loadExport} from './import-wahapedia-11e.mjs';
 import {csmWeapons} from './import-csm-relational.mjs';
 
@@ -10,6 +11,15 @@ const read=name=>JSON.parse(readFileSync(join(directory,name+'.json'),'utf8'));
 const units=read('units'),weaponIndex=new Map(csmWeapons(read('weapons')).map(w=>[w.id,w]));
 const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
+const applyOfficialProfiles=(unit,profiles)=>{
+ for(const [name,override] of Object.entries(official.weapons[unit]??{})){
+  const id=[...profiles.keys()].find(id=>id.endsWith(key(name)));
+  if(!id)throw Error('Missing publisher override source '+unit+' / '+name);
+  const profile=profiles.get(id),next={...profile,stats:{...profile.stats}};
+  for(const [field,column] of [['attacks','A'],['strength','S'],['ap','AP'],['damage','D']])if(field in override)next.stats[column]=override[field];
+  profiles.set(id,next);
+ }
+};
 function fullWeapons(sheet,unit,index){
  const printedWeapons=tables.Datasheets_wargear.filter(w=>w.datasheet_id===sheet.id&&w.name);
  const independent=new Map();
@@ -23,6 +33,7 @@ function fullWeapons(sheet,unit,index){
    independent.set(id,p);
   }
  }
+ applyOfficialProfiles(sheet.name,independent);
  const weapons=printedWeapons.map(w=>{
   const id=w.type+key(w.name),p=independent.get(id);
   if(!p)throw Error('Missing independent profile for '+sheet.name+' / '+w.name);
@@ -38,7 +49,7 @@ function fullWeapons(sheet,unit,index){
  if(independent.size!==weapons.length)throw Error('Unmatched weapon profiles on '+sheet.name);
  return weapons;
 }
-const source=tables.Source.find(s=>s.id==='000000012'&&s.name==='Chaos Space Marines'&&s.edition==='11'&&s.version==='1.2');
+const source=tables.Source.find(s=>s.id==='000000012'&&s.name==='Chaos Space Marines'&&s.edition==='11'&&s.version==='1.4');
 if(!source)throw Error('Review CSM native profile source');
 const native=tables.Datasheets.filter(s=>s.faction_id==='CSM'&&s.source_id===source.id),cards={};
 for(const sheet of native){

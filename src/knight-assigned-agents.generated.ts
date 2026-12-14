@@ -1009,6 +1009,7 @@ export const ASSIGNED_AGENT_DATA=[
       ],
       "keywords": [
         "AGENTS OF THE IMPERIUM",
+        "CAPTAIN",
         "CHARACTER",
         "EXPLOSIVES",
         "IMPERIUM",
@@ -2493,7 +2494,7 @@ export const ASSIGNED_AGENT_DATA=[
         "name": "Combi-weapon",
         "type": "Ranged",
         "abilities": "anti-infantry 4+, devastating wounds, rapid fire 1",
-        "statline": "24″, A 1, BS 4+, S 4, AP 0, D 1"
+        "statline": "24″, A 1, BS 4+, S 5, AP -1, D 1"
       },
       {
         "name": "Condemnor boltgun",
@@ -2929,6 +2930,9 @@ export const ASSIGNED_AGENT_DATA=[
         "RETINUE"
       ],
       "modelKeywords": {
+        "Gravis Veteran": [
+          "GRAVIS"
+        ],
         "Kill Team Sergeant": [
           "TACTICUS"
         ],
@@ -2943,9 +2947,6 @@ export const ASSIGNED_AGENT_DATA=[
         ],
         "Deathwatch Veteran with Xenophase Blade and Special-issue Bolt Pistol": [
           "TACTICUS"
-        ],
-        "Gravis Veteran": [
-          "GRAVIS"
         ]
       },
       "modelProfiles": {

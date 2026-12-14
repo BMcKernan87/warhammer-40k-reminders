@@ -5,7 +5,7 @@ import {loadExport} from './import-wahapedia-11e.mjs';
 // One revision for every faction. Compare the equipped output with the source
 // columns independently of the faction importers and their display formatters.
 const {tables,hashes}=await loadExport({directory:process.argv[2]});
-const sourceByLink=new Map(tables.Datasheets.map(card=>[card.link,card]));
+const sourceByLink=new Map(tables.Datasheets.map(card=>[card.link.toLowerCase(),card]));
 const weaponsBySheet=Map.groupBy(tables.Datasheets_wargear,weapon=>weapon.datasheet_id);
 const app=await createServer({logLevel:'silent',optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
 const module=name=>app.ssrLoadModule('/src/'+name+'.ts');
@@ -37,7 +37,9 @@ try{
  assert.deepEqual(examples.map(e=>e[0]).sort(),Object.keys(catalog.CATALOG).sort());
  function selection(faction,unit,detachments=[]){
   const army={...catalog.newSelection(faction),detachments2026:detachments};
-  let result=rosters.individualArmy(catalog.addSelectionUnit(army,unit));
+  let result;
+  try{result=rosters.individualArmy(catalog.addSelectionUnit(army,unit));}
+  catch(error){throw Error('Current profile is not selectable: '+faction+' / '+unit,{cause:error});}
   if(faction==='Astra Militarum'&&['Ogryn Bodyguard','Nork Deddog'].includes(unit)){
    result=catalog.addSelectionUnit(result,'Cadian Command Squad');
    result=protectors.setAstraProtector(result,unit+'#1','Cadian Command Squad#1');
@@ -46,7 +48,7 @@ try{
  }
  for(const [faction,unit,name] of examples){
   const sheet=data.DATASHEETS_2026.find(s=>s.faction===faction&&s.unit===unit);
-  const source=sourceByLink.get(sheet.source);
+  const source=sourceByLink.get(sheet.source.toLowerCase());
   const profile=weaponsBySheet.get(source.id).find(w=>w.type==='Melee'&&w.name.toLowerCase()===name.toLowerCase());
   assert(profile,faction+' / '+unit+' / '+name);
   const rows=printed(selection(faction,unit)).filter(r=>r.window==='Fight'&&r.turn!=='opponent'&&/Melee weapon/i.test(r.title)&&r.summary.includes(name));
@@ -76,7 +78,11 @@ try{
  const finalDay=(await module('final-day-loadouts.generated')).FINAL_DAY_KITS;
  collections.push(['Genestealer Cults',finalDay.map(c=>[c.unit,c]),['Final Day']]);
  for(const [faction,cards,dets] of collections)for(const [unit,card] of cards){
-  const source=sourceByLink.get(card.source);
+  if(!catalog.CATALOG[faction].units.includes(unit)){
+   assert(Object.values(catalog.CATALOG).some(entry=>entry.units.includes(unit)),'Current profile has no selectable faction: '+faction+' / '+unit);
+   continue;
+  }
+  const source=sourceByLink.get(card.source.toLowerCase());
   assert(source,'Unknown current source '+card.source);
   const raw=weaponsBySheet.get(source.id)??[];
   sources.add(source.link);

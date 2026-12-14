@@ -11,7 +11,7 @@ const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
 const alliedNames=tables.Datasheets.filter(s=>s.faction_id==='DRU'&&s.source_id==='000000186').map(s=>s.name);
 const cards={};
-for(const [slug,faction,sourceId,version,count] of [['drukhari','DRU','000000031','1.2',23],['aeldari','AE','000000186','1.4',14]]){
+for(const [slug,faction,sourceId,version,count] of [['drukhari','DRU','000000031','1.3',23],['aeldari','AE','000000186','1.5',14]]){
  const source=tables.Source.find(s=>s.id===sourceId&&s.edition==='11'&&s.version===version);
  if(!source)throw Error('Review Drukhari/allied profile source');
  const sheets=tables.Datasheets.filter(s=>s.faction_id===faction&&s.source_id===sourceId&&(slug==='drukhari'||alliedNames.includes(s.name)));

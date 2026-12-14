@@ -3,7 +3,7 @@ import {createServer} from 'vite';
 import {loadExport} from './import-wahapedia-11e.mjs';
 
 const {tables}=await loadExport({directory:process.argv[2]});
-const links=new Map(tables.Datasheets.map(s=>[s.link,s]));
+const links=new Map(tables.Datasheets.map(s=>[s.link.toLowerCase(),s]));
 const names=new Map(tables.Abilities.map(a=>[a.id,a.name]));
 const abilities=Map.groupBy(tables.Datasheets_abilities,a=>a.datasheet_id);
 const allPhases=['Command','Movement','Shooting','Charge','Fight'].map(phase=>[phase,'either']);
@@ -26,7 +26,7 @@ try{
  for(const sheet of data.DATASHEETS_2026){
   const {faction,unit}=sheet,marine=marines.isSpaceMarineFaction(faction);
   if(!sheet.source.includes('/factions/'+(marine?'space-marines':slug(faction))+'/'))continue;
-  const published=links.get(sheet.source);
+  const published=links.get(sheet.source.toLowerCase());
   assert(published,sheet.source);
   const native=(abilities.get(published.id)??[]).filter(a=>windows.has(names.get(a.ability_id)));
   if(!native.length)continue;
@@ -40,7 +40,7 @@ try{
   if(faction==='Astra Militarum'&&['Ogryn Bodyguard','Nork Deddog'].includes(unit)){
    army=guard.setAstraProtector(catalog.addSelectionUnit(army,'Cadian Command Squad'),id,'Cadian Command Squad#1');
   }
-  const rows=reminders.generate11thReminders(army).filter(r=>r.source===sheet.source&&r.units?.includes(id));
+  const rows=reminders.generate11thReminders(army).filter(r=>r.source?.toLowerCase()===sheet.source.toLowerCase()&&r.units?.includes(id));
   for(const key of native){
    const name=names.get(key.ability_id),parameter=key.parameter.trim().split(' ')[0];
    for(const [phase,turn] of windows.get(name)){

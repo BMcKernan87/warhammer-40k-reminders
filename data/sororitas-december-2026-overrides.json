@@ -1,0 +1,10 @@
+{
+  "source": "https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_adepta_sororitas-brgttadtnd-o7uqj1145n.pdf",
+  "version": "1.5",
+  "legalFrom": "2026-12-09",
+  "weapons": {
+    "Battle Sisters Squad": {"Combi-weapon": {"strength": 5, "ap": -1}},
+    "Retributor Squad": {"Combi-weapon": {"strength": 5, "ap": -1}},
+    "Dominion Squad": {"Combi-weapon": {"strength": 5, "ap": -1}}
+  }
+}

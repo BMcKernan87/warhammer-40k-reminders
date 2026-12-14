@@ -24,10 +24,7 @@ const key=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const auditedDefences=new Set(['Foul Spores','Warp Field','Resilient Organism','Encephalic Diffusion','Psychological Saboteur · Enemy attacks']);
 export const TYRANID_DELEGATED_INTRINSIC:Readonly<Record<string,Readonly<Record<string,string>>>>={
  'Deathleaper':{'HUNTER ORGANISM':'Muster keyword and target restrictions are enforced by the Tyranid roster and detachment paths.'},
- 'Tyrannocyte':{'Aerial Seeding':'The transport generator owns reserves, arrival and passenger disembarkation reminders.'},
- 'Hive Tyrant':{'Will of the Hive Mind':'Superseded by official Faction Pack v1.4 Tactical Leader.'},
- 'Winged Hive Tyrant':{'Will of the Hive Mind':'Superseded by official Faction Pack v1.4 Tactical Leader.'},
- 'The Swarmlord':{'Hive Commander':'Superseded by official Faction Pack v1.4 Tactical Leader.'}
+ 'Tyrannocyte':{'Aerial Seeding':'The transport generator owns reserves, arrival and passenger disembarkation reminders.'}
 };
 
 export function tyranidIntrinsicReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{

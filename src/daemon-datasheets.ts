@@ -16,6 +16,10 @@ import type {DaemonRuleContext} from './daemon-datasheet-context';
 
 export {daemonHasRangedWeapon} from './daemon-datasheet-context';
 
+const cardKey=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+const cardsByUnit=new Map(Object.entries(cards).map(([unit,card])=>[cardKey(unit),card]));
+const cardFor=(unit:string)=>cardsByUnit.get(cardKey(unit));
+
 // These printed headings are implemented by the cited equipment or muster
 // subsystem instead of a second, duplicate named reminder.
 export const CHAOS_DAEMONS_DELEGATED_INTRINSIC:Readonly<Record<string,readonly string[]>>={
@@ -27,16 +31,16 @@ export const CHAOS_DAEMONS_DELEGATED_INTRINSIC:Readonly<Record<string,readonly s
 };
 
 function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):void {
-  const {squad,add}=c,stats=cards[squad.unit],core=stats.core??[];
+  const {squad,add}=c,stats=cardFor(squad.unit)!,core=stats.core??[];
   const formation=c.formationId(squad);
   const root=formation===squad.id;
-  const all=(name:string)=>members.every(s=>cards[s.unit].core?.includes(name));
+  const all=(name:string)=>members.every(s=>cardFor(s.unit)?.core?.includes(name));
   if(root&&all('Deep Strike')){
     add('Deep Strike','Pre-battle','either','during','You may place the entire formation in Strategic Reserves and use Deep Strike when it makes an ingress move.',[formation]);
     add('Deep Strike','Movement','either','during','When this formation makes an ingress move, including with Rapid Ingress, it may set up anywhere more than 8″ horizontally from all enemies, including in their deployment zone.',[formation]);
   }
   if(root&&all('Infiltrators'))add('Infiltrators','Pre-battle','either','during','During deployment, set up anywhere more than 8″ horizontally from enemy models and from the opponent’s deployment zone.',[formation]);
-  const scouts=members.map(m=>Number(cards[m.unit].core?.find(x=>x.startsWith('Scouts '))?.match(/\d+/)?.[0]??0));
+  const scouts=members.map(m=>Number(cardFor(m.unit)?.core?.find(x=>x.startsWith('Scouts '))?.match(/\d+/)?.[0]??0));
   if(root&&scouts.every(distance=>distance>0))add('Scouts '+Math.min(...scouts)+'″','Pre-battle','either','during','In Resolve Pre-battle Abilities, if wholly in your deployment zone move up to '+Math.min(...scouts)+'″ and finish more than 8″ horizontally from enemies. From Strategic Reserves, you may instead enter wholly within your deployment zone.',[formation]);
   if(root&&all('Fights First'))add('Fights First','Fight','either','during','Every model in this formation has Fights First. Resolve its combat in the Fights First step.',[formation]);
   for(const [window,turn,timing] of incomingRangedWindows){
@@ -60,7 +64,7 @@ function coreAndWeapons(c:DaemonRuleContext,members:readonly RosterInstance[]):v
 export function daemonDatasheetReminders(army:ArmySelection,roster:readonly RosterInstance[]):GeneratedReminder[] {
   if(army.faction!=='Chaos Knights'&&army.faction!=='Chaos Daemons'&&army.faction!=='Chaos Space Marines')return [];
   const allowed=army.faction==='Chaos Daemons'?daemonMusterUnits(army):undefined;
-  const daemons=roster.filter(s=>cards[s.unit]&&(!allowed||allowed.includes(s.unit)));
+  const daemons=roster.filter(s=>cardFor(s.unit)&&(!allowed||allowed.includes(s.unit)));
   const bodies=new Map(daemons.map(s=>[s.id,knightJoinedBodyguard(army,s)]));
   const formationId=(s:RosterInstance)=>bodies.get(s.id)?.id??s.id;
   const output:GeneratedReminder[]=[];
@@ -68,7 +72,8 @@ export function daemonDatasheetReminders(army:ArmySelection,roster:readonly Rost
     const members=daemons.filter(member=>formationId(member)===formationId(squad));
     const c:DaemonRuleContext={army,squad,roster:daemons,body:bodies.get(squad.id),formationId,god:daemonicPactAllegiance,
       add:(name,window,turn,timing,summary,units=[squad.id])=>{
-        if(units.length)output.push({id:['11e-daemon-card',squad.id,name,window,turn].join(':'),title:squad.id+' · '+name,window,turn,timing,summary,units,origin:'unit',source:cards[squad.unit].source});
+        const sharedDiscount=name==='Tactical Leader'?{name,bearer:squad.id,formation:formationId(squad),summary}:undefined;
+        if(units.length)output.push({id:['11e-daemon-card',squad.id,name,window,turn].join(':'),title:squad.id+' · '+name,window,turn,timing,summary,units,sharedDiscount,origin:'unit',source:cardFor(squad.unit)!.source});
       }};
     coreAndWeapons(c,members);
     daemonChangeAndDecay(c);

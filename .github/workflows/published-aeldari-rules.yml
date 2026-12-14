@@ -1,0 +1,32 @@
+name: Published Aeldari rules
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - data/aeldari-december-2026-overrides.json
+      - src/aeldari-*.ts
+      - scripts/check-aeldari-december.mjs
+      - tests/aeldari-*.test.ts
+      - .github/workflows/published-aeldari-rules.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - name: Read the official December Faction Pack
+        run: |
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 'https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_aeldari-zpmzj7sm3z-unipcf0jh5.pdf' -o "$RUNNER_TEMP/aeldari.pdf"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdftotext -layout "$RUNNER_TEMP/aeldari.pdf" "$RUNNER_TEMP/aeldari.txt"
+          node scripts/check-aeldari-december.mjs "$RUNNER_TEMP/aeldari.txt"
+      - name: Exercise official replacements through the builder and phase sheet
+        run: npx vitest run tests/aeldari-december-2026.test.ts tests/aeldari-intrinsic.test.ts tests/aeldari-native.test.ts tests/aeldari-muster.test.ts tests/aeldari-detachments.test.ts tests/aeldari-rosters.test.ts

@@ -10,6 +10,7 @@ import {aeldariFormations,aeldariCargoFormations} from './aeldari-transports';
 import {aeldariHasUpgrade} from './aeldari-upgrades';
 import {otherFirePrisms} from './aeldari-weapons';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {AELDARI_PACK} from './aeldari-current-rules';
 
 type Step=readonly [ReminderWindow,NonNullable<GeneratedReminder['turn']>,GeneratedReminder['timing']];
 const shoot:Step=['Shooting','own','during'],fight:Step=['Fight','either','during'],move:Step=['Movement','own','during'];
@@ -17,7 +18,7 @@ const snap:Step=['Movement','opponent','end'],incoming:Step=['Shooting','opponen
 const eachPhase=PHASES.map((p):Step=>[p,'either','during']),endPhase=PHASES.map((p):Step=>[p,'either','end']);
 const defence=[incoming,incomingSnap,returnFire,fight] as const;
 const rangedDefence=[incoming,incomingSnap,returnFire] as const;
-const pack='https://assets.warhammer-community.com/eng_14-10_wh40k_-faction_pack_aeldari-seqmcs1mu0-g8gzewikcm.pdf';
+const pack=AELDARI_PACK;
 const sheets=new Map(AELDARI_SHEETS.map(s=>[s.unit,s]));
 const key=(s:string)=>s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const sourceExpiry=' This benefit requires its original ability source to survive. If the last source model dies to an attack, the benefit continues until the attacking unit finishes its attacks.';
@@ -53,16 +54,20 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   const models=aeldariModelLoadouts(squad),fitted=(item:string)=>models.some(m=>m.items.some(i=>key(i)===key(item)))||aeldariWeaponCount(squad,item)>0;
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
-   const sharedDiscount=title==='Path of Command'||title==='Reborn Mastermind'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
-   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
+   const sharedDiscount=title==='Tactical Leader'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
+   const legacyTitle=title==='Tactical Leader'?({Autarch:'Path of Command','Autarch Wayleaper':'Path of Command','Eldrad Ulthran':'Diviner of Futures','Ynnari Archon':'Reborn Mastermind'} as Record<string,string>)[unit]:undefined;
+   const units=[...new Set([id,...recipients])];
+   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units,source,sharedDiscount,origin:'unit',
+    ...(legacyTitle?{previousSheetEntry:{id:['11e-aeldari-native',id,legacyTitle,window,turn,timing].join(':'),window,units}}:{})});
   }
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary+leaderExpiry,formation);};
   const normalAttack=[fight,...(ranged?[shoot]:[])] as Step[];
   const attacks=[fight,...(ranged?[shoot,snap]:[])] as Step[];
   const ownAttacks=[fight,...(selfGun?[shoot,snap]:[])] as Step[];
+  if(id===army.warlordId&&['Autarch','Autarch Wayleaper','Eldrad Ulthran','Prince Yriel'].includes(unit))add('Strategic Commander',[['Start of battle round','either','start']],'At the start of the battle round, if this model is still your Warlord, gain 1CP.',[id],pack);
   switch(unit){
    case 'Eldrad Ulthran':
-    add('Diviner of Futures',[['Command','own','start']],'At the start of your Command phase, if Eldrad is on the battlefield, gain 1CP, subject to the normal additional-CP limit. Being embarked does not count as being on the battlefield.');
+    add('Tactical Leader',eachPhase,'Once per battle round, when you target this formation with a Core Stratagem, reduce that use by 1CP. All Tactical Leader models share this one per-army use.',formation,pack);
     add('Doom (Psychic)',[['Movement','own','end']],'Select one enemy unit visible to and within 18″ of this Eldrad model. Until the start of your next Command phase, friendly Aeldari models add 1 to Wound rolls for attacks targeting that enemy. Measure from Eldrad, not another model in his formation.',aeldariIds);
     break;
    case 'Asurmen':
@@ -90,11 +95,11 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     break;
    case 'Autarch':
     led('Superlative Strategist',eachPhase,'This formation may re-roll its Advance rolls and any dice rolled for it while performing an Agile Manoeuvre. This includes its Fade Back or Opportunity Seized movement roll when eligible.');
-    add('Path of Command',eachPhase,'Once per battle round, one model in your army with Path of Command may reduce the CP cost of a Stratagem targeting its own formation by 1CP. Autarchs and Autarch Wayleapers share this single use.',formation);
+    add('Tactical Leader',eachPhase,'Once per battle round, when you target this formation with a Core Stratagem, reduce that use by 1CP. All Tactical Leader models share this one per-army use.',formation,pack);
     break;
    case 'Autarch Wayleaper':
     led('Indomitable Strength of Will',eachPhase,'Each time you actually spend a Battle Focus token to let this formation perform an Agile Manoeuvre, roll one D6. On 3+, regain 1 Battle Focus token. A free manoeuvre that spends no token does not trigger this roll.');
-    add('Path of Command',eachPhase,'Once per battle round, one model in your army with Path of Command may reduce the CP cost of a Stratagem targeting its own formation by 1CP. Autarchs and Autarch Wayleapers share this single use.',formation);
+    add('Tactical Leader',eachPhase,'Once per battle round, when you target this formation with a Core Stratagem, reduce that use by 1CP. All Tactical Leader models share this one per-army use.',formation,pack);
     break;
    case 'Avatar of Khaine':
     add('Molten Form',defence,'Each time an attack is allocated to this Avatar model, halve that attack’s Damage characteristic, rounding up. Other models do not gain this damage reduction.');
@@ -113,7 +118,7 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     break;
    }
    case 'Warlock':
-    add('Runes of Fortune (Psychic)',[['Charge','either','during']],'When an enemy declares a charge that targets one or more formations with Runes of Fortune, subtract 2 from its Charge roll. Several qualifying Warlocks do not stack this penalty.',formation);
+    add('Runes of Fortune (Psychic)',[['Charge','either','during']],'When an enemy declares a charge that targets one or more formations with Runes of Fortune, subtract 1 from its Charge roll. Several qualifying Warlocks do not stack this penalty.',formation,pack);
     if(psykerModels.length>1)add('Psychic Communion (Psychic)',[shoot,snap],'When this Warlock is selected to shoot, add 1 to its Destructor’s Attacks and Strength until phase end per other friendly Aeldari Psyker model within 6″ of the actual Warlock, to a maximum of +2. Do not count the Warlock itself.');
     break;
    case 'Warlock Skyrunners':
@@ -178,7 +183,8 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     add('Skyhunter',[snap],'For permitted Overwatch against a target that can Fly, add 1 to this Crimson Hunter’s Wound rolls. The Hit bonus cannot modify fixed snap-shot Hit rolls.');
     break;
    case 'Vypers':
-    add('Harassment Fire',[shoot],'After this formation shoots in your Shooting phase, select one enemy unit hit by those attacks. It is suppressed until the start of your next turn: subtract 1 from its attack Hit rolls. Fixed snap-shot Hit rolls remain unchanged.',formation);
+    add('Harassment Fire',[shoot],'After this unengaged formation shoots in your Shooting phase, it may make a Normal move up to D6″. If it does, it cannot declare a charge until turn end.',formation,pack);
+    add('Harassment Fire · charge restriction',[['Charge','own','during']],'If this formation made its Harassment Fire move this turn, it cannot declare a charge.',formation,pack);
     break;
    case 'Hemlock Wraithfighter':
     add('Mindshock Pod (Aura, Psychic)',eachPhase,'Enemy units within 9″ of this actual Hemlock model subtract 1 from their Battle-shock and Leadership tests. The aura ends when this model leaves the battlefield or is destroyed.');
@@ -215,7 +221,7 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     break;
    case 'Wraithknight':
     add('Titanic Strides',[['Movement','either','during']],'For a Normal, Advance or Fall Back move, this Wraithknight may pass through non-Titanic models and terrain sections up to 4″ high. It may cross enemy Engagement Range but must finish unengaged. It may also pass through taller terrain sections; if it does, after moving roll D6 and on 1 it becomes Battle-shocked. This permission does not apply to Charge, Pile In or Consolidation moves.');
-    if(fitted('Heavy wraithcannon')||fitted('Suncannon'))add('Point-blank Devastation',[shoot],'For each actual heavy wraithcannon or suncannon attacking a target within half range, re-roll the dice determining its number of attacks. Other weapons gain no re-roll.');
+    add('Relentless Fusillade',[move,shoot],'When this formation is selected to Fall Back, that Fall Back does not prevent it from being eligible to shoot this turn.',formation,pack);
     break;
    case 'Wraithknight with Ghostglaive':
     add('Titanic Agility',[['Movement','either','during']],'For a Normal, Advance or Fall Back move, this Wraithknight may move through models and terrain features of any height. It may cross enemy Engagement Range but cannot finish engaged. This permission does not apply to Charge, Pile In or Consolidation moves.');
@@ -233,7 +239,7 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
    case 'Yvraine':{
     const body=originalGroup?.members.find(s=>s.id===originalGroup.root.id&&s.id!==id);
     if(body)led('Word of the Phoenix (Psychic)',[['Command','own','during']],'Roll D6; on 2+, return D3+1 destroyed original Bodyguard models from '+body.id+' with full wounds, excluding Support Weapon models. This cannot return attached Characters or separately attached Support units. A surviving Yvraine can restore her original destroyed Bodyguard under core placement rules.');
-    add('Herald of Ynnead',[['Fight','either','start']],'Select one enemy unit engaged with this actual Yvraine model. Until this Fight phase ends, friendly Aeldari models re-roll Wound rolls of 1 for attacks targeting that enemy. Engagement with a different model in Yvraine’s formation does not satisfy her personal selection range.',aeldariIds,pack);
+    add('Herald of Ynnead',[['Fight','either','start']],'Select one enemy unit engaged with this actual Yvraine model. Until this Fight phase ends, friendly Aeldari models re-roll Hit rolls of 1 and Wound rolls of 1 for attacks targeting that enemy. Engagement with a different model in Yvraine’s formation does not satisfy her personal selection range.',aeldariIds,pack);
     break;
    }
    case 'The Visarch':{
@@ -261,7 +267,7 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
     break;
    case 'Ynnari Archon':
     led('Overlord',attacks,'Re-roll attack Wound rolls of 1 for models in this formation; while the formation is below Starting Strength, re-roll the Wound roll instead.');
-    add('Reborn Mastermind',eachPhase,'Once per battle round, one model in your army with Reborn Mastermind may reduce the CP cost of a Stratagem targeting its own formation by 1CP. Multiple Ynnari Archons share this use.',formation);
+    add('Tactical Leader',eachPhase,'Once per battle round, when you target this formation with a Core Stratagem, reduce that use by 1CP. All Tactical Leader models share this one per-army use.',formation,pack);
     if(fitted('Shadow field'))add('Shadow Field',defence,'This actual Ynnari Archon cannot re-roll its invulnerable saves. After its first failed invulnerable saving throw, it loses its invulnerable save for the rest of the battle. This is the Ynnari failed-save rule; the separate Drukhari Archon’s wound-loss rule does not apply.');
     break;
    case 'Ynnari Succubus':
@@ -380,7 +386,6 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   if(source.unit==='Farseer')add('Guide · chosen enemy',[shoot,fight],'If Guide already selected an enemy, friendly Aeldari attacks against it add 1 to Hit rolls until the start of your next Command phase, even if the Farseer is destroyed. Fixed snap-shot Hit rolls remain unchanged.',aeldariIds);
   if(source.unit==='Farseer Skyrunner')add('Misfortune · chosen enemy',defence,'If Misfortune already selected an enemy, subtract 1 from Wound rolls for that enemy’s attacks until the start of your next Command phase, even if the Farseer Skyrunner is destroyed.');
   if(source.unit==='Spiritseer')add('Spirit Mark · chosen targets',[shoot,fight],'If Spirit Mark already chose a friendly non-Titanic Wraith Construct formation and an enemy, that friendly formation’s weapons have Sustained Hits 1 against that enemy until the start of your next Movement phase. That granted effect keeps its duration if the Spiritseer dies. Snap shooting cannot score Critical Hits.',nonTitanConstructs);
-  if(source.unit==='Vypers')add('Harassment Fire · suppressed enemy',defence,'If this formation already suppressed an enemy, that enemy has −1 to its attack Hit rolls until the start of your next turn, even if the Vypers are destroyed. Fixed snap-shot Hit rolls remain unchanged.');
   if(source.unit==='Night Spinner'){
    const pin='If the doomweaver hit that enemy in your Shooting phase, it remains pinned until the start of your next turn, even if this Night Spinner is destroyed. ';
    add('Monofilament Web · pinned enemy',[['Movement','opponent','during']],pin+'Reduce its Move characteristic by 2″.',[source.id]);
@@ -392,7 +397,7 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   if(source.unit==='Lhykhis')add('Whispering Web · chosen enemy',[shoot,['Fight','own','during']],'An enemy already selected after Lhykhis shot causes friendly Aeldari attacks targeting it to score Critical Hits on unmodified 5+ until this turn ends. The effect remains after Lhykhis dies, but cannot create Critical Hits during snap shooting.',aeldariIds);
   if(source.unit==='Kharseth')add('Fury of the Void · riven enemy',[shoot,['Fight','own','during']],'If Kharseth’s Dread of the Deep Void already made an enemy riven this turn, friendly Aeldari models add 1 Strength to attacks against it until this turn ends, even if Kharseth dies. This expires before the opponent’s turn.',aeldariIds);
   if(source.unit==='Starfangs')add('Hallucinogen Grenades · selected infantry',[incoming],'A friendly Aeldari Infantry formation already selected at the start of this opponent’s Shooting phase has Stealth until phase end, granting the Benefit of Cover. This effect retains its duration if these Starfangs are destroyed.',infantryIds);
-  if(source.unit==='Yvraine')add('Herald of Ynnead · chosen enemy',[fight],'If Yvraine already chose an enemy at the start of this Fight phase, friendly Aeldari models re-roll Wound rolls of 1 against it until phase end, even if Yvraine dies.',aeldariIds);
+  if(source.unit==='Yvraine')add('Herald of Ynnead · chosen enemy',[fight],'If Yvraine already chose an enemy at the start of this Fight phase, friendly Aeldari models re-roll Hit rolls of 1 and Wound rolls of 1 against it until phase end, even if Yvraine dies.',aeldariIds);
   if(source.unit==='Stonesinger')add('Elemental Ensnarement · ensnared enemy',[['Movement','either','during']],'An enemy already ensnared by this Stonesinger has −2″ Move and cannot be pinned until the start of your next turn, even if the Stonesinger dies. Being unable to be pinned prevents combining the two movement penalties.');
   if(source.unit==='Storm Guardians'||source.unit==='Ynnari Kabalite Warriors')add('Persistent objective control',endPhase,'An objective already made persistent by '+(source.unit==='Storm Guardians'?'Stormblades':'Sadistic Raiders')+' remains yours until the opponent’s Level of Control becomes greater at the end of a phase. This continues after the source moves away or is destroyed.');
   if(source.unit==='Falcon'){

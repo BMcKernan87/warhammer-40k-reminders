@@ -1,10 +1,10 @@
 import {AELDARI_NATIVE_SHEETS as AELDARI_SHEETS} from './aeldari-native.generated';
 import {AELDARI_KITS} from './aeldari-loadouts.generated';
-import {AELDARI_CARDS} from './aeldari-card-profiles.generated';
+import {AELDARI_CARDS} from './aeldari-current-rules';
 import {equippedItems,slot,type KnightEquipment} from './knight-gear-options';
 import {resolveModelEquipment,validModelEquipment,type Gear,type ResolvedKit} from './model-equipment-slots';
 import type {RosterInstance} from './roster-instances';
-export {AELDARI_CARDS,type AeldariCardStats} from './aeldari-card-profiles.generated';
+export {AELDARI_CARDS,type AeldariCardStats} from './aeldari-current-rules';
 
 const sheets=new Map(AELDARI_SHEETS.map(s=>[s.unit,s]));
 const kits=new Map(AELDARI_KITS.map(k=>[k.unit,{...k,tiers:sheets.get(k.unit)!.compositionBySize!}]));

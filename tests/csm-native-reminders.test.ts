@@ -47,6 +47,7 @@ function fixture(unit:string):ArmySelection{
 const expected:Record<string,string[]>={
  "Abaddon The Despoiler": [
   "The Warmaster",
+  "Tactical Leader",
   "Dark Destiny",
   "SUPREME COMMANDER",
   "Paragon of Hatred",
@@ -64,15 +65,15 @@ const expected:Record<string,string[]>={
   "Assault Ramp"
  ],
  "Chaos Lord": [
-  "Lord of Chaos",
+  "Tactical Leader",
   "Chance for Glory"
  ],
  "Chaos Lord In Terminator Armour": [
-  "Lord of Chaos",
+  "Tactical Leader",
   "Formidably Resilient"
  ],
  "Chaos Lord with Jump Pack": [
-  "Lord of Chaos",
+  "Tactical Leader",
   "Cruel Hunter"
  ],
  "Chaos Predator Annihilator": [

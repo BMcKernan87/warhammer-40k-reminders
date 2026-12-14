@@ -55,6 +55,7 @@ try{
  ]){
   run(script+'-profiles',csv,join(core,folder),generated(file+'-profiles'),...(script==='csm'?[core]:[]));
  }
+ run('tau-loadouts',csv,join(mfm,'tau-empire.yaml'),join(core,'tau-empire'),generated('tau-loadouts'));
  run('votann-cards',csv,generated('votann-card-data'));
  run('final-day-loadouts',csv,join(mfm,'tyranids.yaml'),generated('final-day-loadouts'));
  for(const slug of ['astra-militarum','tyranids','genestealer-cults']){

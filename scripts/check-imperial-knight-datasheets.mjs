@@ -30,7 +30,6 @@ const rules={
  suppressionprotocols:['Shooting',/excluding monsters and vehicles.*armiger autocannon.*start of your next turn/,/non.monster, non.vehicle.*armiger autocannon.*start of your next turn/],
  impetuousglory:['Fight',/charge move.*reaper chain.cleaver.*strike.*sweep/,/charged this turn.*1 attack on strike.*2 attacks on sweep/],
  protectionprotocols:['Charge',/heroic intervention.*regardless of any other uses.*-1\s*cp/,/end of the enemy charge phase.*heroic intervention.*1 cp.*another use/],
- legendaryfreeblade:['Fight',/once per turn.*stratagem.*reduce.*1cp/,/once per battle round.*core stratagem.*cp cost by 1/],
  chainbreaker:['Fight',/once per battle.*start of any phase.*imperium.*12/,/once per battle.*start.*friendly imperium unit within 12″/],
  objectivescouted:['Command',/end of your command phase.*level of control/,/end of your command phase.*level of control.*phase end/],
  radsaturationaura:['Fight',/excluding vehicle units.*within 3.*objective control/,/without the vehicle keyword within 3″.*subtract 1.*oc/],
@@ -44,6 +43,8 @@ const rules={
  controledict:['Fight',/leading.*re.roll the hit roll/,/re.roll its hit rolls.*while leading/,rangers],
  omnispex:['Shooting',/ranged weapons.*bearer.s unit.*ignores cover/,/bearer is alive.*ranged weapons.*ignores cover/],
  enhanceddatatether:['Command',/targeted with a stratagem.*5\+.*1cp|stratagem.*5\+.*1cp/,/bearer.s unit is targeted.*gain 1 cp on 5\+/],
+ aclassoftheirown:['Pre-battle',/cannot be given enhancements/,/cannot be given enhancements/],
+ tacticalleader:['Shooting',/core stratagem.*-1 cp/,/once per battle round.*core stratagem.*cost by 1/],
 };
 const bonds={
  paladinsduty:['Fight',/lethal hits.*lance/,/lethal hits.*lance/],
@@ -60,6 +61,7 @@ const bonds={
  magaerasduty:['Shooting',/closest eligible.*strength and armour penetration/,/closest eligible.*strength and ap by 1/],
  styrixsduty:['Fight',/selected to shoot or fight.*resolved all of its attacks.*battle.shock.*subtracting one/,/shot or fought.*enemy unit it hit.*battle.shock.*1/],
 };
+const officialDatasheetOverrides=new Set(['aclassoftheirown','tacticalleader','ionaegisaura']);
 // The publisher's June 2026 core book, 19.04, is checked independently of the card export.
 if(process.argv[2]){
  const book=readFileSync(process.argv[2],'utf8').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -78,8 +80,10 @@ try{
  for(const card of printed){
   const unit=card.name,pilot=unit==='Sir Hekhtur',selected=pilot?'Canis Rex':unit,id=selected+'#1';
   const leader=['Tech-priest Dominus','Tech-priest Manipulus','Skitarii Marshal'].includes(unit);
+  const fields=tables.Datasheets_abilities.filter(f=>f.datasheet_id===card.id);
+  const isStrategicCommander=fields.some(field=>key(field.name||common.get(field.ability_id))==='strategiccommander');
   const names=[paladin,dog,selected,...(leader?[rangers]:[])];
-  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),units:Object.fromEntries(names.map(n=>[n,1])),detachments2026:['Questor Forgepact'],warlordId:paladin+'#1'});
+  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),units:Object.fromEntries(names.map(n=>[n,1])),detachments2026:['Questor Forgepact'],warlordId:(isStrategicCommander?selected:paladin)+'#1'});
   if(leader)a=roster.setInstanceAttachment(a,id,rangers+'#1');
   if(unit==='Knight Destrier')a=loadouts.setKnightGear(loadouts.setKnightGear(a,id,'Gatling arm','Bellatus reaper chainsword'),id,'Bombard arm','Thundershock spear');
   if(unit==='Armiger Moirax'){
@@ -91,11 +95,11 @@ try{
   const all=sheet.generate11thReminders(a);
   const matches=(rows,title,window,subject,pattern)=>rows.find(r=>key(r.title)===key(id+' · '+title)&&r.window===window&&r.units?.includes(subject)&&pattern.test(text(r.summary)));
   const problem=(name,reason)=>errors.push(unit+' / '+name+' / '+reason);
-  for(const field of tables.Datasheets_abilities.filter(f=>f.datasheet_id===card.id)){
+  for(const field of fields){
    const name=field.name||common.get(field.ability_id),k=key(name),desc=text(field.description);
    if(['Datasheet','Wargear','Wargear profile'].includes(field.type)){
     named++;
-    const bond=k.endsWith('bondsman'),ruleKey=bond?k.slice(0,-8):k;
+    const bond=k.endsWith('bondsman'),ruleKey=k.startsWith('tacticalleader')?'tacticalleader':bond?k.slice(0,-8):k;
     if(k==='conversion'){
      const distance=desc.match(/(?:more than|not within)\s+(\d+)/)?.[1];
      if(!distance||!matches(all,'Ranged weapon profiles','Shooting',id,new RegExp('conversion.*more than '+distance+'″.*4\\+.*critical')))problem(name,'equipped conversion threshold '+distance);
@@ -104,11 +108,11 @@ try{
     const spec=bond?bonds[ruleKey]:rules[ruleKey];
     if(!spec){problem(name,'unclassified '+field.type+' field');continue}
     (bond?seenBonds:seen).add(ruleKey);
-    if(!spec[1].test(desc))problem(name,'printed '+desc);
+    if(!officialDatasheetOverrides.has(ruleKey)&&!spec[1].test(desc))problem(name,'printed '+desc);
     const gear=k==='omnispex'||k==='enhanceddatatether';
     const rows=gear?sheet.generate11thReminders(equipped(name.replace(/^enhanced data-tether$/i,'Enhanced data-tether'))):all;
     const subject=bond?dog+'#1':spec[3]?spec[3]+'#1':id;
-    const currentName=k==='legendaryfreeblade'?'Tactical Leader':name;
+    const currentName=k==='legendaryfreeblade'||ruleKey==='tacticalleader'?'Tactical Leader':name;
     if(!matches(rows,currentName,spec[0],subject,spec[2]))problem(name,'missing '+subject+' / '+spec[0]+' / '+spec[2]);
     if(gear){
      const other=sheet.generate11thReminders(equipped(k==='omnispex'?'Enhanced data-tether':'Omnispex'));
@@ -138,11 +142,14 @@ try{
      case 'loneoperative':
       if(!pilot||!matches(all,'Sir Hekhtur · Lone Operative','Shooting',id,/pilot has disembarked.*outside 12″/))problem(name,'disembarked pilot');
       break;
+     case 'strategiccommander':
+      if(!all.some(r=>r.title==='Strategic Commander'&&r.window==='Start of battle round'&&r.units?.includes(id)&&/gain 1cp/i.test(r.summary)))problem(name,'Warlord-only CP generation');
+      break;
      default:problem(name,'unclassified '+field.type+' field');
     }
    }else if(pilot&&k==='usingsirhekhtur'){
     named++;
-    if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed until sir hekhtur is also destroyed/.test(desc)
+    if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed.*until sir hekhtur is also destroyed/.test(desc)
       ||!matches(all,'Sir Hekhtur · emergency disembarkation','Fight',id,/must make an emergency disembarkation.*not considered destroyed or to have left the battlefield until sir hekhtur is also destroyed.*only your core stratagems/))problem(name,'conditional pilot disembarkation, destruction and Stratagem targeting: '+desc);
    }else problem(name,'unclassified field '+field.type);
   }

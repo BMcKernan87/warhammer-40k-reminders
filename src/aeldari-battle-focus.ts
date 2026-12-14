@@ -1,11 +1,11 @@
 import type {ArmySelection} from './catalog';
 import type {GeneratedReminder,ReminderWindow} from './generated-reminders';
-import {AELDARI_CARDS} from './aeldari-card-profiles.generated';
+import {AELDARI_CARDS,AELDARI_PACK} from './aeldari-current-rules';
 import {aeldariFormations,type AeldariFormation} from './aeldari-formations';
 import {aeldariHasDetachment,aeldariKeywords} from './aeldari-keywords';
 import {expandRoster,type RosterInstance} from './roster-instances';
 
-const source='https://assets.warhammer-community.com/eng_14-10_wh40k_-faction_pack_aeldari-seqmcs1mu0-g8gzewikcm.pdf';
+const source=AELDARI_PACK;
 export const aeldariBattleFocusTokens=(army:ArmySelection)=>({Incursion:2,'Strike Force':4}[army.battleSize2026??'Strike Force'])+(aeldariHasDetachment(army,'Warhost')?1:0);
 export function aeldariBattleFocusReminders(army:ArmySelection,roster:readonly RosterInstance[]=expandRoster(army)):GeneratedReminder[]{
  if(army.faction!=='Aeldari')return [];
@@ -34,7 +34,7 @@ export function aeldariBattleFocusReminders(army:ArmySelection,roster:readonly R
   emit('flitting','Flitting Shadows',window,turn,'during','Only when this unit is selected for a Normal, Advance or Fall Back move, is set up on the battlefield, or declares a charge: '+allowance+'Until this turn ends, enemy units cannot use Fire Overwatch to shoot at it. This prevents that Stratagem; it does not prevent every other source of snap shooting.',eligible);
  }
  const vehicles=eligible.filter(f=>tag(f,'VEHICLE'));
- emit('engines','Star Engines','Movement','either','during','When an eligible Vehicle unit is selected to Advance: '+allowance+'Its equipped ranged weapons gain Assault until this turn ends, allowing those weapons to shoot after Advancing. This does not grant another move or a fixed Advance distance.',vehicles);
+ emit('engines','Star Engines','Movement','either','during','When an eligible Vehicle unit is selected to make a Normal move: '+allowance+'Add D6+1″ to its Move characteristic until this phase ends. This changes the Move characteristic for that move; it does not grant a second move or alter weapon eligibility.',vehicles);
  emit('strike','Sudden Strike','Charge','either','during','When this unit ends a charge move: '+allowance+'Until this turn ends, its models may pile in and consolidate up to 6″ instead of 3″. Continue to obey the normal eligibility, direction and end-position requirements.',eligible);
  emit('strike-effect','Sudden Strike · active effect','Fight','either','during','Only if this unit activated Sudden Strike after its charge move this turn, its models may pile in and consolidate up to 6″ instead of 3″. The permission ends with this turn; the normal direction and end-position requirements still apply.',eligible);
  const mobile=eligible.filter(f=>!tag(f,'TITANIC'));

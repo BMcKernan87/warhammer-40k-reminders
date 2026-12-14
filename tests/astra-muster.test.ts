@@ -35,7 +35,7 @@ it('musters and calculates every verified size at the printed next points bracke
  }
 });
 it('permits two Leaders on the four specified bodyguards, never two command squads or a second Leader on Kasrkin',()=>{
- for(const [body,command] of [['Cadian Shock Troops','Cadian Command Squad'],['Death Korps Of Krieg','Krieg Command Squad'],['Catachan Jungle Fighters','Catachan Command Squad'],['Tempestus Scions','Militarum Tempestus Command Squad']]){
+ for(const [body,command] of [['Cadian Shock Troops','Cadian Command Squad'],['Death Korps of Krieg','Krieg Command Squad'],['Catachan Jungle Fighters','Catachan Command Squad'],['Tempestus Scions','Militarum Tempestus Command Squad']]){
   let a=build([body,command,command,'Commissar','Primaris Psyker']);
   a=setInstanceAttachment(a,id(command),id(body));a=setInstanceAttachment(a,id('Commissar'),id(body));
   expect(knightJoinedBodyguard(a,find(a,command))?.unit).toBe(body);

@@ -43,7 +43,8 @@ export function aeldariDatasheetCoreReminders(army:ArmySelection,roster:readonly
   const card=aeldariCard(squad),group=groups.find(g=>g.members.some(s=>s.id===squad.id));if(!group)continue;
   const tags=aeldariKeywords(army,squad,undefined,roster),ids=group.members.map(s=>s.id);
   function emit(title:string,[window,turn,timing,savedTiming=timing]:ProfileStage,summary:string,units=[squad.id]){
-   result.push({id:['11e-aeldari-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source:card.source});
+   const source=(title==='Ranged weapon profiles'||title==='Melee weapon profiles')?card.weaponSource??card.source:card.source;
+   result.push({id:['11e-aeldari-profile',squad.id,title,window,turn,savedTiming].join(':'),title:squad.id+' · '+title,window,turn,timing,summary,units,origin:'unit',source});
   }
   printCombatProfiles(squad,{...card,save:null},tags.has('TITANIC'),aeldariWeaponCount,(title,stage,summary,units)=>{
    if(title==='Ranged weapon profiles'||title==='Melee weapon profiles')return;

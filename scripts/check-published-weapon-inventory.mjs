@@ -7,7 +7,7 @@ import {hasImperialKnightOfficialWeaponOverride} from './imperial-knight-officia
 // The published rows are the input. Starting from imported weapon arrays would
 // make an omitted profile invisible to both the application and its own check.
 const {tables}=await loadExport({directory:process.argv[2]});
-const sources=new Map(tables.Datasheets.map(sheet=>[sheet.link,sheet]));
+const sources=new Map(tables.Datasheets.map(sheet=>[sheet.link.toLowerCase(),sheet]));
 const weapons=Map.groupBy(tables.Datasheets_wargear,weapon=>weapon.datasheet_id);
 const app=await createServer({logLevel:'silent',server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
 const load=name=>app.ssrLoadModule('/src/'+name+'.ts');
@@ -31,13 +31,14 @@ try{
  const native=[...data.DATASHEETS_2026.filter(s=>s.faction==='Space Marines'),...data.DATASHEETS_2026.filter(s=>s.faction!=='Space Marines')];
  for(const sheet of native){
   const {faction,unit}=sheet,marine=marines.isSpaceMarineFaction(faction);
-  if(seen.has(sheet.source)||!sheet.source.includes('/factions/'+(marine?'space-marines':slug(faction))+'/'))continue;
+	  const sourceKey=sheet.source.toLowerCase();
+	  if(seen.has(sourceKey)||!sourceKey.includes('/factions/'+(marine?'space-marines':slug(faction))+'/'))continue;
   let initial={...catalog.newSelection(faction),detachments2026:detachments[faction]?[detachments[faction]]:[]};
   if(marine&&!muster.spaceMarineMusterUnits(initial).includes(unit)){
    initial.detachments2026=[faction==='Space Marines'?'Black Spear Task Force':'Deathwatch Support'];
    if(!muster.spaceMarineMusterUnits(initial).includes(unit))continue;
   }
-  const source=sources.get(sheet.source);
+	  const source=sources.get(sourceKey);
   assert(source,sheet.source);
   const rows=weapons.get(source.id)??[];
   for(const row of rows.filter(w=>!w.name))assert(!row.type&&!row.range&&!row.description,unit+' has an unidentified weapon');
@@ -104,7 +105,7 @@ try{
   else if(!proven.has(w))missing.push([faction,unit,w.name,w.type,examples.get(w)??'(absent)'].join(' / '));
   profiles+=raw.length;
   if(unit==='Kasrkin')withdrawn+=raw.filter(w=>w.name==='Power weapon'&&proven.has(w)).length;
-  factions.add(faction);seen.add(sheet.source);
+	  factions.add(faction);seen.add(sourceKey);
  }
  assert.deepEqual([...factions].sort(),Object.keys(catalog.CATALOG).sort());
  if(missing.length)throw Error(missing.length+' published weapons did not reach the sheet:\n'+missing.join('\n'));

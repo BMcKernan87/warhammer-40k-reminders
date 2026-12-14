@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import official from '../data/aeldari-december-2026-overrides.json' with {type:'json'};
 import {loadExport} from './import-wahapedia-11e.mjs';
 import {aeldariWeapons} from './import-aeldari-relational.mjs';
 
@@ -9,8 +10,20 @@ const {tables}=await loadExport({directory:csv});
 const read=(slug,name)=>JSON.parse(readFileSync(join(directory,slug,name+'.json'),'utf8'));
 const key=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const base=name=>name.split(/\s+[-–—]\s+/)[0];
+const applyOfficialProfiles=(unit,profiles)=>{
+ for(const [oldName,override] of Object.entries(official.weapons[unit]??{})){
+  const found=[...profiles].find(([id])=>id.endsWith(key(oldName)));
+  if(!found)throw Error('Missing publisher override source '+unit+' / '+oldName);
+  const [oldId,profile]=found;profiles.delete(oldId);
+  if(!override)continue;
+  const next={...profile,stats:{...profile.stats}};
+  for(const [field,column] of [['attacks','A'],['strength','S'],['ap','AP'],['damage','D']])if(field in override)next.stats[column]=override[field];
+  if('abilities' in override)next.officialAbilities=override.abilities;
+  profiles.set((profile.range==='Melee'?'Melee':'Ranged')+key(override.name??oldName),next);
+ }
+};
 const cards={};
-for(const [slug,faction,sourceId,version,count] of [['aeldari','AE','000000186','1.4',74],['aeldari','AE','000000367','',2]]){
+for(const [slug,faction,sourceId,version,count] of [['aeldari','AE','000000186','1.5',74],['aeldari','AE','000000367','',2]]){
  const source=tables.Source.find(s=>s.id===sourceId&&s.version===version);
  if(!source||(sourceId==='000000186'&&source.edition!=='11'))throw Error('Review current Aeldari profile source');
  const sheets=tables.Datasheets.filter(s=>s.faction_id===faction&&s.source_id===sourceId);
@@ -56,11 +69,12 @@ for(const [slug,faction,sourceId,version,count] of [['aeldari','AE','000000186',
     independent.set(id,p);
    }
   }
+  applyOfficialProfiles(sheet.name,independent);
   const weapons=tables.Datasheets_wargear.filter(w=>w.datasheet_id===sheet.id&&w.name).map(w=>{
    const p=independent.get(w.type+key(w.name));
    if(!p)throw Error('Missing independent profile '+sheet.name+' / '+w.name);
    const abilities=w.description?w.description.split(/,\s*/).map(a=>a.toLowerCase()).flatMap(a=>a==='anti-monster/vehicle 3+'?['anti-monster 3+','anti-vehicle 3+']:[a]):[];
-   const expected=(p.keywords??[]).map(k=>key(k.keyword_id+(k.parameters?.excluded_target_keywords?' non '+k.parameters.excluded_target_keywords.join('/')+' '+(k.parameters.threshold??''):' '+Object.values(k.parameters??{}).join(' ')))).sort();
+   const expected=(p.officialAbilities??(p.keywords??[]).map(k=>k.keyword_id+(k.parameters?.excluded_target_keywords?' non '+k.parameters.excluded_target_keywords.join('/')+' '+(k.parameters.threshold??''):' '+Object.values(k.parameters??{}).join(' ')))).map(key).sort();
    if(JSON.stringify(abilities.map(key).sort())!==JSON.stringify(expected))throw Error('Weapon abilities differ '+sheet.name+' / '+w.name+': '+JSON.stringify({abilities,expected}));
    for(const [column,value] of [['range',p.range],['a',p.stats.A],['bs_ws',p.stats.BS??p.stats.WS??'-'],['s',p.stats.S],['ap',p.stats.AP],['d',p.stats.D]]){
     const printed=column==='ap'&&w[column]==='-'?'0':w[column];

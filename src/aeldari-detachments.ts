@@ -8,16 +8,19 @@ import {aeldariFormations} from './aeldari-formations';
 import {aeldariCargoFormations,aeldariSplitCargoFormations} from './aeldari-transports';
 import {aeldariSelectedDetachments,eligibleAeldariUpgrades,aeldariOriginallyLed} from './aeldari-upgrades';
 import {AELDARI_STRATAGEMS} from './aeldari-detachments.generated';
+import {AELDARI_PACK} from './aeldari-current-rules';
 
 type Turn=NonNullable<GeneratedReminder['turn']>;
 type Timing=GeneratedReminder['timing'];
 type Form={root:RosterInstance;members:readonly RosterInstance[];models:number};
 const source='https://wahapedia.ru/wh40k11ed/factions/aeldari/';
-const pack='https://assets.warhammer-community.com/eng_14-10_wh40k_-faction_pack_aeldari-seqmcs1mu0-g8gzewikcm.pdf';
+const pack=AELDARI_PACK;
 const phases=['Command','Movement','Shooting','Charge','Fight'] as const;
 const incoming=[['Movement','own'],['Shooting','either'],['Fight','either']] as const;
 const demise='For an Attached unit, a destroyed-unit trigger occurs only when the last model that began the battle in that formation is destroyed; losing only its Bodyguard or one Character is insufficient.';
 const surge='It must be unengaged, not Battle-shocked and not have moved this phase. Select the closest enemy, ignoring Aircraft unless this formation can Fly. Each model must end engaged with that enemy if possible, otherwise as close as possible; do not engage another enemy. It cannot move again this phase.';
+export const AELDARI_CURRENT_STRATAGEMS=AELDARI_STRATAGEMS.map(strat=>strat.id==='000009920005'?{...strat,cp:1}:strat);
+const decemberStratagems=new Set(['000009928004','000009920005','000009924004','000009900003','000009900006','000009904003','000009904005']);
 const effects:Record<typeof AELDARI_STRATAGEMS[number]['id'],string>={
  '000009770002':'When this Aeldari Vehicle formation suffers a mortal wound, it gains Feel No Pain 5+ against mortal wounds until phase end.',
  '000009770004':'When this Aeldari Vehicle formation Falls Back in your Movement phase, that move does not prevent it from shooting.',
@@ -37,7 +40,7 @@ const effects:Record<typeof AELDARI_STRATAGEMS[number]['id'],string>={
  '000009920004':'Just after this Ynnari Infantry formation selects its Fight targets, its attacks re-roll Hit rolls of 1 until phase end, or the full Hit roll if it is below Starting Strength.',
  '000009920003':'After enemy shooting or Fight target selection, attacks targeting this Ynnari Infantry or Mounted formation, excluding Wraith Constructs, suffer −1 to Wound until phase end.',
  '000009920006':'Before this Ynnari formation shoots in your Shooting phase, its ranged weapons gain Lethal Hits and Ignores Cover until phase end.',
- '000009920005':'After enemy Fight target selection, every model in this Ynnari formation destroyed before it has fought may fight after the attacking unit finishes, then is removed. No die roll is required. This lasts until phase end.',
+ '000009920005':'After enemy Fight target selection, every model in this Ynnari formation destroyed before it has fought may fight after the attacking unit finishes, then is removed. No die roll is required. This 1CP effect lasts until phase end.',
  '000009920007':'At the end of the opponent’s Shooting phase, if one or more models in this non-Wraith Construct Ynnari formation were destroyed this phase, it can shoot as if it were your Shooting phase. Apply current out-of-phase restrictions; this does not trigger other abilities restricted to your Shooting phase.',
  '000009920002':'When this Ynnari formation is just destroyed while within an objective marker you controlled at the previous phase’s end, select one such marker. It remains yours until the opponent has a greater Level of Control there at the end of a phase. The destroyed formation is explicitly eligible. '+demise,
  '000010700005':'Before this Anhrathe, Rangers or Shroud Runners formation shoots, its attacks gain +1 to Wound if their Strength is less than the highest Toughness in the enemy unit until phase end.',
@@ -157,7 +160,7 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
  }
  if(has('Devoted of Ynnead')){
   card('servants','Servants of the Whispering God','Pre-battle','either','during','Include Yvraine and/or the Yncarne and select one of those models as Warlord. Ynnari units are permitted without Asuryani; Asuryani units other than Epic Heroes gain Ynnari.',originalForms,'000009918');
-  card('intent','Strength from Death · Lethal Intent','Shooting','opponent','end','If any friendly Ynnari formation was destroyed this phase, select one surviving Ynnari Infantry or Mounted formation that was within 6″ of a destroyed formation. It may make a Normal move up to D6+1″. Normal-move restrictions still apply. '+demise,ynnari.filter(f=>kw(f,'INFANTRY')||kw(f,'MOUNTED')),'000009918',pack);
+  card('intent','Strength from Death · Lethal Intent','Shooting','opponent','end','If any friendly Ynnari formation was destroyed this phase, select one surviving Ynnari Infantry or Mounted formation that was within 6″ of a destroyed formation. It may make a Normal move up to 7″. Normal-move restrictions still apply. '+demise,ynnari.filter(f=>kw(f,'INFANTRY')||kw(f,'MOUNTED')),'000009918',pack);
   card('surge','Strength from Death · Lethal Surge','Shooting','opponent','during','Once per turn, when this non-Titanic Ynnari formation performs Fade Back after being hit by enemy shooting, it may make a surge move up to D6+1″ instead of the Normal move.'+(has('Warhost')?' Martial Grace adds 1 to that die result, for D6+2″.':'')+' Battle Focus eligibility and token requirements still apply. '+surge,ynnari.filter(f=>!kw(f,'TITANIC')&&battleFocus.includes(f)),'000009918',pack);
   card('reprisal','Strength from Death · Lethal Reprisal','Fight','either','start','Select one non-Titanic Ynnari formation below Starting Strength; it gains Fights First until phase end.',ynnari.filter(f=>!kw(f,'TITANIC')),'000009918');
  }
@@ -192,7 +195,7 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
  if(has('Twilight Flickers'))for(const [phase,turn] of incoming)card('distortion','Dance of Distortion',phase,turn,'during','Friendly Harlequins formations have Stealth, granting cover against ranged attacks under the current core rules. Cover benefits do not stack; Stealth does not subtract 1 from Hit rolls.',harlequins,'000011051',pack);
  const seerTargets=asur.filter(f=>kw(f,'INFANTRY')&&!kw(f,'WRAITH CONSTRUCT'));
  const fateValues:Record<string,number>={'000009924002':1,'000009924003':2,'000009924004':3,'000009924005':4,'000009924006':5,'000009924007':6};
- for(const strat of AELDARI_STRATAGEMS){
+ for(const strat of AELDARI_CURRENT_STRATAGEMS){
   if(!has(strat.detachment))continue;
   for(const {phase,turn} of strat.windows){
    let targets:readonly Form[]=aeldari,actors:readonly RosterInstance[]|undefined,body=effects[strat.id];
@@ -258,8 +261,8 @@ export function aeldariDetachmentReminders(army:ArmySelection,roster:readonly Ro
    if(targets.some(f=>named(f,'Revenant Titan')))body+=' Targeting a Revenant Titan costs twice the stated CP cost ('+strat.cp*2+' CP).';
    if(targets.some(f=>named(f,'Phantom Titan')))body+=' Targeting a Phantom Titan costs three times the stated CP cost ('+strat.cp*3+' CP).';
    const title=strat.name+' · '+(actors||!costs.length?strat.cp:costs.join(' / '))+' CP';
-   if(actors)emit('strat-'+strat.id,title,phase,turn,strat.timing,body,actors,strat.id);
-   else card('strat-'+strat.id,title,phase,turn,strat.timing,body,targets,strat.id);
+   if(actors)emit('strat-'+strat.id,title,phase,turn,strat.timing,body,actors,strat.id,decemberStratagems.has(strat.id)?pack:source);
+   else card('strat-'+strat.id,title,phase,turn,strat.timing,body,targets,strat.id,decemberStratagems.has(strat.id)?pack:source);
   }
  }
  // Phoenix Gem and Staged Death can matter after the bearer has left the

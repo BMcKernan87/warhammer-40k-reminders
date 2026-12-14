@@ -31,7 +31,7 @@ describe('Chaos Knights faction and detachment reminders',()=>{
  it.each([
   ['Traitoris Lance','Knight Desecrator','000008517002','Fight','Once per battle round'],
   ['Bastions of Tyranny','Knight Tyrant','000011013003','Movement','Fall Back'],
-  ['Lords of Dread','Knight Rampager','000010309005','Fight','Titanic'],
+  ['Lords of Dread','Knight Rampager','000010309004','Fight','Titanic'],
   ['Infernal Lance','War Dog Karnivore','000010305002','Charge','once per battle round'],
   ['Helhunt Lance','War Dog Brigand','000010752007','Shooting','surge'],
   ['Houndpack Lance','War Dog Stalker','000010313007','Fight','Strategic Reserves'],

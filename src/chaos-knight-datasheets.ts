@@ -12,6 +12,8 @@ import {knightWeaponCount} from './knight-loadouts';
 import {equippedWeaponText} from './knight-card-rules';
 import {KNIGHT_CARD_STATS} from './chaos-knight-weapon-data.generated';
 
+const factionPack='https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_chaos_knights-bhrr78q4tc-a8ipwgohad.pdf';
+
 const traits=new Map(CHAOS_KNIGHT_SHEETS.map(sheet=>[sheet.unit,new Set(sheet.keywords)]));
 const hasKeyword=(s:RosterInstance,keyword:string)=>traits.get(s.unit)?.has(keyword)??false;
 export function chaosKnightHasRangedWeapon(squad:RosterInstance):boolean {
@@ -28,8 +30,8 @@ const pre=stage('Pre-battle','either'),command=stage('Command','own'),commandEnd
 const everyPhase=PHASES.map(window=>stage(window,'either'));
 const attacks=[shoot,fight],allDogAttacks=[...attacks,snap];
 const defendRanged=incomingRangedWindows.map(([window,turn,timing])=>stage(window,turn,timing));
-interface Effect {name:string;stages:readonly Stage[];text:string}
-const effect=(name:string,stages:readonly Stage[],text:string):Effect=>({name,stages,text});
+interface Effect {name:string;stages:readonly Stage[];text:string;source?:string}
+const effect=(name:string,stages:readonly Stage[],text:string,source?:string):Effect=>({name,stages,text,source});
 
 const personal:Readonly<Record<string,readonly Effect[]>>={
   'Chaos Cerastus Knight Acheron':[effect('Searing Flames',[shoot],'After this Knight shoots in your Shooting phase, select one enemy hit by its Acheron flame cannon. That unit loses the Benefit of Cover for the rest of the phase.')],
@@ -37,8 +39,8 @@ const personal:Readonly<Record<string,readonly Effect[]>>={
   'Chaos Cerastus Knight Castigator':[effect('Storm of Bolts',[shoot],'After shooting in your Shooting phase, select one enemy unit hit that is neither a Monster nor a Vehicle. Its attacks take −1 to Hit until your next turn starts, while this Castigator remains on the battlefield.')],
   'Chaos Cerastus Knight Atrapos':[effect('Macro-extinction Protocols',attacks,'Add 1 to Hit against a Monster or Vehicle unit. If that target is also Titanic or Towering, add 1 to Wound.')],
   'Chaos Questoris Knight Magaera':[effect('Repair Auto-simulacra',[commandEnd],'At the end of your Command phase, restore up to D3 lost wounds to this model.')],
-  'Chaos Acastus Knight Porphyrion':[effect('Bastion of Firepower',[move,shoot],'If this model Remains Stationary, its ranged weapons gain Lethal Hits until the end of the turn.')],
-  'Chaos Acastus Knight Asterius':[effect('Sunderer of Fortresses',attacks,'Against a Vehicle, increase this attack’s Strength and Damage by 1. Against a Fortification, increase both by 2 instead.')],
+  'Chaos Acastus Knight Porphyrion':[effect('A Class of Their Own',[pre],'This Character cannot be given Enhancements.',factionPack),effect('Bastion of Firepower',[move,shoot],'If this model Remains Stationary, its ranged weapons gain Lethal Hits until the end of the turn.')],
+  'Chaos Acastus Knight Asterius':[effect('A Class of Their Own',[pre],'This Character cannot be given Enhancements.',factionPack),effect('Sunderer of Fortresses',attacks,'Against a Vehicle, increase this attack’s Strength and Damage by 1. Against a Fortification, increase both by 2 instead.')],
   'Knight Despoiler':[effect('Seething Hatred',attacks,'Each time this model is selected to shoot or fight, it may re-roll one Hit roll or one Wound roll across those attacks.')],
   'Knight Tyrant':[effect('Bastion of Corruption',[pre,stage('Movement','either')],'Enemy Reinforcements cannot be set up within 12″ of this model, including when using Rapid Ingress.')],
   'Knight Desecrator':[effect('Obsessive Ruthlessness',attacks,'When attacking a Monster or Vehicle unit, this model may ignore modifiers to its BS or WS and to its Hit and Wound rolls.')],
@@ -92,7 +94,7 @@ export function chaosKnightDatasheetReminders(army:ArmySelection,roster:readonly
     function add(name:string,when:Stage,summary:string,units:string[]=[id],source=stats.source){
       result.push({id:['11e-chaos-knight-card',id,name,when.window,when.turn].join(':'),title:id+' · '+name,...when,summary,units,source,origin:'unit'});
     }
-    for(const rule of personal[unit]??[])for(const when of rule.stages)add(rule.name,when,rule.text);
+    for(const rule of personal[unit]??[])for(const when of rule.stages)add(rule.name,when,rule.text,[id],rule.source);
     if(unit==='Chaos Cerastus Knight Castigator'){
       for(const when of [stage('Movement','either'),incoming,fight])add('Storm of Bolts · suppressed attacks',when,
         'If this Castigator suppressed an enemy it hit in your Shooting phase, that enemy subtracts 1 from its attack Hit rolls while this Castigator remains on the battlefield, until the start of your next turn.'+(when.window==='Movement'?' Snap shots hit on an unmodified roll and ignore the penalty.':''));

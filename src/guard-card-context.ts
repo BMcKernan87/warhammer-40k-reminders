@@ -25,8 +25,9 @@ export function guardCardContext(army:ArmySelection,roster:readonly RosterInstan
   const cargo=new Map(transports.map(s=>[s.id,astraCargoFormations(army,s,roster).map(f=>f.root.id)]));
   return {guards,groups,tags,cargo};
  }
- const allowed=new Set(gscAlliedMusterUnits(army));
- const guards=roster.filter(s=>allowed.has(s.unit)&&gscAllyFaction(s.unit)==='Astra Militarum');
+ const key=(unit:string)=>unit.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const allowed=new Set(gscAlliedMusterUnits(army).map(key));
+ const guards=roster.filter(s=>allowed.has(key(s.unit))&&gscAllyFaction(s.unit)==='Astra Militarum');
  const cargo=new Map(guards.length?gscTransportOptions(army,[...roster]).map(o=>[o.transport.id,o.passengers]):[]);
  return {guards,groups:gscFormations(army,guards),tags:gscAlliedKeywords,cargo};
 }

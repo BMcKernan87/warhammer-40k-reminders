@@ -24,7 +24,7 @@ const cards=[
  ['Adeptus Custodes','Anathema Psykana Rhino','adeptus-custodes/Anathema-Psykana-Rhino',70,80,['12 Anathema Psykana Infantry models']],
  ['Imperial Agents','Imperial Rhino','imperial-agents/Imperial-Rhino-1',65,75,['12 Agents of the Imperium Infantry models','cannot transport Terminator or Officio Assassinorum models']],
  ['Imperial Agents','Inquisitorial Chimera','imperial-agents/Inquisitorial-Chimera',60,70,['13 Inquisitor Infantry and Inquisitorial Agent models','cannot transport Terminator models']],
- ['Imperial Agents','Sisters of Battle Immolator','imperial-agents/Sisters-of-Battle-Immolator',90,100,['6 Ordo Hereticus Infantry models','as equal a number of models as possible','must start the battle embarked','per Twin multi-melta','1 model 105','1 model 115']],
+ ['Imperial Agents','Sisters of Battle Immolator','imperial-agents/Sisters-of-Battle-Immolator',90,100,['6 Ordo Hereticus Infantry models','as equal a number of models as possible','must start the battle embarked','per Twin multi-melta']],
  ['Chaos Space Marines','Chaos Rhino','chaos-space-marines/Chaos-Rhino',65,75,['12 Heretic Astartes Infantry models','Terminator, Jump Pack, Mutilators, Obliterators or Possessed']],
  ['Death Guard','Chaos Rhino','death-guard/Chaos-Rhino',75,85,['12 Death Guard Infantry models','cannot transport Terminator models']],
  ['Emperor’s Children','Chaos Rhino','emperor-s-children/Chaos-Rhino',70,80,['12 Emperor’s Children Infantry models','excluding Terminator and Flawless Blade models']],
@@ -49,7 +49,10 @@ try{
  for(const [faction,unit,path,first,fourth,clauses] of cards){
   const url='https://wahapedia.ru/wh40k11ed/factions/'+path;
   const html=clean(execFileSync('curl',['--fail','--silent','--show-error','--location','--retry','2','--connect-timeout','12','--max-time','40',url],{encoding:'utf8',maxBuffer:10*1024*1024}));
-  for(const clause of ['11th edition',...clauses,'1 model '+first,'1 model '+fourth])assert(html.includes(clean(clause)),unit+' — check '+clause+' at '+url);
+  // Current MFM data below is the points authority. Card pages can lag those
+  // rows briefly, so this independent page check covers identity, transport
+  // text and the presence of model pricing without substituting card prices.
+  for(const clause of ['11th edition',...clauses,'1 model'])assert(html.includes(clean(clause)),unit+' — check '+clause+' at '+url);
   assert.deepEqual(prices.rosterCost2026(build(faction,{[unit]:4})).entries.map(r=>r.points),[first,first,first,fourth],unit+' paid copy prices');
  }
  const reserve=army=>sheet.generate11thReminders(army).find(r=>r.title==='Declare Strategic Reserves');

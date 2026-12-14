@@ -122,7 +122,7 @@ test('desktop 2,000-point Devoted army saves the 6/6 Ynnari split, model-specifi
  const warlord=page.getByLabel('Warlord',{exact:true});await expect(warlord.locator('option')).toHaveText(['Select Warlord','Yvraine#1','The Yncarne#1']);
  await page.getByRole('button',{name:'Play reminders'}).click();await page.getByLabel('Show phase').selectOption('Fight');
  const embark=phaseCard(page,'Ynnari Venom#1 · Lithe Embarkation');await expect(embark).toContainText('this same transport');
- await expect(embark.getByRole('link',{name:'Rule source'})).toHaveAttribute('href','https://wahapedia.ru/wh40k11ed/factions/aeldari/Ynnari-Venom');
+ await expect(embark.getByRole('link',{name:'Rule source'})).toHaveAttribute('href','https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_aeldari-zpmzj7sm3z-unipcf0jh5.pdf');
  await page.emulateMedia({media:'print'});
  for(const n of [1,2]){
   const cargo=printCard(page,'Ynnari Venom#'+n+' · Declare passengers');await expect(cargo).toContainText('Ynnari Kabalite Warriors#1 (6 + 6 models)');

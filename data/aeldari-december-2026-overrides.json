@@ -1,0 +1,28 @@
+{
+  "source": "https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_aeldari-zpmzj7sm3z-unipcf0jh5.pdf",
+  "version": "1.5",
+  "legalFrom": "2026-12-09",
+  "weapons": {
+    "Wraithknight": {
+      "Heavy wraithcannon": {"attacks": "2", "damage": "D6+4"},
+      "Suncannon": {"attacks": "8", "abilities": ["blast 2"]}
+    },
+    "Wraithknight with Ghostglaive": {
+      "Heavy wraithcannon": {"attacks": "2", "damage": "D6+4"},
+      "Titanic ghostglaive – strike": {
+        "name": "Titanic ghostglaive",
+        "attacks": "8",
+        "strength": 14,
+        "damage": "5",
+        "abilities": ["cleave 2", "devastating wounds"],
+        "mode": false
+      },
+      "Titanic ghostglaive – sweep": null
+    },
+    "Ynnari Incubi": {
+      "Demiklaives – single blade": {"attacks": "4", "strength": 5},
+      "Demiklaives – dual blades": {"ap": -2},
+      "Klaive": {"strength": 5}
+    }
+  }
+}

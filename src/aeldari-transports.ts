@@ -8,6 +8,7 @@ import {aeldariFormations} from './aeldari-formations';
 import {AELDARI_SUPPORT_ARTILLERY,aeldariJoinedArtillery} from './aeldari-artillery';
 import {knightJoinedBodyguard} from './leader-eligibility';
 import {expandRoster,type RosterInstance} from './roster-instances';
+import {AELDARI_PACK} from './aeldari-current-rules';
 
 export {aeldariFormations} from './aeldari-formations';
 export const AELDARI_SPLIT_UNITS=new Set(['Ynnari Kabalite Warriors','Ynnari Wyches']);
@@ -15,7 +16,7 @@ const ynnariPassengers=new Set(['The Visarch','Ynnari Archon','Ynnari Incubi','Y
 type CargoKind='asuryani'|'aeldari'|'harlequins'|'ynnari';
 export const aeldariCarrierCapacity:Readonly<Record<string,{spaces:number;dedicated:boolean;kind:CargoKind}>>={
  Falcon:{spaces:6,dedicated:false,kind:'aeldari'},
- 'Wave Serpent':{spaces:12,dedicated:true,kind:'asuryani'},
+ 'Wave Serpent':{spaces:12,dedicated:true,kind:'aeldari'},
  Starweaver:{spaces:6,dedicated:true,kind:'harlequins'},
  'Ynnari Raider':{spaces:11,dedicated:true,kind:'ynnari'},
  'Ynnari Venom':{spaces:6,dedicated:true,kind:'ynnari'},
@@ -42,7 +43,7 @@ function passengerGroups(army:ArmySelection,roster:readonly RosterInstance[]){
   return [{...group,spaces:physical.reduce((n,p)=>n+(p.keywords.has('WRAITH CONSTRUCT')?2:1),0),kinds}];
  });
 }
-/** The printed Wave Serpent uses Asuryani; the Falcon uses the broader Aeldari keyword. */
+/** The current Falcon and Wave Serpent both use the broader Aeldari keyword. */
 export function aeldariCargoFormations(army:ArmySelection,carrier:RosterInstance,roster:readonly RosterInstance[]=expandRoster(army)){
  const capacity=aeldariCarrierCapacity[carrier.unit];
  if(!capacity||army.faction!=='Aeldari'||!roster.some(s=>s.id===carrier.id&&s.unit===carrier.unit))return [];
@@ -90,7 +91,7 @@ export function aeldariTransportReminders(army:ArmySelection,roster:readonly Ros
   const targets=groups.length?'Eligible whole formations: '+groups.map(g=>g.root.id+' ('+g.models+' models, '+g.spaces+' spaces)').join(', ')+'.':'No eligible whole formation fits.';
   const splitText=split.length?' At the start of Declare Battle Formations, this Ynnari Venom can split one of '+split.map(g=>g.root.id+' ('+g.halves.join(' + ')+' models)').join(', ')+'. Include attached models when dividing as evenly as possible. Assign each physical model and its equipment to exactly one half; the halves cannot be split again. One half must start aboard this Venom; the other may deploy separately or embark in another eligible transport. Each half has its own Starting Strength and only its actually assigned models, equipment and bearer abilities.':'';
   const limits=capacity.kind==='harlequins'?'6 Harlequins Infantry models':capacity.kind==='ynnari'?capacity.spaces+' models from The Visarch, Ynnari Archon, Ynnari Incubi, Ynnari Kabalite Warriors, Ynnari Succubus, Ynnari Wyches or Yvraine':capacity.spaces+' '+(capacity.kind==='asuryani'?'Asuryani':'Aeldari')+' Infantry spaces; each Wraith Construct model uses two spaces. Jump Pack models cannot embark. Ynnari models are excluded unless they are also Asuryani, Yvraine or The Visarch; every model must still meet the printed Infantry and '+(capacity.kind==='asuryani'?'Asuryani':'Aeldari')+' requirements';
-  const source=sheets.get(carrier.unit)!.source;
+  const source=['Falcon','Wave Serpent','Starweaver','Ynnari Venom'].includes(carrier.unit)?AELDARI_PACK:sheets.get(carrier.unit)!.source;
   rows.push({id:'11e-aeldari-cargo-'+carrier.id,title:carrier.id+' · Declare passengers',window:'Pre-battle',turn:'either',timing:'during',origin:'unit',units:[carrier.id],source,summary:'Capacity '+limits+'. Count every model in the attached formation. Support Artillery and its joined unit cannot embark.'+(capacity.dedicated?' Start with passengers aboard or this Dedicated Transport is destroyed.':'')+' '+targets+splitText});
   if(!groups.length&&!split.length)continue;
   rows.push({id:'11e-aeldari-embark-'+carrier.id,title:carrier.id+' · Embarkation',window:'Movement',turn:'own',timing:'during',origin:'unit',units:[carrier.id],source:core,summary:'After an eligible unit makes a Normal, Advance or Fall Back move, it can embark if every model is within 3″, it was not set up on the battlefield this turn, and this transport has enough remaining capacity for every model. Count all passengers already aboard. Embarked units are not on the battlefield: abilities requiring visibility or measurement to other units cannot meet those conditions. '+targets});
@@ -99,7 +100,7 @@ export function aeldariTransportReminders(army:ArmySelection,roster:readonly Ros
    const names=[...groups.map(g=>g.root.id+' ('+g.models+' models)'),...split.map(g=>g.root.id+' (only its actual split half of 6 or fewer models)')];
    if(names.length)rows.push({id:'11e-aeldari-rapid-embark-'+carrier.id,title:carrier.id+' · '+(carrier.unit==='Ynnari Venom'?'Lithe Embarkation':'Rapid Embarkation'),window:'Fight',turn:'either',timing:'end',origin:'unit',units:[carrier.id],source,summary:'At the end of either Fight phase, if this transport is empty, select one friendly '+(carrier.unit==='Ynnari Venom'?'Ynnari Infantry unit containing only models from its printed passenger list':'Harlequins Infantry unit')+' of 6 or fewer models wholly within 6″ and unengaged. That unit can embark, including in a turn it disembarked from this same transport. This explicit permission does not apply to disembarking from a different transport. Eligible candidates: '+names.join(', ')+'.'});
   }
-  for(const window of PHASES)rows.push({id:'11e-aeldari-emergency-'+carrier.id+'-'+window,title:carrier.id+' · Emergency disembarkation',window,turn:'either',timing:'during',origin:'unit',units:[carrier.id],source:core,summary:'If this transport is destroyed with passengers aboard, before removing it and before Deadly Demise, make a hazard roll for every embarked model. Set each model wholly within 6″ and as close as possible to the transport, unengaged if possible; only if that is impossible may it be set up engaged. Destroy any model that still cannot be placed. Each disembarked unit becomes Battle-shocked and cannot declare a charge until the end of the turn.'});
+  for(const window of PHASES)rows.push({id:'11e-aeldari-emergency-'+carrier.id+'-'+window,title:carrier.id+' · Emergency disembarkation',window,turn:'either',timing:'during',origin:'unit',units:[carrier.id],source:carrier.unit==='Starweaver'?AELDARI_PACK:core,summary:'If this transport is destroyed with passengers aboard, before removing it and before Deadly Demise, make a hazard roll for every embarked model.'+(carrier.unit==='Starweaver'?' Add 1 to those hazard rolls for Acrobatic Escape.':'')+' Set each model wholly within 6″ and as close as possible to the transport, unengaged if possible; only if that is impossible may it be set up engaged. Destroy any model that still cannot be placed. Each disembarked unit becomes Battle-shocked and cannot declare a charge until the end of the turn.'});
  }
  return rows;
 }

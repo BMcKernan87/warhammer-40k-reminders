@@ -74,7 +74,7 @@ test('desktop 2,000-point Hammer of the Emperor saves a paid turret, filters Ord
  test.setTimeout(90_000);
  await page.setViewportSize({width:1440,height:900});
  await begin(page,'Strike Force','Hammer of the Emperor');
- await add(page,['Ursula Creed',cadianCommand,shock,'Ogryn Bodyguard','Stormlord',commander,'Armiger Warglaive','Callidus Assassin','Kasrkin','Chimera','Cadian Heavy Weapons Squad','Hellhound','Rogal Dorn Battle Tank','Basilisk','Death Korps Of Krieg']);
+ await add(page,['Ursula Creed',cadianCommand,shock,'Ogryn Bodyguard','Stormlord',commander,'Armiger Warglaive','Callidus Assassin','Kasrkin','Chimera','Cadian Heavy Weapons Squad','Hellhound','Rogal Dorn Battle Tank','Basilisk','Death Korps of Krieg']);
  await page.getByLabel('Models for squad '+shock+'#1',{exact:true}).selectOption('20');
  await attachment(page,cadianCommand).selectOption(shock+'#1');
  await attachment(page,'Ursula Creed').selectOption(shock+'#1');
