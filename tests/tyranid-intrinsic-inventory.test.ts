@@ -30,7 +30,7 @@ function fixture(unit:string){
 }
 
 describe('Tyranid current source inventory and executable coverage',()=>{
- it('pins all 52 matched-play cards and 81 named source fields from the December 11 export',()=>{
+ it('pins all 52 matched-play cards and 81 named source fields from the December 12 export',()=>{
   expect(Object.keys(TYRANID_INTRINSIC_INVENTORY).sort()).toEqual(TYRANID_SHEETS.map(s=>s.unit).sort());
   expect(Object.values(TYRANID_INTRINSIC_INVENTORY).flat()).toHaveLength(81);
   for(const entries of Object.values(TYRANID_INTRINSIC_INVENTORY))for(const entry of entries){

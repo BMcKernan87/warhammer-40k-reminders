@@ -24,7 +24,8 @@ export function eligibleKnightUpgrades(army:ArmySelection,unit:string){
 
 const strategicCommanders=new Set([
  'Acastus Knight Asterius','Acastus Knight Porphyrion','Canis Rex','Cerastus Knight Acheron','Cerastus Knight Atrapos','Cerastus Knight Castigator','Cerastus Knight Lancer',
- 'Knight Castellan','Knight Crusader','Knight Defender','Knight Errant','Knight Gallant','Knight Paladin','Knight Preceptor','Knight Valiant','Knight Warden','Questoris Knight Magaera','Questoris Knight Styrix'
+ 'Knight Castellan','Knight Crusader','Knight Defender','Knight Errant','Knight Gallant','Knight Paladin','Knight Preceptor','Knight Valiant','Knight Warden','Questoris Knight Magaera','Questoris Knight Styrix',
+ 'Tech-priest Dominus','Tech-priest Manipulus'
 ]);
 
 function knightGroups(army:ArmySelection,roster:readonly RosterInstance[]){
@@ -108,8 +109,9 @@ export function knightDetachmentReminders(army:ArmySelection,roster:readonly Ros
  const armyCue=(key:string,title:string,window:ReminderWindow,turn:Turn,timing:GeneratedReminder['timing'],text:string,targets=native)=>add(key,title,window,turn,timing,text,targets,'army');
  const oathReward='The first fulfilled Oath makes your army Honoured and grants 1CP, or 2CP if you randomly determined either the Deed or Quality. This award is exempt from the normal CP gain cap.';
  armyCue('oath','Code Chivalric · choose your Oath','Pre-battle','either','during','At the end of Read Mission Objectives, choose or randomly determine one Deed and one Quality independently. If you choose Lay Low the Tyrant, designate an enemy Character at the start of the battle. '+oathReward);
- const explicitWarlord=army.warlordId?native.find(s=>s.id===army.warlordId):undefined;
- const candidateWarlords=native.filter(s=>IMPERIAL_KNIGHT_SHEETS.find(card=>card.unit===s.unit)?.keywords?.includes('CHARACTER'));
+ const strategicWarlords=roster.filter(s=>strategicCommanders.has(s.unit));
+ const explicitWarlord=army.warlordId?strategicWarlords.find(s=>s.id===army.warlordId):undefined;
+ const candidateWarlords=strategicWarlords.filter(s=>IMPERIAL_KNIGHT_SHEETS.find(card=>card.unit===s.unit)?.keywords?.includes('CHARACTER'));
  const warlord=explicitWarlord??(candidateWarlords.length===1?candidateWarlords[0]:undefined);
  if(warlord&&strategicCommanders.has(warlord.unit))add('strategic-commander','Strategic Commander','Start of battle round','either','start','If this model is still your Warlord, gain 1CP now.',[warlord],'army');
  const layLow='If Lay Low the Tyrant is your current Deed and the designated enemy Character model is destroyed, fulfil your Oath now. '+oathReward;

@@ -81,8 +81,10 @@ try{
  for(const card of printed){
   const unit=card.name,pilot=unit==='Sir Hekhtur',selected=pilot?'Canis Rex':unit,id=selected+'#1';
   const leader=['Tech-priest Dominus','Tech-priest Manipulus','Skitarii Marshal'].includes(unit);
+  const fields=tables.Datasheets_abilities.filter(f=>f.datasheet_id===card.id);
+  const isStrategicCommander=fields.some(field=>key(field.name||common.get(field.ability_id))==='strategiccommander');
   const names=[paladin,dog,selected,...(leader?[rangers]:[])];
-  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),units:Object.fromEntries(names.map(n=>[n,1])),detachments2026:['Questor Forgepact'],warlordId:paladin+'#1'});
+  let a=roster.individualArmy({...catalog.newSelection('Imperial Knights'),units:Object.fromEntries(names.map(n=>[n,1])),detachments2026:['Questor Forgepact'],warlordId:(isStrategicCommander?selected:paladin)+'#1'});
   if(leader)a=roster.setInstanceAttachment(a,id,rangers+'#1');
   if(unit==='Knight Destrier')a=loadouts.setKnightGear(loadouts.setKnightGear(a,id,'Gatling arm','Bellatus reaper chainsword'),id,'Bombard arm','Thundershock spear');
   if(unit==='Armiger Moirax'){
@@ -94,11 +96,11 @@ try{
   const all=sheet.generate11thReminders(a);
   const matches=(rows,title,window,subject,pattern)=>rows.find(r=>key(r.title)===key(id+' · '+title)&&r.window===window&&r.units?.includes(subject)&&pattern.test(text(r.summary)));
   const problem=(name,reason)=>errors.push(unit+' / '+name+' / '+reason);
-  for(const field of tables.Datasheets_abilities.filter(f=>f.datasheet_id===card.id)){
+  for(const field of fields){
    const name=field.name||common.get(field.ability_id),k=key(name),desc=text(field.description);
    if(['Datasheet','Wargear','Wargear profile'].includes(field.type)){
     named++;
-    const bond=k.endsWith('bondsman'),ruleKey=bond?k.slice(0,-8):k;
+    const bond=k.endsWith('bondsman'),ruleKey=k.startsWith('tacticalleader')?'tacticalleader':bond?k.slice(0,-8):k;
     if(k==='conversion'){
      const distance=desc.match(/(?:more than|not within)\s+(\d+)/)?.[1];
      if(!distance||!matches(all,'Ranged weapon profiles','Shooting',id,new RegExp('conversion.*more than '+distance+'″.*4\\+.*critical')))problem(name,'equipped conversion threshold '+distance);
