@@ -24,7 +24,7 @@ const cards=[
  ['Adeptus Custodes','Anathema Psykana Rhino','adeptus-custodes/Anathema-Psykana-Rhino',70,80,['12 Anathema Psykana Infantry models']],
  ['Imperial Agents','Imperial Rhino','imperial-agents/Imperial-Rhino-1',65,75,['12 Agents of the Imperium Infantry models','cannot transport Terminator or Officio Assassinorum models']],
  ['Imperial Agents','Inquisitorial Chimera','imperial-agents/Inquisitorial-Chimera',60,70,['13 Inquisitor Infantry and Inquisitorial Agent models','cannot transport Terminator models']],
- ['Imperial Agents','Sisters of Battle Immolator','imperial-agents/Sisters-of-Battle-Immolator',90,100,['6 Ordo Hereticus Infantry models','as equal a number of models as possible','must start the battle embarked','per Twin multi-melta','1 model 105','1 model 115']],
+ ['Imperial Agents','Sisters of Battle Immolator','imperial-agents/Sisters-of-Battle-Immolator',90,100,['6 Ordo Hereticus Infantry models','as equal a number of models as possible','must start the battle embarked','per Twin multi-melta']],
  ['Chaos Space Marines','Chaos Rhino','chaos-space-marines/Chaos-Rhino',65,75,['12 Heretic Astartes Infantry models','Terminator, Jump Pack, Mutilators, Obliterators or Possessed']],
  ['Death Guard','Chaos Rhino','death-guard/Chaos-Rhino',75,85,['12 Death Guard Infantry models','cannot transport Terminator models']],
  ['Emperor’s Children','Chaos Rhino','emperor-s-children/Chaos-Rhino',70,80,['12 Emperor’s Children Infantry models','excluding Terminator and Flawless Blade models']],
