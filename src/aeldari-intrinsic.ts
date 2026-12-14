@@ -55,7 +55,10 @@ export function aeldariIntrinsicReminders(army:ArmySelection,roster:readonly Ros
   function add(title:string,steps:readonly Step[],summary:string,recipients=[id],source=sheets.get(unit)!.source){
    if(!recipients.length)return;
    const sharedDiscount=title==='Tactical Leader'?{name:title,bearer:id,formation:group!.root.id,summary}:undefined;
-   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units:[...new Set([id,...recipients])],source,sharedDiscount,origin:'unit'});
+   const legacyTitle=title==='Tactical Leader'?({Autarch:'Path of Command','Autarch Wayleaper':'Path of Command','Eldrad Ulthran':'Diviner of Futures','Ynnari Archon':'Reborn Mastermind'} as Record<string,string>)[unit]:undefined;
+   const units=[...new Set([id,...recipients])];
+   for(const [window,turn,timing] of steps)result.push({id:['11e-aeldari-native',id,title,window,turn,timing].join(':'),title,window,turn,timing,summary,units,source,sharedDiscount,origin:'unit',
+    ...(legacyTitle?{previousSheetEntry:{id:['11e-aeldari-native',id,legacyTitle,window,turn,timing].join(':'),window,units}}:{})});
   }
   const led=(title:string,steps:readonly Step[],summary:string)=>{if(leading)add(title,steps,summary+leaderExpiry,formation);};
   const normalAttack=[fight,...(ranged?[shoot]:[])] as Step[];
