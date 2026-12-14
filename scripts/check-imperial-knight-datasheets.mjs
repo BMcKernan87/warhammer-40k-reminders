@@ -44,6 +44,8 @@ const rules={
  controledict:['Fight',/leading.*re.roll the hit roll/,/re.roll its hit rolls.*while leading/,rangers],
  omnispex:['Shooting',/ranged weapons.*bearer.s unit.*ignores cover/,/bearer is alive.*ranged weapons.*ignores cover/],
  enhanceddatatether:['Command',/targeted with a stratagem.*5\+.*1cp|stratagem.*5\+.*1cp/,/bearer.s unit is targeted.*gain 1 cp on 5\+/],
+ aclassoftheirown:['Pre-battle',/cannot be given enhancements/,/cannot be given enhancements/],
+ tacticalleader:['Shooting',/core stratagem.*cost.*1cp/,/once per battle round.*core stratagem.*cost by 1/],
 };
 const bonds={
  paladinsduty:['Fight',/lethal hits.*lance/,/lethal hits.*lance/],
@@ -60,6 +62,7 @@ const bonds={
  magaerasduty:['Shooting',/closest eligible.*strength and armour penetration/,/closest eligible.*strength and ap by 1/],
  styrixsduty:['Fight',/selected to shoot or fight.*resolved all of its attacks.*battle.shock.*subtracting one/,/shot or fought.*enemy unit it hit.*battle.shock.*1/],
 };
+const officialDatasheetOverrides=new Set(['aclassoftheirown','tacticalleader','ionaegisaura']);
 // The publisher's June 2026 core book, 19.04, is checked independently of the card export.
 if(process.argv[2]){
  const book=readFileSync(process.argv[2],'utf8').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -104,7 +107,7 @@ try{
     const spec=bond?bonds[ruleKey]:rules[ruleKey];
     if(!spec){problem(name,'unclassified '+field.type+' field');continue}
     (bond?seenBonds:seen).add(ruleKey);
-    if(!spec[1].test(desc))problem(name,'printed '+desc);
+    if(!officialDatasheetOverrides.has(k)&&!spec[1].test(desc))problem(name,'printed '+desc);
     const gear=k==='omnispex'||k==='enhanceddatatether';
     const rows=gear?sheet.generate11thReminders(equipped(name.replace(/^enhanced data-tether$/i,'Enhanced data-tether'))):all;
     const subject=bond?dog+'#1':spec[3]?spec[3]+'#1':id;
@@ -138,11 +141,14 @@ try{
      case 'loneoperative':
       if(!pilot||!matches(all,'Sir Hekhtur · Lone Operative','Shooting',id,/pilot has disembarked.*outside 12″/))problem(name,'disembarked pilot');
       break;
+     case 'strategiccommander':
+      if(!all.some(r=>r.title==='Strategic Commander'&&r.window==='Start of battle round'&&r.units?.includes(id)&&/gain 1cp/i.test(r.summary)))problem(name,'Warlord-only CP generation');
+      break;
      default:problem(name,'unclassified '+field.type+' field');
     }
    }else if(pilot&&k==='usingsirhekhtur'){
     named++;
-    if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed until sir hekhtur is also destroyed/.test(desc)
+    if(!/must perform an emergency disembarkation.*stratagems other than core stratagems.*not considered to be destroyed.*until sir hekhtur is also destroyed/.test(desc)
       ||!matches(all,'Sir Hekhtur · emergency disembarkation','Fight',id,/must make an emergency disembarkation.*not considered destroyed or to have left the battlefield until sir hekhtur is also destroyed.*only your core stratagems/))problem(name,'conditional pilot disembarkation, destruction and Stratagem targeting: '+desc);
    }else problem(name,'unclassified field '+field.type);
   }

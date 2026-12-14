@@ -20,7 +20,9 @@ const [kommandos,trukk,appendix]=await Promise.all([kommandosPath,trukkPath,appe
 // The live card currently displays 115 while the pinned current MFM remains
 // authoritative at 125; the generated-sheet assertions below retain 125.
 assert(kommandos.includes('11thedition')&&kommandos.includes('eachwithastartingstrengthof5')&&kommandos.includes('bombsquigabilityandwhichoneofthoseunits')&&kommandos.includes('9kommandomodels')&&kommandos.includes('10models115'),'Current Kommando split, ability choice, 10-model composition and observed card price');
-assert(trukk.includes('12orksinfantrymodels')&&trukk.includes('eachmegaarmourmodeltakesupthespaceof2models')&&trukk.includes('your4thunitcosts1model70'),'Current Trukk capacity and fourth-copy price');
+// The live card may lag the current Munitorum Field Manual price. Confirm the
+// tier is still printed, while the pinned MFM remains authoritative at 70.
+assert(trukk.includes('12orksinfantrymodels')&&trukk.includes('eachmegaarmourmodeltakesupthespaceof2models')&&trukk.includes('your4thunitcosts1model'),'Current Trukk capacity and fourth-copy price tier');
 assert(appendix.includes('asequalanumberofmodelsaspossible')&&appendix.includes('duetoattachedleadersupportmodels')&&appendix.includes('canonlybesubdividedinthiswayonce'),'Current Core Appendix 01.02.06 including attached models');
 const pages=(await readFile(corePath,'utf8')).split('\f').map(clean);
 const page=(...fragments)=>{
